@@ -1,7 +1,8 @@
 /**
  * Identity: sessions and the identity-provider adapter.
  * Locally only the DemoIdentityProvider exists. It is refused outright when demo auth
- * is disabled or NODE_ENV=production, so it cannot become a production sign-in path.
+ * is disabled, or in production unless the build is explicitly local (AITHERLY_LOCAL_BUILD)
+ * and served on a loopback URL, so it cannot become a deployed sign-in path.
  * A real provider (ADR-005, owner-dependent) implements the same interface.
  */
 import { createHash, randomBytes } from "node:crypto";

@@ -35,6 +35,8 @@ const schema = z
       .string()
       .refine((v) => Buffer.from(v, "base64").length === 32, "AITHERLY_LOCAL_KEK must be 32 bytes, base64"),
     AITHERLY_DEMO_AUTH: bool.default("false"),
+    /** Opt-in: allow demo sign-in in an optimised local build. Only honoured for a localhost WEB_URL. */
+    AITHERLY_LOCAL_BUILD: bool.default("false"),
     AITHERLY_PROVIDER_MODE: z.literal("mock", {
       errorMap: () => ({ message: "Only AITHERLY_PROVIDER_MODE=mock exists in this build. No real provider is connected." }),
     }),
@@ -45,11 +47,11 @@ const schema = z
     WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(32).default(6),
   })
   .superRefine((v, ctx) => {
-    if (v.NODE_ENV === "production" && v.AITHERLY_DEMO_AUTH) {
+    if (v.NODE_ENV === "production" && v.AITHERLY_DEMO_AUTH && !(v.AITHERLY_LOCAL_BUILD && isLocalUrl(v.WEB_URL))) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["AITHERLY_DEMO_AUTH"],
-        message: "Demo authentication cannot be enabled when NODE_ENV=production.",
+        message: "Demo authentication cannot be enabled when NODE_ENV=production (except a local build: AITHERLY_LOCAL_BUILD=true with a localhost WEB_URL).",
       });
     }
   });
@@ -71,7 +73,17 @@ export function env(): Env {
 }
 
 /** Demo sign-in is available only outside production and only when explicitly enabled. */
+/** True only for loopback hosts: a deployed app never has one. */
+export function isLocalUrl(u: string): boolean {
+  try { return ["localhost", "127.0.0.1", "[::1]"].includes(new URL(u).hostname); } catch { return false; }
+}
+
+/**
+ * Demo sign-in is available in development, and in an optimised build only when it is
+ * explicitly marked local (AITHERLY_LOCAL_BUILD=true) and served on a loopback URL.
+ */
 export function demoAuthEnabled(): boolean {
   const e = env();
-  return e.AITHERLY_DEMO_AUTH && e.NODE_ENV !== "production";
+  if (!e.AITHERLY_DEMO_AUTH) return false;
+  return e.NODE_ENV !== "production" || (e.AITHERLY_LOCAL_BUILD && isLocalUrl(e.WEB_URL));
 }

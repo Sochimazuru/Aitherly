@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "NODE_OPTIONS=--max-old-space-size=5120 next dev -p 3000",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "AITHERLY_LOCAL_BUILD=true next build",
+    "start:local": "AITHERLY_LOCAL_BUILD=true next start -p 3000 -H 127.0.0.1"
   },
   "dependencies": {
     "@aitherly/config": "workspace:*",

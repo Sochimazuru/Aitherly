@@ -26,7 +26,7 @@ export default async function Agents({ params }: { params: Promise<{ ws: string 
       <PageHeader eyebrow="Module" title="Agents" description="Start tasks, follow them live and keep the results. Every run goes through the same engine: credits are held up front, consequential actions wait for approval, and you can stop or retry any run."
         actions={<ButtonLink href={`/app/runs`} variant="secondary">Run history</ButtonLink>} />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-6">
           {can(principal, "run.start") && <StartTask ws={ws} agents={startable.map((a) => ({ key: a.key, name: a.displayName, description: a.description, strategy: a.strategy, maxCredits: a.budget.maxCredits }))} projects={projects.map((p) => ({ id: p.id, name: p.name }))} team={team.filter((m: any) => m.enabled).map((m: any) => ({ key: m.agent_key, name: m.display_name }))} />}
           <Section title="Threads" description="Conversations with an agent or the team. Each message starts a run.">
@@ -54,7 +54,7 @@ export default async function Agents({ params }: { params: Promise<{ ws: string 
       </div>
 
       <Section title="Agent registry" description="Defined in code and mirrored to the database at deploy. Workspaces can rename team members and switch them off, but never change their prompts or tools.">
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {registry.map((a) => (
             <Card key={a.key} className="flex flex-col gap-3 p-4">
               <div className="flex items-start justify-between gap-2">

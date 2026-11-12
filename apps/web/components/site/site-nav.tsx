@@ -53,7 +53,7 @@ export function SiteNav({ signedIn, overlay = false }: { signedIn: boolean; over
   return (
     <header className={cx("z-30 w-full", overlay ? "relative" : "sticky top-0 border-b border-white/[0.06] bg-paper/85 backdrop-blur-xl")}>
       <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between px-5 py-5 sm:px-8 sm:py-6 lg:px-12">
-        <Link href="/" className={cx("relative z-50", flip)} aria-label="Aitherly home"><Logo size={24} /></Link>
+        <Link href="/" className={cx("relative z-50 transition-colors duration-300", open ? "text-white" : flip)} aria-label="Aitherly home"><Logo size={24} /></Link>
 
         <div className="hidden items-stretch gap-3 md:flex">
           <nav aria-label="Main" className="flex items-center gap-1 rounded-full bg-white/10 px-1.5 py-1.5 backdrop-blur-lg">

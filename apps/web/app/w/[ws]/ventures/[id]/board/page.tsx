@@ -24,7 +24,7 @@ export default async function Board({ params }: { params: Promise<{ ws: string; 
           <p className="text-sm text-ink-2"><span className="mono font-medium text-ink">{a.board_synthesis.content.backing} of {a.board_synthesis.content.total}</span> lenses back the venture. {a.board_synthesis.content.text}</p></div>
       )}
       {reviews.length ? (
-        <div className="grid gap-4 lg:grid-cols-3 stagger">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 stagger">
           {reviews.map((r: any) => {
             const st = STANCE[r.stance as keyof typeof STANCE];
             return (

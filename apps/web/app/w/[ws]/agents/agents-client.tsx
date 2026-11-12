@@ -36,7 +36,7 @@ export function StartTask({ ws, agents, projects, team }: { ws: string; agents: 
   return (
     <Card className="flex flex-col gap-4 p-4">
       <div className="flex flex-col gap-1"><h2 className="heading-section">Start a task</h2><p className="text-[13px] text-muted">Pick who should work on it. The team channel routes your message to the right member{team.length ? `: ${team.map((t) => t.name).join(", ")}` : ""}.</p></div>
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4" role="radiogroup" aria-label="Agent">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4" role="radiogroup" aria-label="Agent">
         {agents.map((x) => (
           <button key={x.key} type="button" role="radio" aria-checked={agent === x.key} onClick={() => { setAgent(x.key); if (!text || Object.values(EXAMPLES).includes(text)) setText(EXAMPLES[x.key] ?? ""); }}
             className={cx("flex flex-col gap-0.5 rounded-lg border p-2.5 text-left transition-colors duration-200", agent === x.key ? "border-spruce bg-spruce-soft/50" : "border-line hover:border-line-strong")}>
@@ -45,7 +45,7 @@ export function StartTask({ ws, agents, projects, team }: { ws: string; agents: 
         ))}
       </div>
       {a && <p className="text-[13px] text-ink-2">{a.description}</p>}
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_200px]">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_200px]">
         <Field label="Task"><Textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={4000} data-testid="task-text" /></Field>
         <Field label="Venture"><Select value={projectId} onChange={(e) => setProjectId(e.target.value)}><option value="">Workspace (no venture)</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
       </div>
@@ -107,7 +107,7 @@ export function TaskBoard({ ws, tasks, canWrite }: { ws: string; tasks: { id: st
   return (
     <Section title="Team board" description="Tasks created by agents (the planner adds them) and by you.">
       {canWrite && <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (title.trim().length > 1) add(); }}><Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add a task" maxLength={200} /><Button type="submit" variant="secondary" disabled={title.trim().length < 2}><Plus size={14} />Add</Button></form>}
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {cols.map(([k, label]) => {
           const items = list.filter((t) => t.status === k);
           return (

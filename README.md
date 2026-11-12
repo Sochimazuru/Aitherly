@@ -12,6 +12,12 @@ engine, worker, live updates, credit ledger, sandboxed editor, site host) is rea
 > Nothing in this build calls an external AI, payment or email service, and nothing is
 > deployed. Prices are demo configuration.
 
+## What you can see
+
+- **Public website** at http://localhost:3000: cinematic homepage, product, how it works,
+  four solution pages, pricing (provisional), about and contact (stored locally, no email).
+- **The application** at http://localhost:3000/app once signed in.
+
 ## What you can do
 
 | Module | What works |
@@ -21,7 +27,8 @@ engine, worker, live updates, credit ledger, sandboxed editor, site host) is rea
 | **Agents** | Agent registry, configurable team (rename, enable), threads, router with @mentions, hand-off suggestions, fan-out (idea sprint), pipeline, clarifying questions (waiting for input), live progress over SSE, run history and details, stop and retry, team task board. |
 | **Approvals** | Consequential actions (publishing) pause the run until an owner or admin approves or rejects; decisions are audited. |
 | **Growth (limited)** | Landing page builder with live preview, publish to the local site host (approval on first publish), consented opt-in waitlist, unsubscribe and erase, CSV export, outreach drafts you copy and send yourself. No lead collection, no sending. |
-| **Platform** | Demo sign-in with seeded roles, workspaces and switching, members and invitations (mock email), BYOK keys (envelope encrypted, no fallback), credits with buckets, holds, settlement, refunds and quotas, mock checkout with idempotent webhooks, notifications, audit log. |
+| **Notifications** | Notification centre with categories, unread badge, filters, mark read/unread, dismiss, mark all read; per-user in-app preferences and email preferences (stored, never sent). |
+| **Platform** | Demo sign-in with seeded roles, workspaces and switching, members and invitations (mock email), BYOK keys (envelope encrypted, no fallback), credits with buckets, holds, settlement, refunds and quotas, mock checkout with idempotent webhooks, audit log, settings (general, profile, workspace, team, notifications, usage, AI providers, security, integrations). |
 
 ## Architecture
 
@@ -57,7 +64,7 @@ pnpm setup      # writes .env with generated local secrets, starts Postgres, mig
 pnpm dev        # Postgres + web (3000) + worker + site host (4100)
 ```
 
-Open http://localhost:3000 and pick a demo account. The first visit to each page compiles
+Open http://localhost:3000 for the website, or http://localhost:3000/login and pick a demo account. The first visit to each page compiles
 it in development mode, which can take 30–60 seconds on a Windows-mounted drive (WSL);
 later visits are fast.
 
@@ -110,8 +117,21 @@ pnpm typecheck           # every package
 pnpm lint                # ESLint + module boundary and naming checks
 pnpm test:unit           # calculators (golden values), sanitiser corpus, EditOp replay, frame protocol
 pnpm test:integration    # real Postgres (aitherly_test): RLS isolation, credits, run lifecycle, recovery, orchestration
-pnpm test:e2e            # Playwright journeys A–F (needs `pnpm dev` running with seeded data)
+pnpm test:e2e            # Playwright: journeys A–F, public site, notifications
 ```
+
+The browser tests are meant to run against a production build, which compiles every route
+up front. It uses its own output directory and port, so `pnpm dev` can keep running:
+
+```bash
+pnpm --filter @aitherly/web build:test   # AITHERLY_LOCAL_BUILD build into apps/web/.next-test
+pnpm --filter @aitherly/web start:test   # http://localhost:3100 (worker and site host from `pnpm dev`)
+WEB_URL=http://localhost:3100 pnpm test:e2e
+WEB_URL=http://localhost:3100 node scripts/screenshots.mjs   # refreshes docs/screenshots/
+```
+
+`AITHERLY_LOCAL_BUILD` only enables demo sign-in in a production build when `WEB_URL` is a
+localhost address; it can never apply to a deployed site.
 
 Results of the last run are in [`TEST_REPORT.md`](TEST_REPORT.md).
 
@@ -132,9 +152,9 @@ Results of the last run are in [`TEST_REPORT.md`](TEST_REPORT.md).
 ## Known limitations
 
 See [`BUILD_STATUS.md`](BUILD_STATUS.md) and [`BLOCKERS.md`](BLOCKERS.md). In short: no
-real providers, identity provider, payments or hosting; development-mode server only;
-Figma import plugin is a documented extension point ([`docs/figma-export.md`](docs/figma-export.md));
-the 21st.dev MCP server was configured but not available in the build session.
+real providers, identity provider, payments or hosting; the Figma import plugin is a
+documented extension point ([`docs/figma-export.md`](docs/figma-export.md)). What it takes
+to go to production is in [`PRODUCTION_READINESS.md`](PRODUCTION_READINESS.md).
 
 ## Licence notices
 

@@ -5,6 +5,8 @@
  * Idempotent: skips when the demo owner already exists. `pnpm db:reset` reseeds.
  */
 process.env.MOCK_STREAM_DELAY_MS = "0";
+import pg from "pg";
+import { env } from "@aitherly/config";
 import { closePools, withTx } from "@aitherly/db";
 import { billing, createWorkspace, createProject, saveBrief, type Principal } from "@aitherly/core";
 import { claimJobs, executeRunJob, startRun, sweep } from "@aitherly/infra";
@@ -46,6 +48,12 @@ async function main() {
     // Profile updates are only allowed for yourself (self_update policy), so act as that user.
     await withTx({ role: "app_core", userId: ids[u.key] }, (tx) => tx.query(`UPDATE core."user" SET title = $2 WHERE id = $1`, [ids[u.key], u.title]));
   }
+  // Only these seeded accounts are offered on the demo sign-in screen. Application roles cannot
+  // set this flag, so it is written with the owner connection used for migrations.
+  const owner = new pg.Client(env().DATABASE_OWNER_URL);
+  await owner.connect();
+  try { await owner.query(`UPDATE core."user" SET demo_persona = true WHERE id = ANY($1::uuid[])`, [Object.values(ids)]); }
+  finally { await owner.end(); }
 
   // ── Workspace A: Kiln & Keep (Studio plan) ──────────────────────────────────
   const wsA = await createWorkspace(ids.maya, "Kiln & Keep", "team", "studio");

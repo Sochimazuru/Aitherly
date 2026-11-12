@@ -29,7 +29,7 @@ export default async function Strategy({ params }: { params: Promise<{ ws: strin
         )}
       </div>
       {have.length ? (
-        <div className="grid gap-4 md:grid-cols-2 stagger">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 stagger">
           {STRATEGY_SECTIONS.map((s) => {
             const x = a[`strategy.${s}`];
             if (!x) return <Card key={s} className="flex flex-col gap-2 border-dashed p-4"><span className="title-card text-muted">{LABEL[s]}</span><span className="caption">Not drafted yet</span></Card>;

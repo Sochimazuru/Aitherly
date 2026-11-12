@@ -18,7 +18,7 @@ export default async function VentureOverview({ params }: { params: Promise<{ ws
   const base = `/app/projects/${id}`;
   const link = (h: string) => (h === "design" ? `/app/design` : h === "growth" ? `/app/growth` : base + h);
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="flex flex-col gap-8">
         <BriefEditor ws={ws} projectId={id} initial={brief} version={brief?.version ?? 0} canWrite={canWrite} />
         <AssumptionList ws={ws} projectId={id} initial={assumptions} canWrite={canWrite} />

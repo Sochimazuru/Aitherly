@@ -53,7 +53,7 @@ export default async function Settings({ params }: { params: Promise<{ ws: strin
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Settings" description={`${w.name} · your role: ${ROLE_LABEL[principal.role]}`} />
-      <div className="grid gap-8 lg:grid-cols-[200px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[200px_minmax(0,1fr)]">
         <nav aria-label="Settings sections" className="-mx-1 flex gap-1 overflow-x-auto px-1 lg:sticky lg:top-6 lg:flex-col lg:self-start lg:overflow-visible">
           {SECTIONS.map(([id, label]) => (
             <a key={id} href={`#${id}`} className="shrink-0 rounded-lg px-3 py-1.5 text-[13px] text-muted transition-colors hover:bg-surface-2 hover:text-ink">{label}</a>
@@ -63,7 +63,7 @@ export default async function Settings({ params }: { params: Promise<{ ws: strin
         <div className="flex min-w-0 flex-col gap-10">
           <div id="general" className="scroll-mt-6">
             <Section title="General" description="The basics of this workspace.">
-              <Card className="grid gap-4 p-4 sm:grid-cols-3">
+              <Card className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-3">
                 <KeyValue label="Workspace" value={w.name} />
                 <KeyValue label="Address" value={<span className="mono">{w.slug}</span>} hint="Used in links and the local site host" />
                 <KeyValue label="Your role" value={ROLE_LABEL[principal.role]} />
@@ -120,7 +120,7 @@ export default async function Settings({ params }: { params: Promise<{ ws: strin
           <div id="usage" className="scroll-mt-6">
             <Section title="Usage and plan" description="Provisional demo pricing. No payment provider is connected.">
               <Card className="flex flex-col gap-4 p-4">
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <KeyValue label="Plan" value={b.plan.name} hint={`${b.plan.monthly_credits} credits each month`} />
                   <KeyValue label="Available" value={<Credits value={b.bal.available} />} hint={`${b.bal.held} held by running work`} />
                   <KeyValue label="Bring your own key" value={b.plan.byok ? "Included" : "Not on this plan"} />
@@ -138,7 +138,7 @@ export default async function Settings({ params }: { params: Promise<{ ws: strin
 
           <div id="security" className="flex scroll-mt-6 flex-col gap-4">
             <Section title="Security" description="How this workspace is protected.">
-              <Card className="grid gap-px overflow-hidden bg-line sm:grid-cols-2">
+              <Card className="grid grid-cols-1 gap-px overflow-hidden bg-line sm:grid-cols-2">
                 {[
                   ["Session", `Signed in as ${user.email}. Sessions last ${SESSION_TTL_DAYS} days and are stored as hashed tokens.`],
                   ["Workspace isolation", "Row-level security in Postgres scopes every query to this workspace."],
@@ -169,7 +169,7 @@ export default async function Settings({ params }: { params: Promise<{ ws: strin
 
           <div id="integrations" className="scroll-mt-6">
             <Section title="Integrations" description="External services are deliberately not connected in this local build.">
-              <ul className="grid gap-3 sm:grid-cols-2">
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {INTEGRATIONS.map((i) => (
                   <li key={i.name} className="card flex flex-col gap-2 p-4">
                     <div className="flex items-center justify-between gap-2"><span className="text-sm font-medium text-ink">{i.name}</span><Badge tone="neutral">Not connected</Badge></div>

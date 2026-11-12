@@ -35,7 +35,7 @@ export function BriefEditor({ ws, projectId, initial, version, canWrite }: { ws:
     <Section title={<span className="flex items-center gap-2">Venture brief <Provenance kind="verified" /></span>}
       description={`Your own words. Every agent reads this first. ${ver ? `Version ${ver}.` : "Not saved yet."}`}
       actions={canWrite && <Button variant="primary" size="sm" onClick={save} loading={busy} disabled={!dirty} data-testid="save-brief">Save brief</Button>}>
-      <div className="card grid gap-4 p-4 sm:grid-cols-2">
+      <div className="card grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
         {FIELDS.map((f) => (
           <Field key={f.key} label={f.label} hint={f.hint}>
             <Textarea name={f.key} value={v[f.key]} readOnly={!canWrite} onChange={(e) => setV({ ...v, [f.key]: e.target.value })} maxLength={2000} rows={3} />

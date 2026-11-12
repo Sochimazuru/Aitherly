@@ -69,7 +69,7 @@ export function Drafts({ ws, drafts, projects, pages, canWrite, canRun }: { ws: 
       actions={canRun && <Button variant="secondary" onClick={() => setGen(true)} data-testid="draft-outreach"><EnvelopeSimple size={15} />Draft messages</Button>}>
       {runId && <RunLive ws={ws} runId={runId} title="Outreach writer" compact onDone={() => router.refresh()} />}
       {drafts.length ? (
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {drafts.map((d) => (
             <Card key={d.id} className="flex flex-col gap-3 p-4" data-testid="draft-card">
               <div className="flex items-start justify-between gap-2">

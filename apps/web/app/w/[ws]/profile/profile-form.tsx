@@ -12,7 +12,7 @@ export function ProfileForm({ name, title, email }: { name: string; title: strin
   const router = useRouter();
   return (
     <Card className="flex flex-col gap-4 p-4">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Name"><Input value={f.displayName} onChange={(e) => setF({ ...f, displayName: e.target.value })} maxLength={80} /></Field>
         <Field label="Title"><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} maxLength={80} placeholder="Founder" /></Field>
       </div>

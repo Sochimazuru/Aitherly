@@ -20,7 +20,7 @@ export function BoardConfig({ ws, projectId, lenses, canConfigure, canRun, liveR
   return (
     <div className="card flex flex-col gap-4 p-4">
       <div className="flex flex-col gap-1"><h2 className="heading-section">Advisory board</h2><p className="max-w-[640px] text-[13px] text-muted">Choose the analytical lenses that review this venture. They never speak as, or claim the views of, real people.</p></div>
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5" role="group" aria-label="Board lenses">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5" role="group" aria-label="Board lenses">
         {LENS_OPTIONS.map((l) => {
           const on = sel.includes(l.key);
           return (

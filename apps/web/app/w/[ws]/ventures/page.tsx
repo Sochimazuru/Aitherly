@@ -31,7 +31,7 @@ export default async function Ventures({ params, searchParams }: { params: Promi
           <ul className="divide-y divide-line stagger">
             {rows.map(({ p, prog }) => (
               <li key={p.id}>
-                <Link href={`/app/projects/${p.id}`} className="grid gap-3 px-4 py-3.5 transition-colors hover:bg-surface-2 md:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_110px_110px_100px] md:items-center md:gap-4">
+                <Link href={`/app/projects/${p.id}`} className="grid grid-cols-1 gap-3 px-4 py-3.5 transition-colors hover:bg-surface-2 md:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_110px_110px_100px] md:items-center md:gap-4">
                   <span className="flex min-w-0 flex-col"><span className="title-card truncate">{p.name}</span><span className="truncate text-[13px] text-muted">{p.tagline || "No tagline yet"}</span></span>
                   <span className="flex flex-col gap-1.5">
                     <span className="flex gap-1">{STAGES.map((s, i) => <span key={s} className={cx("h-1 flex-1 rounded-full", i <= prog.stageIdx ? "bg-spruce" : "bg-paper-2")} />)}</span>

@@ -40,7 +40,7 @@ export default async function Dashboard({ params }: { params: Promise<{ ws: stri
         description={d.approvals.length ? `${d.approvals.length === 1 ? "One action is" : `${d.approvals.length} actions are`} waiting for an approval before an agent can continue.` : "Nothing is blocked. Here is where each venture stands and what to do next."}
         actions={<><ButtonLink href={`${base}/agents`} variant="secondary"><Sparkle size={16} />Start an agent task</ButtonLink><ButtonLink href={`${base}/projects?new=1`} variant="primary">New venture</ButtonLink></>} />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex flex-col gap-6">
           <Section title="Do next" description="Ordered by what unblocks the most work.">
             {actions.length ? (
@@ -60,7 +60,7 @@ export default async function Dashboard({ params }: { params: Promise<{ ws: stri
 
           <Section title="Ventures" actions={<Link href={`${base}/projects`} className="text-[13px] text-muted hover:text-ink">All ventures</Link>}>
             {d.ventures.length ? (
-              <div className="grid gap-3 md:grid-cols-2 stagger">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 stagger">
                 {d.ventures.map(({ project, progress }) => {
                   const done = progress.steps.filter((s) => s.done).length;
                   return (

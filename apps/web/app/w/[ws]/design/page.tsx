@@ -32,7 +32,7 @@ export default async function DesignHome({ params }: { params: Promise<{ ws: str
       {!spaces.length && <EmptyState icon={<PenNib size={18} />} title="No design spaces yet" description="A design space holds the screens for one product surface, such as a website or a mobile app, with its own design tokens." />}
       {byProject.filter((x) => x.spaces.length).map(({ p, spaces: list }) => (
         <Section key={p.id} title={p.name} description={`${list.length} space${list.length === 1 ? "" : "s"}`}>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 stagger">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 stagger">
             {list.map((s: any) => (
               <Link key={s.id} href={`/app/design/${s.id}`} className="card group flex flex-col overflow-hidden transition-[border-color] duration-200 hover:border-line-strong">
                 <div className="border-b border-line bg-paper-2">

@@ -13,7 +13,7 @@ export function GeneratePanel({ ws, spaceId, liveRunId, hasScreens }: { ws: stri
   return (
     <div className="card flex flex-col gap-4 p-4">
       <div className="flex flex-col gap-1"><h2 className="heading-section">Generate screens</h2><p className="text-[13px] text-muted">Describe the screens you need. The designer plans them, then draws each one with real copy from your venture brief.</p></div>
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_140px]">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_140px]">
         <Field label="Description"><Textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={2} maxLength={2000} placeholder="A pricing page and an account dashboard" /></Field>
         <Field label="Screens"><Select value={count} onChange={(e) => setCount(e.target.value)}>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}</Select></Field>
       </div>
@@ -38,7 +38,7 @@ export function TokensEditor({ ws, system, canWrite }: { ws: string; system: { i
   return (
     <Card>
       <CardHeader title="Design tokens" meta={`${system.name} · version ${system.version}`} actions={canWrite && <Button size="sm" variant="primary" onClick={save} loading={busy} data-testid="save-tokens">Save tokens</Button>} />
-      <div className="grid gap-4 p-4 md:grid-cols-[minmax(0,1fr)_220px]">
+      <div className="grid grid-cols-1 gap-4 p-4 md:grid-cols-[minmax(0,1fr)_220px]">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {COLOR_KEYS.map(([k, label]) => (
             <label key={k} className="flex flex-col gap-1.5">

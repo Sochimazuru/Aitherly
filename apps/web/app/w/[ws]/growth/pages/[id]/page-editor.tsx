@@ -36,7 +36,7 @@ export function PageEditor({ ws, page, url, entries, liveRunId, canWrite, canRun
   const up = (patch: Partial<Content>) => setC({ ...c, ...patch });
   return (
     <div className="flex flex-col gap-8">
-      <div className="grid gap-6 xl:grid-cols-[440px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[440px_minmax(0,1fr)]">
         <Card>
           <CardHeader title="Content" meta={dirty ? "Unsaved changes" : "Saved"} actions={canWrite && <Button size="sm" variant="primary" onClick={save} loading={busy} disabled={!dirty} data-testid="save-page">Save</Button>} />
           <div className="flex max-h-[78vh] flex-col gap-4 overflow-y-auto p-4">

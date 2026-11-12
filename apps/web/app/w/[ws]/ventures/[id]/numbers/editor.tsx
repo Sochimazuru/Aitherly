@@ -63,7 +63,7 @@ export function NumbersEditor({ ws, projectId, initial, version, canWrite }: { w
   const a = calc.a;
   const maxAbs = a ? Math.max(1, ...a.months.map((m: any) => Math.abs(m.cumulative))) : 1;
   return (
-    <div className="grid gap-6 xl:grid-cols-[440px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[440px_minmax(0,1fr)]">
       <Card className="flex flex-col">
         <CardHeader title="Your inputs" meta={ver ? `Saved version ${ver}. Check each cost against a real quote.` : "Not saved yet"} />
         <div className="flex flex-col gap-5 p-4">
@@ -92,7 +92,7 @@ export function NumbersEditor({ ws, projectId, initial, version, canWrite }: { w
         ) : a && (
           <>
             <div className="flex items-center justify-between"><h2 className="heading-section">Results</h2><span className="flex items-center gap-2 caption">Computed in your browser and on the server with the same calculator <Provenance kind="calculated" /></span></div>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {[
                 ["Contribution per " + a.unit, money(a.contribution, 2), `${Math.round(a.contribution_pct * 100)}% of price`],
                 ["Margin at plan", `${Math.round(a.margin_at_plan * 100)}%`, `${Math.round(a.plan_per_day)} ${a.unit}s a day`],
@@ -126,7 +126,7 @@ export function NumbersEditor({ ws, projectId, initial, version, canWrite }: { w
                 </table>
               </div>
             </Card>
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <Card><CardHeader title="What if" meta="The three changes every plan should survive" />
                 <table className="w-full text-[12.5px]"><tbody className="divide-y divide-line">{calc.sens.map(([n, x]) => (
                   <tr key={n}><td className="px-4 py-2">{n}</td><td className="mono px-2 text-right">{Math.round(x.margin_at_plan * 100)}%</td><td className="mono px-2 text-right">{x.breakeven_per_day == null ? "never" : Math.ceil(x.breakeven_per_day)}</td><td className={cx("mono px-4 text-right", x.year1_profit < 0 && "text-ember")}>{money(x.year1_profit)}</td></tr>))}</tbody></table>

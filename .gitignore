@@ -15,3 +15,4 @@ test-results/
 *.har
 !research/**/*.md
 .DS_Store
+.next-test

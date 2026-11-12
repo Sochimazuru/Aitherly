@@ -36,13 +36,13 @@ export default async function FounderHome({ params }: { params: Promise<{ ws: st
       {!rows.length ? <EmptyState icon={<Compass size={18} />} title="No ventures yet" description="Create a venture to start." action={<ButtonLink href={`/app/projects?new=1`} variant="primary">New venture</ButtonLink>} /> : rows.map(({ p, prog, n, board }) => (
         <Section key={p.id} title={<Link href={`/app/projects/${p.id}`} className="hover:underline">{p.name}</Link>} description={p.tagline}
           actions={prog.verdict && <Badge tone={prog.verdict === "Profitable" ? "spruce" : "amber"}>Verdict: {prog.verdict}</Badge>}>
-          <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
             <Card className="flex flex-col gap-1 p-4"><span className="caption">Opportunity score</span><span className="mono text-2xl font-semibold">{prog.opportunity ?? "–"}</span><Provenance kind="calculated" className="self-start" /></Card>
             <Card className="flex flex-col gap-1 p-4"><span className="caption">Simulated buy rate</span><span className="mono text-2xl font-semibold">{prog.buyRate != null ? `${Math.round(prog.buyRate * 100)}%` : "–"}</span><Provenance kind="simulated" className="self-start" /></Card>
             <Card className="flex flex-col gap-1 p-4"><span className="caption">Contribution per unit</span><span className="mono text-2xl font-semibold">{n ? `$${n.contribution.toFixed(2)}` : "–"}</span><Provenance kind="calculated" className="self-start" /></Card>
             <Card className="flex flex-col gap-1 p-4"><span className="caption">Board backing</span><span className="mono text-2xl font-semibold">{board.length ? `${board.filter((b: any) => b.stance === "back").length}/${board.length}` : "–"}</span><Provenance kind="ai_generated" className="self-start" /></Card>
           </div>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {TOOLS.map((t) => {
               const done = prog.steps.find((s) => s.href === `/${t.tab}`)?.done;
               return (

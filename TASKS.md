@@ -27,9 +27,16 @@ Status of the build instruction of 2026-11-12. ✅ done and verified · 🟡 par
 - ✅ Growth (limited): landing pages, publish with approval, opt-in waitlist, outreach drafts; no sending, no lead collection.
 
 ## Quality
-- ✅ Unit tests (53), integration tests (55), typecheck (14 packages), ESLint, module boundary and naming check.
-- See TEST_REPORT.md for the browser journeys A–F.
-- ✅ Desktop visual review; mobile review and saved screenshots: see docs/screenshots/.
+- ✅ Unit tests (53), integration tests (62), typecheck (14 packages), ESLint, module boundary and naming check.
+- ✅ Browser tests: journeys A–F, public site, notifications, mobile overflow, 26 passing on an isolated stack (`pnpm test:e2e`).
+- ✅ Desktop and mobile visual review; screenshots in docs/screenshots/ (`pnpm screenshots`).
+
+## Website and application experience (second brief)
+- ✅ Dark cinematic redesign, Geist and Silkscreen, existing logo kept.
+- ✅ Video hero homepage, product, how it works, four solution pages, pricing (provisional), about, contact (stored locally).
+- ✅ `/app/*` routes, workspace selection, Growth sub-pages (landing pages, waitlist, outreach), settings sections.
+- ✅ Notification centre: types, categories, read/unread, dismiss, filters, badge, toasts, preferences (email simulated).
+- ✅ PRODUCTION_READINESS.md with every adapter interface.
 
 ## Deferred by decision
 - ⏭ Real AI providers, payments, email, identity provider, hosting and domain (ADR-005, ADR-013, ADR-014, ADR-016).

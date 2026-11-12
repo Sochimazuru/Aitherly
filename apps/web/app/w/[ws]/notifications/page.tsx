@@ -44,7 +44,7 @@ export default async function Notifications({ params, searchParams }: { params: 
           <Link href={href(category, true)} className={chip(unreadOnly)}>Unread</Link>
         </div>
       </div>
-      <NotificationList ws={ws} initial={items} unread={total} filtered={!!category || unreadOnly} />
+      <NotificationList key={`${category ?? "all"}:${unreadOnly}`} ws={ws} initial={items} unread={total} filtered={!!category || unreadOnly} />
     </div>
   );
 }

@@ -27,7 +27,7 @@ export default async function Panel({ params }: { params: Promise<{ ws: string; 
       {can(principal, "run.start") && <PanelLauncher ws={ws} projectId={id} defaultPrice={numbers?.spec?.price ?? 25} maxSize={plan.quotas.panel_size_max ?? 20} planName={plan.name} liveRunId={run && isLive(run.status) ? run.id : null} />}
       {!s ? <EmptyState icon={<UsersThree size={18} />} title="No panel yet" description="Run a panel of 10 or 20 simulated buyers first. Each persona costs 1 credit." /> : (
         <>
-          <div className="grid gap-4 md:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
             <Card className="flex flex-col gap-1 p-4 md:col-span-1"><span className="caption">Would buy</span><span className="mono text-3xl font-semibold tracking-tight">{Math.round(s.buy_rate * 100)}%</span><span className="caption">{s.buys} of {s.answered} personas · upper bound</span><Provenance kind="simulated" className="mt-1 self-start" /></Card>
             <Card className="flex flex-col gap-1 p-4"><span className="caption">Purchases in month one</span><span className="mono text-3xl font-semibold tracking-tight">{s.purchases_first_month}</span><span className="caption">from yes answers</span></Card>
             <Card className="flex flex-col gap-1 p-4"><span className="caption">Price tested</span><span className="mono text-3xl font-semibold tracking-tight">${Number(s.price).toFixed(2)}</span><span className="caption">seed {s.seed} · {timeAgo(panel!.summary.created_at)}</span></Card>
@@ -54,7 +54,7 @@ export default async function Panel({ params }: { params: Promise<{ ws: string; 
             </Card>
           )}
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Card><CardHeader title="Buy rate by segment" actions={<Provenance kind="simulated" />} />
               <ul className="flex flex-col gap-3 p-4">{s.by_segment.map((g: any) => (
                 <li key={g.key} className="flex flex-col gap-1"><div className="flex justify-between text-[13px]"><span className="text-ink-2">{g.key} <span className="caption">({g.n})</span></span><span className="mono">{Math.round(g.buy_rate * 100)}%</span></div>

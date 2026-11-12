@@ -26,7 +26,7 @@ export default async function Billing({ params }: { params: Promise<{ ws: string
     <div className="flex flex-col gap-8">
       <PageHeader title="Usage and billing" description="Credits are held when a run starts, settled for the work it actually did, and the rest is released. Platform failures that produce nothing are fully refunded."
         actions={<Badge tone="ember">Demo pricing · no payment provider is connected</Badge>} />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="p-4"><KeyValue label="Available now" value={<Credits value={d.bal.available} />} hint="Unexpired grants minus holds" /></Card>
         <Card className="p-4"><KeyValue label="Held by running work" value={<Credits value={d.bal.held} />} hint={`${d.holds.length} open reservation${d.holds.length === 1 ? "" : "s"}`} /></Card>
         <Card className="p-4"><KeyValue label="Used in 30 days" value={<Credits value={daily.reduce((s, x) => s + x.credits, 0)} />} hint={`${daily.reduce((s, x) => s + x.runs, 0)} runs`} /></Card>
@@ -38,7 +38,7 @@ export default async function Billing({ params }: { params: Promise<{ ws: string
           {daily.map((x) => <div key={x.day} title={`${x.day}: ${x.credits} credits`} className={cx("flex-1 rounded-sm", x.credits ? "bg-spruce/80" : "bg-paper-2")} style={{ height: `${Math.max(3, (x.credits / max) * 100)}%` }} />)}
         </div>
       </Card>
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader title="Credit buckets" meta="Soonest-expiring credits are used first" />
           <ul className="divide-y divide-line">{d.grants.map((g: any) => (
@@ -68,7 +68,7 @@ export default async function Billing({ params }: { params: Promise<{ ws: string
         </div>
       </Section>
       <Section title="Plans and top-ups" description="Demo configuration. Checkout opens a local confirmation page and nothing is charged.">
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {d.plans.map((p) => (
             <Card key={p.key} className={cx("flex flex-col gap-3 p-4", p.key === d.plan.key && "border-spruce")}>
               <div className="flex items-center justify-between"><span className="title-card">{p.name}</span>{p.key === d.plan.key && <Badge tone="spruce">Current</Badge>}</div>

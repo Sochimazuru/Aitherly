@@ -8,6 +8,8 @@ const securityHeaders = [
 ];
 
 const config: NextConfig = {
+  // A production build for local browser tests can live beside the dev server's .next (see start:local).
+  distDir: process.env.AITHERLY_DIST_DIR || ".next",
   reactStrictMode: true,
   poweredByHeader: false,
   transpilePackages: [

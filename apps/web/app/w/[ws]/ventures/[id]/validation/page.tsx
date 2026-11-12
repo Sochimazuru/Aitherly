@@ -30,12 +30,12 @@ export default async function Validation({ params }: { params: Promise<{ ws: str
 
       {!m ? <EmptyState icon={<MagnifyingGlass size={18} />} title="No validation yet" description="Run the analyst to get a market view, competitor archetypes, segments, a risk register and an opportunity score computed from your own inputs." /> : (
         <>
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
             <Card>
               <CardHeader title="Market analysis" actions={<Provenance kind="ai_generated" />} />
               <div className="flex flex-col gap-4 p-4">
                 <p className="text-sm leading-6 text-ink-2">{m.summary}</p>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="flex flex-col gap-2"><div className="eyebrow">What is changing</div><ul className="flex flex-col gap-2 text-[13px] text-ink-2">{m.trends.map((t: string, i: number) => <li key={i} className="flex gap-2"><TrendUp size={15} className="mt-0.5 shrink-0 text-spruce" />{t}</li>)}</ul></div>
                   <div className="flex flex-col gap-2"><div className="eyebrow">Demand signals to collect</div><ul className="flex flex-col gap-2 text-[13px] text-ink-2">{m.demand_signals.map((d: any, i: number) => <li key={i}><span className="font-medium text-ink">{d.signal}.</span> {d.how}</li>)}</ul></div>
                 </div>
@@ -57,7 +57,7 @@ export default async function Validation({ params }: { params: Promise<{ ws: str
           </div>
 
           <Section title="Alternatives your customers have" description={comps[0] ? "Archetypes, not researched companies. Replace them with real names you have checked." : undefined} actions={<Provenance kind="ai_generated" />}>
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {comps.map((c: any) => (
                 <Card key={c.id} className="flex flex-col gap-3 p-4">
                   <div className="flex items-start justify-between gap-2"><div><div className="title-card">{c.name}</div><div className="caption">{c.category} · {c.price_note}</div></div>
@@ -71,7 +71,7 @@ export default async function Validation({ params }: { params: Promise<{ ws: str
 
           {seg && (
             <Section title="Customer segments" description="Shares are working assumptions that feed the simulated buyer panel." actions={<Provenance kind="ai_generated" />}>
-              <div className="grid gap-3 md:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 {seg.segments.map((s: any) => (
                   <Card key={s.name} className="flex flex-col gap-2 p-4"><div className="flex items-center justify-between"><span className="title-card">{s.name}</span><span className="mono text-[13px] text-muted">{Math.round(s.share * 100)}%</span></div>
                     <p className="text-[13px] text-ink-2">{s.description}</p><p className="caption">Income ${s.income[0].toLocaleString("en-US")} to ${s.income[1].toLocaleString("en-US")}</p></Card>

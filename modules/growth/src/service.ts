@@ -117,6 +117,13 @@ export async function waitlistEntries(tx: Tx, pageId: string) {
   const page = await getPage(tx, pageId);
   return g(tx, () => tx.many("SELECT id, email, name, status, consent_text, consented_at, created_at FROM growth.waitlist_entry WHERE waitlist_id = $1 ORDER BY created_at DESC", [page.waitlist_id]));
 }
+/** Every waitlist entry in the workspace with its page, newest first. */
+export async function allWaitlistEntries(tx: Tx, limit = 500) {
+  return g(tx, () => tx.many(
+    `SELECT e.id, e.email, e.name, e.status, e.consent_text, e.consented_at, e.created_at, lp.id AS page_id, lp.title AS page_title, lp.project_id
+     FROM growth.waitlist_entry e JOIN growth.waitlist w ON w.id = e.waitlist_id JOIN growth.landing_page lp ON lp.id = w.landing_page_id
+     ORDER BY e.created_at DESC LIMIT $1`, [limit]));
+}
 export const contactHash = (email: string) => createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
 
 /** Outbox handler for form.submitted (runs in the worker, in the submission's workspace). */

@@ -29,7 +29,7 @@ export default async function RunPage({ params }: { params: Promise<{ ws: string
         description={agent?.description}
         actions={<><StatusPill status={run.status} /><RunControls ws={ws} runId={run.id} status={run.status} canCancel={can(principal, "run.cancel")} canRetry={can(principal, "run.start") && !run.parent_run_id} threadId={run.thread_id} /></>} />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Card className="p-4"><KeyValue label="Credits held" value={<Credits value={run.credits_held} />} hint="Reserved at start (T1)" /></Card>
         <Card className="p-4"><KeyValue label="Credits charged" value={<Credits value={run.credits_consumed} />} hint={run.status === "failed" && run.credits_consumed === 0 ? "Fully refunded" : live ? "Settles when it ends" : `${run.credits_held - run.credits_consumed} released`} /></Card>
         <Card className="p-4"><KeyValue label="Key source" value={run.key_source === "byok" ? "Workspace key" : "Platform"} hint="Mock provider in this build" /></Card>
@@ -41,7 +41,7 @@ export default async function RunPage({ params }: { params: Promise<{ ws: string
       {run.parent_run_id && <p className="text-[13px] text-muted">Child of <Link className="underline" href={`/app/runs/${run.parent_run_id}`}>a parent run</Link>.</p>}
       {run.error && <div className="rounded-xl border border-danger/30 bg-danger-soft px-4 py-3 text-[13px] text-danger"><span className="font-semibold">{run.error.code}</span> · {run.error.message}</div>}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader title="Steps" meta="Memoised: a resumed run replays completed steps instead of repeating them" />
           {d.steps.length ? (
@@ -90,7 +90,7 @@ export default async function RunPage({ params }: { params: Promise<{ ws: string
       {d.children.length > 0 && (
         <Card>
           <CardHeader title={`Child runs (${d.children.length})`} meta="Fan-out: each child holds a sub-reservation carved from this run's hold" />
-          <ul className="grid gap-px bg-line sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="grid grid-cols-1 gap-px bg-line sm:grid-cols-2 lg:grid-cols-4">
             {d.children.map((c: any) => (
               <li key={c.id} className="bg-surface"><Link href={`/app/runs/${c.id}`} className="flex items-center justify-between gap-2 px-3 py-2 text-[12.5px] hover:bg-surface-2">
                 <span className="truncate">{getAgent(c.agent_key)?.displayName}{c.input?.persona?.id ? ` ${c.input.persona.id}` : c.input?.lens ? ` · ${c.input.lens}` : ""}</span><StatusPill status={c.status} /></Link></li>

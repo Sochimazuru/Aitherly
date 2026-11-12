@@ -26,7 +26,7 @@ test("Journey A · founder: register, venture, validation, assumptions, business
   await page.getByTestId("onb-customer").fill("Households near the high street who work early shifts");
   await page.getByTestId("onb-next").click();
   await page.getByTestId("onb-finish").click();
-  await page.waitForURL(/\/ventures\/[0-9a-f-]{36}$/);
+  await page.waitForURL(/\/app\/projects\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: "Harbour Street Bakery" })).toBeVisible();
   const venture = new URL(page.url()).pathname;
 
@@ -37,6 +37,7 @@ test("Journey A · founder: register, venture, validation, assumptions, business
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByLabel("Statement").fill("Forty households will subscribe in the first month");
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden(); // the form's text is still in the DOM while the dialog animates out
   await expect(page.getByText("Forty households will subscribe in the first month")).toBeVisible();
 
   // Run validation and inspect the results.
@@ -71,8 +72,8 @@ test("Journey A · founder: register, venture, validation, assumptions, business
 });
 
 test("Journey B · design: space, generate, edit in the frame, save, reload, export", async ({ page }) => {
-  const ws = await signInAs(page, "priya");
-  await page.goto(`/w/${ws}/design`);
+  await signInAs(page, "priya");
+  await page.goto(`/app/design`);
   await page.getByTestId("new-space").click();
   await page.getByRole("dialog").getByLabel("Name").fill(`Booking app ${Date.now() % 10000}`);
   await page.getByRole("dialog").getByRole("button", { name: "Create space" }).click();
@@ -115,32 +116,32 @@ test("Journey B · design: space, generate, edit in the frame, save, reload, exp
 });
 
 test("Journey C · agents: start, live progress, result, history, input, stop and retry", async ({ page }) => {
-  const ws = await signInAs(page, "maya");
-  await page.goto(`/w/${ws}/agents`);
+  await signInAs(page, "maya");
+  await page.goto(`/app/agents`);
   await page.getByRole("radio", { name: /Team channel/ }).click();
   await page.getByTestId("task-text").fill("Which number should we improve first, price or margin?");
   await page.getByTestId("start-task").click();
-  await page.waitForURL(/\/agents\/threads\//);
+  await page.waitForURL(/\/app\/agents\/[0-9a-f-]{36}/);
   await expect(page.locator("ol[aria-label=Messages] li").filter({ hasText: /Analyst|Planner|Copywriter/ }).first()).toBeVisible({ timeout: 180_000 });
-  await page.goto(`/w/${ws}/runs`);
+  await page.goto(`/app/runs`);
   await expect(page.getByRole("link", { name: "Team channel" }).first()).toBeVisible();
 
   // A run that asks a question, then gets stopped and retried.
-  await page.goto(`/w/${ws}/agents`);
+  await page.goto(`/app/agents`);
   await page.getByRole("radio", { name: /Assistant/ }).click();
   await page.getByTestId("task-text").fill("Pricing help");
   await page.getByTestId("start-task").click();
-  await page.waitForURL(/\/agents\/threads\//);
+  await page.waitForURL(/\/app\/agents\/[0-9a-f-]{36}/);
   await expect(page.getByText(/What outcome do you want/).first()).toBeVisible({ timeout: 180_000 });
   await page.getByTestId("thread-input").fill("A price that covers clay and firing with a healthy margin");
   await page.getByTestId("thread-input").press("Enter");
   await expect(page.getByText(/Plan for/).first()).toBeVisible({ timeout: 180_000 });
 
-  await page.goto(`/w/${ws}/agents`);
+  await page.goto(`/app/agents`);
   await page.getByRole("radio", { name: /Assistant/ }).click();
   await page.getByTestId("task-text").fill("Help");
   await page.getByTestId("start-task").click();
-  await page.waitForURL(/\/agents\/threads\//);
+  await page.waitForURL(/\/app\/agents\/[0-9a-f-]{36}/);
   await expect(page.getByText(/What outcome do you want/).first()).toBeVisible({ timeout: 180_000 });
   await page.getByRole("link", { name: "Assistant" }).last().click();
   await page.getByTestId("cancel-run").click();
@@ -152,21 +153,27 @@ test("Journey C · agents: start, live progress, result, history, input, stop an
 
 test("Journey D · approvals: a pending request is approved, the run resumes, the decision is audited", async ({ page }) => {
   const ws = await signInAs(page, "jonah");
-  await page.goto(`/w/${ws}/approvals`);
+  // Create a fresh consequential request so the journey does not depend on seed state.
+  const projects = (await apiCall(page, `/api/v1/w/${ws}/projects`)).body;
+  const created = await apiCall(page, `/api/v1/w/${ws}/growth/pages`, { body: { projectId: projects[0].id, title: `Approval check ${Date.now() % 100000}` } });
+  expect(created.status).toBe(201);
+  const pub = await apiCall(page, `/api/v1/w/${ws}/growth/pages/${created.body.id}/publish`, { method: "POST", idempotent: true });
+  expect(pub.status).toBe(202);
+  await expect.poll(async () => (await apiCall(page, `/api/v1/w/${ws}/runs/${pub.body.runId}`)).body.run.status, { timeout: 120_000 }).toBe("waiting_approval");
+  await page.goto(`/app/approvals`);
   const card = page.getByTestId("approval-card").first();
   await expect(card).toBeVisible();
   await card.getByTestId("approve").click();
   await expect(page.getByText(/Approved\. The agent is resuming/)).toBeVisible();
   await expect.poll(async () => (await apiCall(page, `/api/v1/w/${ws}/approvals?status=approved`)).body.length, { timeout: 60_000 }).toBeGreaterThan(0);
-  const decided = (await apiCall(page, `/api/v1/w/${ws}/approvals?status=approved`)).body[0];
-  await expect.poll(async () => (await apiCall(page, `/api/v1/w/${ws}/runs/${decided.run_id}`)).body.run.status, { timeout: 120_000 }).toBe("succeeded");
-  await page.goto(`/w/${ws}/settings`);
+  await expect.poll(async () => (await apiCall(page, `/api/v1/w/${ws}/runs/${pub.body.runId}`)).body.run.status, { timeout: 120_000 }).toBe("succeeded");
+  await page.goto(`/app/settings`);
   await expect(page.getByText("approval.approved").first()).toBeVisible();
 });
 
 test("Journey E · growth: page, edit, publish with approval, opt-in, outreach draft, nothing sent", async ({ page, request }) => {
   const ws = await signInAs(page, "maya");
-  await page.goto(`/w/${ws}/growth`);
+  await page.goto(`/app/growth/sites`);
   await page.getByTestId("new-page").click();
   await page.getByRole("dialog").getByLabel("Page title").fill(`Early birds ${Date.now() % 10000}`);
   await page.getByRole("dialog").getByRole("button", { name: "Create page" }).click();
@@ -179,7 +186,7 @@ test("Journey E · growth: page, edit, publish with approval, opt-in, outreach d
   await waitForRun(page, "waiting_approval");
 
   // An owner approves it in the inbox.
-  await page.goto(`/w/${ws}/approvals`);
+  await page.goto(`/app/approvals`);
   await page.getByTestId("approval-card").filter({ hasText: "landing page" }).first().getByTestId("approve").click();
   await expect(page.getByText(/Approved/)).toBeVisible();
   const pages = await apiCall(page, `/api/v1/w/${ws}/growth/pages`);
@@ -199,7 +206,7 @@ test("Journey E · growth: page, edit, publish with approval, opt-in, outreach d
   await expect.poll(async () => (await apiCall(page, `/api/v1/w/${ws}/growth/pages/${mine.id}/entries`)).body.length, { timeout: 60_000 }).toBe(1);
 
   // Outreach drafts: generated, editable, marked sent by the founder, never sent by Aitherly.
-  await page.goto(`/w/${ws}/growth`);
+  await page.goto(`/app/growth/outreach`);
   await page.getByTestId("draft-outreach").click();
   await page.getByRole("dialog").getByLabel("Who are you writing to?").fill("Owners of independent coffee shops");
   await page.getByRole("dialog").getByRole("button", { name: /Draft/ }).click();
@@ -228,6 +235,19 @@ test("Journey F · security: no cross-workspace access through URLs or the API",
   // Changing the URL to workspace A's slug: not found, existence not disclosed.
   const page404 = await pB.goto(`/w/${wsA}`);
   expect(page404?.status()).toBe(404);
+  // Forging the active-workspace cookie does not grant access either: membership is checked on every request.
+  const origin = new URL(pB.url()).origin;
+  await ctxB.clearCookies({ name: "aitherly_ws" });
+  await ctxB.addCookies([{ name: "aitherly_ws", value: wsA, domain: new URL(origin).hostname, path: "/" }]);
+  const forged = await pB.goto("/app");
+  expect(forged?.status()).toBe(404);
+  expect(await pB.getByText("Kiln & Keep").count()).toBe(0);
+  // Asking the select endpoint for a workspace you are not a member of changes nothing.
+  await pB.goto(`/api/v1/workspaces/select?slug=${wsA}&next=/app`);
+  expect(new URL(pB.url()).pathname).toBe("/app");
+  expect((await ctxB.cookies()).find((c) => c.name === "aitherly_ws")?.value).toBe(wsA);
+  await ctxB.clearCookies({ name: "aitherly_ws" });
+  await ctxB.addCookies([{ name: "aitherly_ws", value: wsB, domain: new URL(origin).hostname, path: "/" }]);
   expect((await apiCall(pB, `/api/v1/w/${wsA}/projects`)).status).toBe(404);
   // Using A's record ids inside B's workspace: RLS hides them.
   expect((await apiCall(pB, `/api/v1/w/${wsB}/projects/${projectsA[0].id}`)).status).toBe(404);

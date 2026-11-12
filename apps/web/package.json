@@ -1,0 +1,36 @@
+{
+  "name": "@aitherly/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@aitherly/config": "workspace:*",
+    "@aitherly/contracts": "workspace:*",
+    "@aitherly/core": "workspace:*",
+    "@aitherly/db": "workspace:*",
+    "@aitherly/infra": "workspace:*",
+    "@aitherly/module-agents": "workspace:*",
+    "@aitherly/module-design": "workspace:*",
+    "@aitherly/module-founder": "workspace:*",
+    "@aitherly/module-growth": "workspace:*",
+    "@aitherly/platform": "workspace:*",
+    "@phosphor-icons/react": "2.1.10",
+    "geist": "1.5.1",
+    "motion": "12.23.24",
+    "next": "15.5.29",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "server-only": "0.0.1",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.1.18",
+    "@types/react": "19.2.2",
+    "@types/react-dom": "19.2.2",
+    "tailwindcss": "4.1.18"
+  }
+}

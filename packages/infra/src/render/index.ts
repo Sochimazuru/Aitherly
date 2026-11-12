@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { readFileSync, existsSync } from "node:fs";
-import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
+import { repoRoot } from "@aitherly/config";
 import type { DesignTokens } from "@aitherly/contracts";
 import { FRAME_RUNTIME, FRAME_RUNTIME_HASH } from "./frame-runtime";
 import { screenCss, DEFAULT_TOKENS } from "./css";
@@ -30,11 +30,10 @@ let fontCss: string | null = null;
 export function embeddedFontCss(): string {
   if (fontCss !== null) return fontCss;
   try {
-    const req = createRequire(import.meta.url);
-    const dir = dirname(req.resolve("geist/package.json"));
-    const pick = (rel: string[]) => rel.map((r) => join(dir, r)).find((p) => existsSync(p));
+    const root = repoRoot();
+    const candidates = ["packages/infra/node_modules/geist", "apps/web/node_modules/geist", "node_modules/geist"].map((d) => join(root, d, "dist/fonts/geist-sans/Geist-Variable.woff2"));
     const faces: string[] = [];
-    const sans = pick(["dist/fonts/geist-sans/Geist-Variable.woff2"]);
+    const sans = candidates.find((p) => existsSync(p));
     if (sans) faces.push(`@font-face{font-family:'Geist';src:url(data:font/woff2;base64,${readFileSync(sans).toString("base64")}) format('woff2');font-weight:100 900;font-display:block}`);
     fontCss = faces.join("\n");
   } catch {

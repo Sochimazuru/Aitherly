@@ -1,0 +1,32 @@
+import { redirect } from "next/navigation";
+import { billing, listUserWorkspaces, unreadCount, ROLE_LABEL } from "@aitherly/core";
+import { pendingApprovalCount } from "@aitherly/infra";
+import { Sidebar } from "@/components/shell/sidebar";
+import { requireWorkspace, wsTx } from "@/lib/server/auth";
+
+export default async function WorkspaceLayout({ children, params }: { children: React.ReactNode; params: Promise<{ ws: string }> }) {
+  const { ws } = await params;
+  const { user, principal, workspace } = await requireWorkspace(ws);
+  const [workspaces, approvals, notifications, bal, plan] = [
+    await listUserWorkspaces(user.user_id),
+    await wsTx(principal, "app_runtime", (tx) => pendingApprovalCount(tx)),
+    await wsTx(principal, "app_core", (tx) => unreadCount(tx, user.user_id)),
+    await wsTx(principal, "app_billing", (tx) => billing.balance(tx)),
+    await wsTx(principal, "app_billing", (tx) => billing.currentPlan(tx)),
+  ];
+  if (!workspace) redirect("/login");
+  return (
+    <div className="flex min-h-screen flex-col lg:flex-row">
+      <Sidebar
+        ws={{ slug: workspace.slug, name: workspace.name, plan: plan.name, role: ROLE_LABEL[workspace.role] }}
+        workspaces={workspaces.map((w) => ({ slug: w.slug, name: w.name, role: ROLE_LABEL[w.role] }))}
+        user={{ name: user.display_name, email: user.email }}
+        counts={{ approvals, notifications }}
+        credits={bal.available}
+      />
+      <main id="main" className="min-w-0 flex-1">
+        <div className="mx-auto w-full max-w-[1160px] px-4 py-6 sm:px-8 sm:py-8">{children}</div>
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,49 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { demoAuthEnabled } from "@aitherly/config";
+import { listDemoUsers, listUserWorkspaces, ROLE_LABEL } from "@aitherly/core";
+import { ensurePlatform } from "@aitherly/platform";
+import { Logo, Provenance } from "@/components/ui";
+import { getUser } from "@/lib/server/auth";
+import { DemoSignIn } from "./demo-sign-in";
+
+export const metadata: Metadata = { title: "Sign in" };
+export const dynamic = "force-dynamic";
+
+export default async function LoginPage() {
+  await ensurePlatform();
+  if (await getUser()) redirect("/");
+  const enabled = demoAuthEnabled();
+  const users = enabled ? await listDemoUsers() : [];
+  const personas = await Promise.all(users.map(async (u) => {
+    const ws = await listUserWorkspaces(u.user_id);
+    return { id: u.user_id, name: u.display_name, email: u.email, title: u.title ?? "", workspaces: ws.map((w) => ({ name: w.name, role: ROLE_LABEL[w.role] })) };
+  }));
+  return (
+    <main id="main" className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)]">
+      <section className="relative hidden flex-col justify-between border-r border-line bg-paper-2 p-12 lg:flex">
+        <Logo />
+        <div className="flex max-w-[520px] flex-col gap-6 animate-enter">
+          <h1 className="text-4xl font-semibold leading-[1.1] tracking-[-0.025em] text-ink">From a rough idea to first customers, and you can see where every answer came from.</h1>
+          <p className="text-base leading-7 text-ink-2">Aitherly keeps your venture, its numbers, designs, agents and launch page in one workspace. Each claim is marked with its source, so a simulated opinion never passes for evidence.</p>
+          <ul className="grid gap-2.5 text-sm text-ink-2">
+            <li className="flex items-center gap-3"><Provenance kind="verified" /> backed by evidence you recorded</li>
+            <li className="flex items-center gap-3"><Provenance kind="assumption" /> your belief, still to test</li>
+            <li className="flex items-center gap-3"><Provenance kind="simulated" /> simulated buyers, an upper bound</li>
+            <li className="flex items-center gap-3"><Provenance kind="ai_generated" /> drafted by a model, review it</li>
+            <li className="flex items-center gap-3"><Provenance kind="calculated" /> computed from your inputs</li>
+          </ul>
+        </div>
+        <p className="caption">Local build. Model providers, payments, email and hosting are mocked. Nothing leaves this machine.</p>
+      </section>
+      <section className="flex flex-col justify-center px-4 py-10 sm:px-10">
+        <div className="mx-auto flex w-full max-w-[440px] flex-col gap-6">
+          <div className="lg:hidden"><Logo /></div>
+          {enabled ? <DemoSignIn personas={personas} /> : (
+            <div className="card p-5 text-sm text-ink-2">Demo sign-in is disabled in this environment. A real identity provider is required (ADR-005).</div>
+          )}
+        </div>
+      </section>
+    </main>
+  );
+}

@@ -64,10 +64,10 @@ async function main() {
     await tx.query("UPDATE core.project SET stage = 'strategy' WHERE id = $1", [p.id]);
     await saveBrief(tx, maya, p.id, {
       problem: "Adults who want to make pottery can only book one-off classes, and wheel time at community studios is booked out weeks ahead",
-      customer: "Working professionals aged 26 to 45 in Leeds who want a regular creative hobby after work",
+      customer: "Working professionals aged 26 to 45 in Portland, Oregon who want a regular creative hobby after work",
       solution: "A members-only studio with bookable wheel slots, kiln firing included and a small monthly class",
-      market: "Leeds city centre and the inner suburbs, about 20 minutes by bus",
-      business_model: "Pay-as-you-go two-hour wheel sessions at £18, with monthly bundles for regulars",
+      market: "Inner Southeast Portland, within a 20 minute bus ride",
+      business_model: "Pay-as-you-go two-hour wheel sessions at $18, with monthly bundles for regulars",
       differentiation: "Guaranteed wheel time every week, firing included, and evening hours that fit a working day",
     });
     return p;
@@ -83,8 +83,8 @@ async function main() {
       founder.createAssumption(tx, maya, kiln.id, { category, statement, provenance, evidence, confidence });
     await add("demand", "The studio can fill 38 wheel sessions a day within a year of opening", "assumption", "", 45);
     await add("customer", "Evening slots after 18:00 matter more than weekend slots", "verified", "11 of 14 interviewees (March) named weekday evenings", 80);
-    await add("pricing", "£18 for a two-hour session is acceptable if firing is included", "assumption", "", 55);
-    await add("cost", "Clay and glaze cost about £2.10 per session", "verified", "Written supplier quote, 12 March", 85);
+    await add("pricing", "$18 for a two-hour session is acceptable if firing is included", "assumption", "", 55);
+    await add("cost", "Clay and glaze cost about $2.10 per session", "verified", "Written supplier quote, 12 March", 85);
     await add("channel", "Instagram and local makers' markets can bring the first 60 members", "assumption", "", 40);
     await founder.saveNumbers(tx, maya, kiln.id, {
       business: "Kiln & Keep", unit: "session", price: 18,
@@ -124,7 +124,7 @@ async function main() {
 
   // Growth: a landing page and drafts. Its first publish is left waiting for approval.
   const page = await withTx(A("app_growth"), (tx) => growth.createPage(tx, maya, kiln.id, "Founding members"));
-  await withTx(A("app_runtime"), (tx) => startRun(tx, { agentKey: "growth.outreach_writer", input: { audience: "Leeds makers' market stallholders", channel: "email", count: 3 }, projectId: kiln.id, startedBy: ids.jonah, via: "module", idempotencyKey: "seed:outreach" }));
+  await withTx(A("app_runtime"), (tx) => startRun(tx, { agentKey: "growth.outreach_writer", input: { audience: "Portland makers' market stallholders", channel: "email", count: 3 }, projectId: kiln.id, startedBy: ids.jonah, via: "module", idempotencyKey: "seed:outreach" }));
   await drain("outreach");
   await withTx(A("app_runtime"), (tx) => startRun(tx, { agentKey: "growth.page_publisher", input: { pageId: page.id }, projectId: kiln.id, startedBy: ids.jonah, via: "module", idempotencyKey: "seed:publish" }));
   await drain("publish request (waits for approval)");
@@ -135,8 +135,8 @@ async function main() {
   await withTx({ role: "app_core", workspaceId: wsB.id, userId: ids.leo }, async (tx) => {
     await tx.query("UPDATE core.workspace SET onboarded_at = now()");
     const p = await createProject(tx, leo, { name: "Tidewell Tutoring", tagline: "After-school maths tutoring in small groups of four" });
-    await saveBrief(tx, leo, p.id, { problem: "Parents cannot find affordable maths help between one-to-one tutors and crowded classes", customer: "Parents of 11 to 14 year olds in Bristol", solution: "Small-group tutoring twice a week with progress reports", market: "North Bristol", business_model: "Termly subscription", differentiation: "Groups of four, one tutor, weekly report" });
-    await tx.as("app_founder", () => founder.createAssumption(tx, leo, p.id, { category: "pricing", statement: "Parents will pay £140 a term", provenance: "assumption", evidence: "", confidence: 50 }));
+    await saveBrief(tx, leo, p.id, { problem: "Parents cannot find affordable maths help between one-to-one tutors and crowded classes", customer: "Parents of 11 to 14 year olds in Bristol, Rhode Island", solution: "Small-group tutoring twice a week with progress reports", market: "Bristol County", business_model: "Termly subscription", differentiation: "Groups of four, one tutor, weekly report" });
+    await tx.as("app_founder", () => founder.createAssumption(tx, leo, p.id, { category: "pricing", statement: "Parents will pay $180 a term", provenance: "assumption", evidence: "", confidence: 50 }));
   });
 
   console.log(`[seed] done. Workspaces: ${wsA.slug} (Kiln & Keep), ${wsB.slug} (Tidewell Tutoring). Quiet Hours venture: ${quiet.id}`);

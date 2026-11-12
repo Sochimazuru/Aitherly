@@ -1,4 +1,4 @@
-import { route, json, requireIdem } from "@/lib/server/api";
+import { route } from "@/lib/server/api";
 import { wsTx } from "@/lib/server/auth";
 import { AppError, billing, recordAudit } from "@aitherly/core";
 import { ProviderId, ProviderKeyBody } from "@aitherly/contracts";

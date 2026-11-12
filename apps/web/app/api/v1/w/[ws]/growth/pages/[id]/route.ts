@@ -1,7 +1,6 @@
-import { route, json, requireIdem } from "@/lib/server/api";
+import { route } from "@/lib/server/api";
 import { wsTx } from "@/lib/server/auth";
 import { growth } from "@aitherly/module-growth";
-import { startRunIdem } from "@/lib/server/runs";
 import { z } from "zod";
 import { LandingContent } from "@aitherly/contracts";
 export const GET = route({ action: "project.read" }, async ({ principal, params }) => wsTx(principal, "app_growth", (tx) => growth.getPage(tx, params.id)));

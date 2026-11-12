@@ -1,4 +1,4 @@
-import { route, json, requireIdem } from "@/lib/server/api";
+import { route, json } from "@/lib/server/api";
 import { wsTx } from "@/lib/server/auth";
 import { ProjectCreateBody } from "@aitherly/contracts";
 import { createProject, listProjects } from "@aitherly/core";

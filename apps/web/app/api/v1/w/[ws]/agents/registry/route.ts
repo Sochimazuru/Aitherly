@@ -1,6 +1,3 @@
-import { route, json, requireIdem } from "@/lib/server/api";
-import { wsTx } from "@/lib/server/auth";
-import { createThread, listThreads, getThread, addUserMessage } from "@aitherly/infra";
+import { route } from "@/lib/server/api";
 import { agentsService } from "@aitherly/module-agents";
-import { startRunIdem } from "@/lib/server/runs";
 export const GET = route({ action: "project.read" }, async () => agentsService.registry());

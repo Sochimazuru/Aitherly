@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Key, Trash, PaperPlaneTilt, ShieldWarning } from "@phosphor-icons/react";
-import { Avatar, Badge, Card, CardHeader, Section, cx, timeAgo } from "@/components/ui";
+import { Avatar, Badge, Card, Section, cx, timeAgo } from "@/components/ui";
 import { Button, Field, Input, Select, useToast } from "@/components/ui/client";
 import { api } from "@/lib/client/api";
 

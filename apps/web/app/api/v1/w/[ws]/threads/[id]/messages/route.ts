@@ -1,7 +1,6 @@
 import { route, json, requireIdem } from "@/lib/server/api";
 import { wsTx } from "@/lib/server/auth";
-import { createThread, listThreads, getThread, addUserMessage } from "@aitherly/infra";
-import { agentsService } from "@aitherly/module-agents";
+import { getThread, addUserMessage } from "@aitherly/infra";
 import { startRunIdem } from "@/lib/server/runs";
 import { ThreadMessageBody } from "@aitherly/contracts";
 import { getAgent } from "@aitherly/infra";

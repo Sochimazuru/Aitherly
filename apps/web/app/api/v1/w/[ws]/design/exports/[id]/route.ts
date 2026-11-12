@@ -1,4 +1,4 @@
-import { route, json, requireIdem } from "@/lib/server/api";
+import { route } from "@/lib/server/api";
 import { wsTx } from "@/lib/server/auth";
 import { design } from "@aitherly/module-design";
 /** Download an export. Served as an attachment so nothing renders on the app origin. */

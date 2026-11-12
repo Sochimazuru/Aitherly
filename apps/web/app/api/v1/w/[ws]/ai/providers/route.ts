@@ -1,4 +1,4 @@
-import { route, json, requireIdem } from "@/lib/server/api";
+import { route } from "@/lib/server/api";
 import { wsTx } from "@/lib/server/auth";
 import { PROVIDER_LABEL } from "@aitherly/infra";
 /** Never returns ciphertext or key material: provider, last4, status, model only. */

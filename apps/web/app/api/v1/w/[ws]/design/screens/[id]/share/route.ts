@@ -1,6 +1,6 @@
 import { route, json, requireIdem } from "@/lib/server/api";
 import { wsTx } from "@/lib/server/auth";
-import { design, ExportBody } from "@aitherly/module-design";
+import { design } from "@aitherly/module-design";
 import { startRunIdem } from "@/lib/server/runs";
 export const POST = route({ action: "run.start" }, async ({ principal, params, idempotencyKey }) => {
   const { screen } = await wsTx(principal, "app_design", (tx) => design.getScreen(tx, params.id));

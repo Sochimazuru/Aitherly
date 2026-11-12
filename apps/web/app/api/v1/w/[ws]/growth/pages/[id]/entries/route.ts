@@ -1,7 +1,6 @@
-import { route, json, requireIdem } from "@/lib/server/api";
+import { route } from "@/lib/server/api";
 import { wsTx } from "@/lib/server/auth";
 import { growth } from "@aitherly/module-growth";
-import { startRunIdem } from "@/lib/server/runs";
 export const GET = route({ action: "project.read" }, async ({ principal, params, req }) => {
   const rows = await wsTx(principal, "app_growth", (tx) => growth.waitlistEntries(tx, params.id));
   if (req.nextUrl.searchParams.get("format") !== "csv") return rows;

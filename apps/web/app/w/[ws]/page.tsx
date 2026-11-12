@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, Stamp, ChatCircleDots, Calculator, Megaphone, UsersThree, Lightbulb, PencilSimpleLine, Sparkle } from "@/components/icons";
-import { Badge, ButtonLink, Card, CardHeader, Credits, EmptyState, Meter, PageHeader, Section, StatusPill, cx, timeAgo } from "@/components/ui";
+import { Badge, ButtonLink, Card, CardHeader, EmptyState, Meter, PageHeader, Section, StatusPill, cx, timeAgo } from "@/components/ui";
 import { requireWorkspace } from "@/lib/server/auth";
 import { dashboardData, STAGES } from "@/lib/server/insights";
 

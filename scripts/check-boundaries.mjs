@@ -7,7 +7,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 const root = new URL("..", import.meta.url).pathname;
 const errors = [];
-const walk = (d, out = []) => { for (const f of readdirSync(d)) { if (["node_modules", ".next", "dist"].includes(f) || f.startsWith(".")) continue; const p = join(d, f); statSync(p).isDirectory() ? walk(p, out) : /\.(ts|tsx|mjs)$/.test(f) && out.push(p); } return out; };
+const walk = (d, out = []) => { for (const f of readdirSync(d)) { if (["node_modules", ".next", "dist"].includes(f) || f.startsWith(".")) continue; const p = join(d, f); if (statSync(p).isDirectory()) walk(p, out); else if (/\.(ts|tsx|mjs)$/.test(f)) out.push(p); } return out; };
 const files = ["packages", "modules", "apps"].flatMap((d) => walk(join(root, d)));
 for (const f of files) {
   const rel = relative(root, f);

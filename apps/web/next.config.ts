@@ -16,6 +16,8 @@ const config: NextConfig = {
   ],
   serverExternalPackages: ["pg", "linkedom", "sanitize-html"],
   devIndicators: false,
+  // Keep compiled routes in memory during development (recompiling is slow on WSL drives).
+  onDemandEntries: { maxInactiveAge: 60 * 60 * 1000, pagesBufferLength: 200 },
   // The icon library ships thousands of modules; import only the icons we use.
   experimental: { optimizePackageImports: ["@phosphor-icons/react", "motion"] },
   async headers() {

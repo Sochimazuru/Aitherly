@@ -6,7 +6,8 @@ import { defineConfig, devices } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "apps/web/e2e",
-  timeout: 6 * 60_000,
+  globalSetup: "./apps/web/e2e/warm-up.ts",
+  timeout: 15 * 60_000,
   expect: { timeout: 90_000 },
   fullyParallel: false,
   workers: 1,

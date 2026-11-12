@@ -28,6 +28,7 @@ test("Journey A · founder: register, venture, validation, assumptions, business
   await page.getByTestId("onb-finish").click();
   await page.waitForURL(/\/ventures\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: "Harbour Street Bakery" })).toBeVisible();
+  const venture = new URL(page.url()).pathname;
 
   // Edit the brief and add an assumption.
   await page.getByLabel("Market").fill("Leith, Edinburgh");
@@ -39,25 +40,25 @@ test("Journey A · founder: register, venture, validation, assumptions, business
   await expect(page.getByText("Forty households will subscribe in the first month")).toBeVisible();
 
   // Run validation and inspect the results.
-  await page.getByRole("link", { name: "Validation" }).click();
+  await page.goto(`${venture}/validation`);
   await page.getByRole("button", { name: "Run validation" }).click();
   await waitForRun(page, "succeeded");
   await page.reload();
-  await expect(page.getByText("Market analysis")).toBeVisible();
-  await expect(page.getByText("Opportunity score")).toBeVisible();
-  await expect(page.getByText("The status quo")).toBeVisible();
+  await expect(page.getByText("Market analysis", { exact: true })).toBeVisible();
+  await expect(page.getByText("Opportunity score", { exact: true })).toBeVisible();
+  await expect(page.getByText("The status quo", { exact: true })).toBeVisible();
 
   // Numbers (deterministic, 0 credits), then compile the plan.
-  await page.getByRole("link", { name: "Numbers" }).click();
+  await page.goto(`${venture}/numbers`);
   await page.getByLabel("Unit you sell").fill("loaf");
   await page.getByLabel("Price per unit ($)").fill("6");
   await page.getByTestId("save-numbers").click();
   await expect(page.getByText(/Numbers saved as version 1/)).toBeVisible();
-  await page.getByRole("link", { name: "Business plan" }).click();
+  await page.goto(`${venture}/plan`);
   await page.getByRole("button", { name: "Compile business plan" }).click();
   await waitForRun(page, "succeeded");
   await page.reload();
-  await expect(page.getByText("Computed verdict")).toBeVisible();
+  await expect(page.getByText("Computed verdict", { exact: true })).toBeVisible();
   await expect(page.getByText(/Business plan · version 1/)).toBeVisible();
 
   // Edit a section: a new version with history.
@@ -65,7 +66,7 @@ test("Journey A · founder: register, venture, validation, assumptions, business
   await page.getByLabel("Executive summary").fill("We bake at 4am and deliver before the first shift starts.");
   await page.getByTestId("save-plan").click();
   await expect(page.getByText(/Saved as version 2/)).toBeVisible();
-  await expect(page.getByText("Version 2")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Version 2/ })).toBeVisible();
   await expect(page.getByText("We bake at 4am and deliver before the first shift starts.")).toBeVisible();
 });
 

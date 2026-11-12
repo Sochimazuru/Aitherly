@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
@@ -36,7 +36,7 @@ const SECONDARY = [
 function NavLinks({ base, counts, onNavigate }: { base: string; counts: Props["counts"]; onNavigate?: () => void }) {
   const path = usePathname();
   const active = (href: string) => (href === "" ? path === base : path === base + href || path.startsWith(base + href + "/"));
-  const item = (n: (typeof PRIMARY)[number] & { count?: keyof Props["counts"] }, i: number) => {
+  const item = (n: { href: string; label: string; icon: (typeof PRIMARY)[number]["icon"]; count?: keyof Props["counts"] }, i: number) => {
     const Icon = n.icon;
     const on = active(n.href);
     const c = n.count ? counts[n.count] : 0;
@@ -69,7 +69,6 @@ function WorkspaceSwitcher({ ws, workspaces }: Pick<Props, "ws" | "workspaces">)
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const router = useRouter();
   useEffect(() => {
     const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
@@ -115,7 +114,6 @@ function WorkspaceSwitcher({ ws, workspaces }: Pick<Props, "ws" | "workspaces">)
 }
 
 function Footer({ user, base, credits }: { user: Props["user"]; base: string; credits: number }) {
-  const router = useRouter();
   return (
     <div className="flex flex-col gap-2">
       <Link href={`${base}/billing`} className="flex items-center justify-between rounded-lg border border-line bg-surface px-2.5 py-2 text-[12.5px] transition-colors hover:border-line-strong">

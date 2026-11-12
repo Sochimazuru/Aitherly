@@ -7,12 +7,12 @@ import { api } from "@/lib/client/api";
 
 interface Persona { id: string; name: string; email: string; title: string; workspaces: { name: string; role: string }[] }
 
-export function DemoSignIn({ personas }: { personas: Persona[] }) {
+export function DemoSignIn({ personas, initialMode = "pick", initialEmail = "" }: { personas: Persona[]; initialMode?: "pick" | "new"; initialEmail?: string }) {
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
-  const [mode, setMode] = useState<"pick" | "new">("pick");
+  const [mode, setMode] = useState<"pick" | "new">(initialMode);
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail);
   const [err, setErr] = useState<string | null>(null);
 
   async function go(body: unknown, key: string) {
@@ -31,7 +31,7 @@ export function DemoSignIn({ personas }: { personas: Persona[] }) {
   return (
     <div className="flex flex-col gap-5 animate-enter">
       <div className="flex flex-col gap-1.5">
-        <div className="flex items-center gap-2"><h2 className="heading-page">Sign in</h2><Badge tone="ember">Demo mode</Badge></div>
+        <div className="flex items-center gap-2"><h2 className="heading-page">{mode === "new" ? "Create your account" : "Sign in"}</h2><Badge tone="ember">Demo mode</Badge></div>
         <p className="text-sm text-muted">Choose a seeded account. Each has a different role, so you can see what owners, admins, members and viewers are allowed to do.</p>
       </div>
       {mode === "pick" ? (

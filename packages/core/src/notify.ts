@@ -12,3 +12,24 @@ export async function notify(tx: Tx, n: NotificationInput, role: ModuleRole = "a
     ),
   );
 }
+
+/**
+ * Credit balance warning: when available credits fall below 20% of the plan's monthly
+ * allowance (minimum 20), notify the workspace once per 24 hours.
+ */
+export async function maybeWarnLowCredits(tx: Tx) {
+  const b = await tx.as("app_billing", () => tx.maybe<{ available: number; monthly: number }>(
+    `SELECT v.available, coalesce(p.monthly_credits, 0) AS monthly
+     FROM billing.v_balance v LEFT JOIN billing.subscription s ON true LEFT JOIN billing.plan p ON p.key = s.plan_key LIMIT 1`));
+  if (!b) return;
+  const threshold = Math.max(20, Math.round(b.monthly * 0.2));
+  if (b.available >= threshold) return;
+  const recent = await tx.as("app_core", () => tx.maybe(
+    "SELECT 1 FROM core.notification WHERE kind = 'credits.low' AND created_at > now() - interval '24 hours' LIMIT 1"));
+  if (recent) return;
+  await notify(tx, {
+    kind: "credits.low", title: "Credit balance is running low",
+    body: `${b.available} credits available. Runs that need more than this will not start. Top up or change plan in Usage and billing.`,
+    link: "/billing",
+  });
+}

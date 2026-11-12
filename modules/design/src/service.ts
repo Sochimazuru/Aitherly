@@ -2,7 +2,7 @@
 import { parseHTML } from "linkedom";
 import { z } from "zod";
 import type { DesignTokens, EditOp } from "@aitherly/contracts";
-import { AppError, getProject, getBrief, notFound, recordAudit, type Principal } from "@aitherly/core";
+import { AppError, getProject, getBrief, notFound, notify, recordAudit, type Principal } from "@aitherly/core";
 import { isUuid, type Tx } from "@aitherly/db";
 import { sanitize, DEFAULT_TOKENS, buildStaticDocument, screenCss } from "@aitherly/infra/render";
 import { applyOpsToHtml, OpError } from "./ops";
@@ -241,6 +241,7 @@ export async function createExport(tx: Tx, p: Principal, spaceId: string, body: 
      VALUES (nullif(current_setting('app.workspace_id', true), '')::uuid, $1, $2, $3, $4, $5, $6, $7) RETURNING id, format, file_name, content_type, created_at`,
     [spaceId, body.format, ids, fileName, contentType, out, p.userId]));
   await recordAudit(tx, { action: "design.exported", actorKind: "user", actorId: p.userId, targetKind: "design_space", targetId: spaceId, data: { format: body.format, screens: ids.length } });
+  await notify(tx, { kind: "design.export_completed", title: "Design export ready", body: `${fileName} (${ids.length} screen${ids.length === 1 ? "" : "s"}) is ready to download.`, link: `/design/${spaceId}`, userId: p.userId }, "app_design");
   return row;
 }
 export async function listExports(tx: Tx, spaceId: string) {

@@ -10,7 +10,7 @@ export function SiteFooter() {
   ];
   return (
     <footer className="border-t border-white/[0.06] bg-paper">
-      <div className="mx-auto grid max-w-[1320px] gap-10 px-5 py-14 sm:px-8 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+      <div className="mx-auto grid max-w-[1320px] gap-10 px-5 py-14 sm:px-8 lg:px-12 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div className="flex max-w-xs flex-col gap-4">
           <Link href="/" className="text-white" aria-label="Aitherly home"><Logo size={22} /></Link>
           <p className="text-[13px] leading-5 text-muted">One connected workspace to validate an idea, design the product, coordinate AI workers and reach your first customers.</p>
@@ -23,7 +23,7 @@ export function SiteFooter() {
           </nav>
         ))}
       </div>
-      <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] px-5 py-5 text-[12px] text-faint sm:px-8">
+      <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] px-5 py-5 text-[12px] text-faint sm:px-8 lg:px-12">
         <span>Aitherly · local demo</span><span>Every claim in the product is labelled: verified, assumption, simulated, AI generated or calculated.</span>
       </div>
     </footer>

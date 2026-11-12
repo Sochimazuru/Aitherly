@@ -3,8 +3,9 @@ import { createHash, randomBytes } from "node:crypto";
 import type { Brief, WorkspaceRole } from "@aitherly/contracts";
 import { withTx, type Tx, isUuid } from "@aitherly/db";
 import { AppError, notFound } from "./errors";
-import type { Principal } from "./authz";
+import { ROLE_LABEL, type Principal } from "./authz";
 import { recordAudit } from "./audit";
+import { notify } from "./notify";
 import { ensureBalanceRow, grantCredits } from "./billing";
 
 export interface WorkspaceSummary { workspace_id: string; name: string; slug: string; kind: string; plan_key: string; role: WorkspaceRole; onboarded_at: string | null }
@@ -79,6 +80,7 @@ export async function changeMemberRole(tx: Tx, p: Principal, userId: string, rol
     await tx.query("UPDATE core.membership SET role = $2 WHERE user_id = $1", [userId, role]);
   });
   await recordAudit(tx, { action: "member.role_changed", actorKind: "user", actorId: p.userId, targetKind: "user", targetId: userId, data: { role } });
+  await notify(tx, { kind: "member.role_changed", title: "Your workspace role changed", body: `You are now ${ROLE_LABEL[role] ?? role} in this workspace.`, link: "/settings", userId });
 }
 
 export async function removeMember(tx: Tx, p: Principal, userId: string) {
@@ -93,6 +95,7 @@ export async function removeMember(tx: Tx, p: Principal, userId: string) {
     await tx.query("DELETE FROM core.membership WHERE user_id = $1", [userId]);
   });
   await recordAudit(tx, { action: "member.removed", actorKind: "user", actorId: p.userId, targetKind: "user", targetId: userId });
+  await notify(tx, { kind: "member.removed", title: "A member left the workspace", body: "Their access was removed. Work they created stays in the workspace.", link: "/settings" });
 }
 
 export async function createInvitation(tx: Tx, p: Principal, email: string, role: WorkspaceRole) {
@@ -102,6 +105,7 @@ export async function createInvitation(tx: Tx, p: Principal, email: string, role
      VALUES (nullif(current_setting('app.workspace_id', true), '')::uuid, $1, $2, $3, $4) RETURNING id, email, role, status, created_at, expires_at`,
     [email.toLowerCase(), role, createHash("sha256").update(token).digest("hex"), p.userId]));
   await recordAudit(tx, { action: "member.invited", actorKind: "user", actorId: p.userId, targetKind: "invitation", targetId: inv.id, data: { email: email.toLowerCase(), role } });
+  await notify(tx, { kind: "member.invited", title: "Invitation created", body: `${email.toLowerCase()} was invited as ${ROLE_LABEL[role] ?? role}. No email is sent in this build; share the invitation link yourself.`, link: "/settings" });
   return inv;
 }
 
@@ -170,18 +174,68 @@ export async function briefHistory(tx: Tx, projectId: string) {
 }
 
 // ── Notifications ──────────────────────────────────────────────────────────────
-export async function listNotifications(tx: Tx, userId: string, limit = 50) {
-  return tx.as("app_core", () => tx.many(
-    "SELECT * FROM core.notification WHERE user_id IS NULL OR user_id = $1 ORDER BY created_at DESC LIMIT $2", [userId, limit]));
+export const NOTIFICATION_CATEGORIES = ["runs", "approvals", "founder", "design", "growth", "projects", "billing", "team", "system"] as const;
+export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
+export interface NotificationRow { id: string; kind: string; category: NotificationCategory; title: string; body: string; link: string | null; created_at: string; read_at: string | null }
+export interface NotificationPreference { category: NotificationCategory; in_app: boolean; email: boolean }
+
+// Visible to a user: addressed to them or to the whole workspace, not dismissed, and its category not muted in-app.
+const VISIBLE = `FROM core.notification n
+  LEFT JOIN core.notification_state s ON s.notification_id = n.id AND s.user_id = $1
+  LEFT JOIN core.notification_preference p ON p.workspace_id = n.workspace_id AND p.user_id = $1 AND p.category = n.category
+  WHERE (n.user_id IS NULL OR n.user_id = $1) AND s.dismissed_at IS NULL AND coalesce(p.in_app, true)`;
+
+export async function listNotifications(tx: Tx, userId: string, opts: number | { limit?: number; category?: NotificationCategory | null; unread?: boolean } = 50): Promise<NotificationRow[]> {
+  const o = typeof opts === "number" ? { limit: opts } : opts;
+  return tx.as("app_core", () => tx.many<NotificationRow>(
+    `SELECT n.id, n.kind, n.category, n.title, n.body, n.link, n.created_at, s.read_at ${VISIBLE}
+       AND ($2::text IS NULL OR n.category = $2) AND (NOT $3 OR s.read_at IS NULL)
+     ORDER BY n.created_at DESC LIMIT $4`, [userId, o.category ?? null, !!o.unread, Math.min(o.limit ?? 50, 200)]));
 }
 export async function unreadCount(tx: Tx, userId: string) {
-  return tx.as("app_core", async () => (await tx.one<{ n: number }>(
-    "SELECT count(*)::int AS n FROM core.notification WHERE read_at IS NULL AND (user_id IS NULL OR user_id = $1)", [userId])).n);
+  return tx.as("app_core", async () => (await tx.one<{ n: number }>(`SELECT count(*)::int AS n ${VISIBLE} AND s.read_at IS NULL`, [userId])).n);
+}
+export async function unreadByCategory(tx: Tx, userId: string): Promise<Record<string, number>> {
+  const rows = await tx.as("app_core", () => tx.many<{ category: string; n: number }>(
+    `SELECT n.category, count(*)::int AS n ${VISIBLE} AND s.read_at IS NULL GROUP BY n.category`, [userId]));
+  return Object.fromEntries(rows.map((r) => [r.category, r.n]));
+}
+async function upsertState(tx: Tx, userId: string, ids: string[] | "all", set: "read" | "unread" | "dismiss") {
+  const col = set === "dismiss" ? "dismissed_at = now(), read_at = coalesce(core.notification_state.read_at, now())" : set === "read" ? "read_at = now()" : "read_at = NULL";
+  const ins = set === "unread" ? "NULL, NULL" : set === "dismiss" ? "now(), now()" : "now(), NULL";
+  const filter = ids === "all" ? "AND s.read_at IS NULL" : "AND n.id = ANY($2::uuid[])";
+  return tx.as("app_core", () => tx.query(
+    `INSERT INTO core.notification_state(workspace_id, notification_id, user_id, read_at, dismissed_at)
+     SELECT n.workspace_id, n.id, $1, ${ins} ${VISIBLE} ${filter}
+     ON CONFLICT (notification_id, user_id) DO UPDATE SET ${col}`, ids === "all" ? [userId] : [userId, ids]));
 }
 export async function markNotificationsRead(tx: Tx, userId: string, id?: string) {
-  await tx.as("app_core", () => id
-    ? tx.query("UPDATE core.notification SET read_at = now() WHERE id = $1 AND (user_id IS NULL OR user_id = $2)", [id, userId])
-    : tx.query("UPDATE core.notification SET read_at = now() WHERE read_at IS NULL AND (user_id IS NULL OR user_id = $1)", [userId]));
+  if (id && !isUuid(id)) throw notFound("Notification");
+  await upsertState(tx, userId, id ? [id] : "all", "read");
+}
+export async function markNotificationUnread(tx: Tx, userId: string, id: string) {
+  if (!isUuid(id)) throw notFound("Notification");
+  await upsertState(tx, userId, [id], "unread");
+}
+export async function dismissNotification(tx: Tx, userId: string, id: string) {
+  if (!isUuid(id)) throw notFound("Notification");
+  const r = await upsertState(tx, userId, [id], "dismiss");
+  if (!r.rowCount) throw notFound("Notification");
+}
+export async function notificationPreferences(tx: Tx, userId: string): Promise<NotificationPreference[]> {
+  const rows = await tx.as("app_core", () => tx.many<NotificationPreference>(
+    "SELECT category, in_app, email FROM core.notification_preference WHERE user_id = $1", [userId]));
+  const by = new Map(rows.map((r) => [r.category, r]));
+  return NOTIFICATION_CATEGORIES.map((c) => by.get(c) ?? { category: c, in_app: true, email: false });
+}
+export async function setNotificationPreference(tx: Tx, userId: string, pref: NotificationPreference) {
+  // Approvals stay on in-app: a pending decision must never be invisible to the people who can make it.
+  const inApp = pref.category === "approvals" || pref.category === "system" ? true : pref.in_app;
+  await tx.as("app_core", () => tx.query(
+    `INSERT INTO core.notification_preference(workspace_id, user_id, category, in_app, email)
+     VALUES (nullif(current_setting('app.workspace_id', true), '')::uuid, $1, $2, $3, $4)
+     ON CONFLICT (workspace_id, user_id, category) DO UPDATE SET in_app = $3, email = $4, updated_at = now()`,
+    [userId, pref.category, inApp, pref.email]));
 }
 
 export async function updateProfile(userId: string, displayName: string, title: string) {

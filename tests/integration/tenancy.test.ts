@@ -5,7 +5,7 @@
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { withTx, pgCode, type ModuleRole } from "@aitherly/db";
-import { saveBrief, notify } from "@aitherly/core";
+import { saveBrief, notify, markNotificationsRead, setNotificationPreference } from "@aitherly/core";
 import { startRun } from "@aitherly/infra";
 import { founder } from "@aitherly/module-founder";
 import { design } from "@aitherly/module-design";
@@ -13,7 +13,7 @@ import { growth } from "@aitherly/module-growth";
 import { boot, drain, newTenant, owner, as, type Tenant } from "./helpers";
 
 const SYSTEM_TABLES = new Set([
-  "core.user", "core.session", "core.workspace", "core.tenant_table", "billing.plan", "billing.topup", "billing.price_catalog",
+  "core.user", "core.session", "core.workspace", "core.tenant_table", "core.contact_message", "billing.plan", "billing.topup", "billing.price_catalog",
   "billing.provider_event", "runtime.agent_version", "jobs.job", "infra.outbox", "audit.events",
 ]);
 const WRITER: Record<string, ModuleRole> = {
@@ -27,6 +27,8 @@ let tables: { table_name: string }[] = [];
 async function populate(t: Tenant) {
   await as(t, "app_core", (tx) => saveBrief(tx, t.p, t.projectId, { problem: "Slow invoicing", customer: "Freelance designers", solution: "One-click invoices", market: "UK", business_model: "Subscription", differentiation: "Fast" }));
   await as(t, "app_core", (tx) => notify(tx, { kind: "test", title: "Hello" }));
+  await as(t, "app_core", (tx) => markNotificationsRead(tx, t.p.userId));
+  await as(t, "app_core", (tx) => setNotificationPreference(tx, t.p.userId, { category: "growth", in_app: true, email: true }));
   await as(t, "app_founder", (tx) => founder.createAssumption(tx, t.p, t.projectId, { category: "demand", statement: "People want this", provenance: "assumption", evidence: "", confidence: 50 }));
   await as(t, "app_founder", (tx) => founder.saveNumbers(tx, t.p, t.projectId, { unit: "invoice", price: 12, variable: [{ label: "Fees", cost: 1 }], fixed_monthly: [{ label: "Tools", cost: 200 }], startup: [{ label: "Setup", cost: 500 }], days_per_month: 30, plan_per_day: 20 } as any));
   const space = await as(t, "app_design", (tx) => design.createSpace(tx, t.p, { projectId: t.projectId, name: "Site", platform: "web", brief: "" }));

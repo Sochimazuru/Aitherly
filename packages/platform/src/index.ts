@@ -26,7 +26,7 @@ export function bootPlatform() {
       const r = await growth.ingestSubmission(tx, e.payload.submissionId);
       if (r === "added") {
         await tx.as("app_growth", () => tx.query(
-          `INSERT INTO core.notification(workspace_id, kind, title, body, link) VALUES (nullif(current_setting('app.workspace_id', true), '')::uuid, 'growth.signup', 'New waitlist sign up', 'Someone opted in on your landing page.', '/growth')`));
+          `INSERT INTO core.notification(workspace_id, kind, title, body, link) VALUES (nullif(current_setting('app.workspace_id', true), '')::uuid, 'growth.signup', 'Waitlist sign-up received', 'Someone opted in on your landing page with consent recorded.', '/growth/waitlist')`));
       }
       await tx.as("app_infra", () => tx.query("UPDATE infra.form_submission SET processed_at = now() WHERE id = $1", [e.payload.submissionId]));
     });

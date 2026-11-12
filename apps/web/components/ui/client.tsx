@@ -104,7 +104,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const push = useCallback((t: Omit<Toast, "id">) => {
     const id = Date.now() + Math.random();
-    setToasts((x) => [...x.slice(-3), { ...t, id }]);
+    // The same message already on screen is not repeated.
+    setToasts((x) => (x.some((y) => y.text === t.text && y.tone === t.tone) ? x : [...x.slice(-3), { ...t, id }]));
     setTimeout(() => setToasts((x) => x.filter((y) => y.id !== id)), t.tone === "error" ? 7000 : 4200);
   }, []);
   return (

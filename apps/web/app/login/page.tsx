@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { demoAuthEnabled } from "@aitherly/config";
 import { listDemoUsers, listUserWorkspaces, ROLE_LABEL } from "@aitherly/core";
@@ -10,7 +11,10 @@ import { DemoSignIn } from "./demo-sign-in";
 export const metadata: Metadata = { title: "Sign in" };
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ mode?: string; email?: string }> }) {
+  const sp = await searchParams;
+  const initialMode = sp.mode === "new" ? "new" : "pick";
+  const initialEmail = typeof sp.email === "string" && sp.email.length <= 254 ? sp.email : "";
   await ensurePlatform();
   if (await getUser()) redirect("/app");
   const enabled = demoAuthEnabled();
@@ -22,7 +26,7 @@ export default async function LoginPage() {
   return (
     <main id="main" className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)]">
       <section className="relative hidden flex-col justify-between border-r border-line bg-paper-2 p-12 lg:flex">
-        <Logo />
+        <Link href="/" aria-label="Aitherly home" className="self-start text-ink"><Logo /></Link>
         <div className="flex max-w-[520px] flex-col gap-6 animate-enter">
           <h1 className="text-4xl font-semibold leading-[1.1] tracking-[-0.025em] text-ink">From a rough idea to first customers, and you can see where every answer came from.</h1>
           <p className="text-base leading-7 text-ink-2">Aitherly keeps your venture, its numbers, designs, agents and launch page in one workspace. Each claim is marked with its source, so a simulated opinion never passes for evidence.</p>
@@ -38,8 +42,8 @@ export default async function LoginPage() {
       </section>
       <section className="flex flex-col justify-center px-4 py-10 sm:px-10">
         <div className="mx-auto flex w-full max-w-[440px] flex-col gap-6">
-          <div className="lg:hidden"><Logo /></div>
-          {enabled ? <DemoSignIn personas={personas} /> : (
+          <Link href="/" aria-label="Aitherly home" className="text-ink lg:hidden"><Logo /></Link>
+          {enabled ? <DemoSignIn personas={personas} initialMode={initialMode} initialEmail={initialEmail} /> : (
             <div className="card p-5 text-sm text-ink-2">Demo sign-in is disabled in this environment. A real identity provider is required (ADR-005).</div>
           )}
         </div>

@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { AgentDefinition, ToolDefinition } from "@aitherly/infra";
 import { artifacts, localHosting, ApprovalRejected } from "@aitherly/infra";
 import { env } from "@aitherly/config";
-import { getProject, getBrief } from "@aitherly/core";
+import { getProject, getBrief, notify } from "@aitherly/core";
 import { getPage, renderLandingPage, setPageStatus } from "./service";
 
 const publishPageTool: ToolDefinition<{ pageId: string }> = {
@@ -27,7 +27,10 @@ const publishPageTool: ToolDefinition<{ pageId: string }> = {
       const v = await artifacts.publishVersion(tx, id, html, { kind: "agent", id: ctx.run.agentKey });
       return { id, ...v };
     });
-    await ctx.db("app_growth", (tx) => setPageStatus(tx, page.id, "published", res.id));
+    await ctx.db("app_growth", async (tx) => {
+      await setPageStatus(tx, page.id, "published", res.id);
+      if (res.version === 1) await notify(tx, { kind: "project.milestone", title: `Milestone: ${project.name} is live`, body: `"${page.title}" is published and accepting waitlist sign-ups.`, link: `/projects/${page.project_id}` }, "app_growth");
+    });
     return { url: localHosting(env().SITE_HOST_URL).publicUrl(res.slug), version: res.version };
   },
 };

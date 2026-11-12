@@ -28,7 +28,7 @@ function errorResponse(e: unknown) {
 }
 
 /** CSRF defence for cookie-authenticated mutations: same-origin requests only. */
-function originOk(req: NextRequest) {
+export function originOk(req: NextRequest) {
   const origin = req.headers.get("origin");
   if (!origin) return req.headers.get("sec-fetch-site") === "same-origin";
   const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");

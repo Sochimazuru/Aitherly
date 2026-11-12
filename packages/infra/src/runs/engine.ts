@@ -13,7 +13,7 @@
  * completed steps from storage instead of executing them again.
  */
 import { isTerminal, type RunStatus, type WorkspaceRole } from "@aitherly/contracts";
-import { AppError, recordAudit, billing, notify, notFound } from "@aitherly/core";
+import { AppError, recordAudit, billing, notify, maybeWarnLowCredits, notFound } from "@aitherly/core";
 import { withTx, type Tx, type ModuleRole, isUuid } from "@aitherly/db";
 import { complete, type ProviderId } from "../gateway";
 import { redactSecrets } from "../vault";
@@ -122,6 +122,8 @@ export async function startRun(tx: Tx, o: StartRunOptions): Promise<{ runId: str
     if (!o.parentRunId) {
       await recordAudit(tx, { action: "run.started", actorKind: o.startedBy ? "user" : "system", actorId: o.startedBy,
         targetKind: "run", targetId: run.id, data: { agent: agent.key, held: hold, via: o.via } });
+      await notify(tx, { kind: "run.started", title: `${agent.displayName} started`, body: `${hold} credit${hold === 1 ? "" : "s"} reserved. Unused credits are released when it ends.`,
+        link: `/runs/${run.id}`, userId: o.startedBy ?? null }, "app_runtime");
     }
     return { runId: run.id, threadId: o.threadId ?? null, existing: false };
   });
@@ -174,7 +176,13 @@ export async function finalizeRun(tx: Tx, runId: string, f: Final): Promise<bool
       const title = f.status === "succeeded" ? `${label} finished` : f.status === "cancelled" ? `${label} was stopped` : `${label} failed`;
       const body = f.status === "failed" ? (f.error.message + (charge === 0 ? " No credits were charged." : ` ${charge} credits were charged for completed work.`))
         : `${charge} credit${charge === 1 ? "" : "s"} charged${settledInfo?.released ? `, ${settledInfo.released} released` : ""}.`;
-      await notify(tx, { kind: `run.${f.status}`, title, body, link: `/runs/${runId}`, userId: run.started_by }, "app_runtime");
+      // Completed founder analyses and design generations get their own type so people can follow them separately.
+      const kind = f.status !== "succeeded" ? `run.${f.status}`
+        : agent?.module === "founder" ? "founder.analysis_completed"
+        : run.agent_key === "design.screen_generator" ? "design.generation_completed" : "run.succeeded";
+      const link = kind === "founder.analysis_completed" && run.project_id ? `/projects/${run.project_id}` : `/runs/${runId}`;
+      await notify(tx, { kind, title, body, link, userId: run.started_by }, "app_runtime");
+      if (charge > 0) await maybeWarnLowCredits(tx);
       await recordAudit(tx, { action: `run.${f.status}`, actorKind: "system", targetKind: "run", targetId: runId, data: { charged: charge, consumed } });
     }
     return true;
@@ -240,6 +248,11 @@ export async function decideApproval(tx: Tx, approvalId: string, decision: "appr
       await event(tx, run.id, "log", { text: decision === "approve" ? "Approved. Resuming." : "Rejected. The action will not be performed.", level: "info" });
       await event(tx, run.id, "status", { status: "queued" });
       await enqueue(tx, run.id);
+    }
+    if (run.started_by && run.started_by !== userId) {
+      await notify(tx, { kind: decision === "approve" ? "approval.approved" : "approval.rejected",
+        title: decision === "approve" ? "Your request was approved" : "Your request was declined",
+        body: ap.summary + (note ? ` Note: ${note}` : ""), link: `/runs/${run.id}`, userId: run.started_by }, "app_runtime");
     }
     await recordAudit(tx, { action: `approval.${decision === "approve" ? "approved" : "rejected"}`, actorKind: "user", actorId: userId,
       targetKind: "approval", targetId: ap.id, data: { runId: run.id, tool: ap.tool_key, note: note ?? null } });

@@ -1,0 +1,2 @@
+{ "name": "@aitherly/db-scripts", "private": true, "type": "module", "version": "0.1.0",
+  "dependencies": { "@aitherly/config": "workspace:*", "@aitherly/infra": "workspace:*", "@aitherly/core": "workspace:*", "@aitherly/platform": "workspace:*", "@aitherly/contracts": "workspace:*", "pg": "8.16.3" } }

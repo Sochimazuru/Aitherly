@@ -1,0 +1,12 @@
+{
+  "name": "@aitherly/platform",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc -p tsconfig.json" },
+  "dependencies": {
+    "@aitherly/config": "workspace:*", "@aitherly/contracts": "workspace:*", "@aitherly/core": "workspace:*", "@aitherly/db": "workspace:*", "@aitherly/infra": "workspace:*",
+    "@aitherly/module-agents": "workspace:*", "@aitherly/module-design": "workspace:*", "@aitherly/module-founder": "workspace:*", "@aitherly/module-growth": "workspace:*"
+  }
+}

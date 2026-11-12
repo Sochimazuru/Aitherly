@@ -1,0 +1,12 @@
+{
+  "name": "@aitherly/module-agents",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/public/index.ts", "./client": "./src/public/client.ts" },
+  "scripts": { "typecheck": "tsc -p tsconfig.json" },
+  "dependencies": {
+    "@aitherly/contracts": "workspace:*", "@aitherly/core": "workspace:*", "@aitherly/db": "workspace:*", "@aitherly/infra": "workspace:*",
+    "zod": "3.25.76"
+  }
+}

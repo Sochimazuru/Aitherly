@@ -19,7 +19,8 @@ const config: NextConfig = {
   // The icon library ships thousands of modules; import only the icons we use.
   experimental: { optimizePackageImports: ["@phosphor-icons/react", "motion"] },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    // Pages get frame-busting headers; API routes set their own (the draft page preview is framed by the app itself).
+    return [{ source: "/:path((?!api/).*)", headers: securityHeaders }, { source: "/api/:path*", headers: securityHeaders.filter((h) => h.key !== "X-Frame-Options") }];
   },
   webpack(cfg) {
     // Workspace packages use ".js"-less ESM imports of TypeScript sources.

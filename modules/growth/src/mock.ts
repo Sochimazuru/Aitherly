@@ -15,7 +15,7 @@ export function registerGrowthResponders() {
       "If this sounds familiar, could I ask you three short questions by reply?",
       "Would you try an early version and tell me honestly what is missing?",
     ];
-    const problem = (input.problem || "the problem you described").replace(/[.\s]+$/, "").toLowerCase();
+    const problem = (input.problem || "the problem you described").replace(/[.\s]+$/, "").split(/,|;| and /)[0].toLowerCase();
     const drafts = Array.from({ length: input.count }, (_, i) => {
       const open = openers[(seed + i) % openers.length];
       const subject = input.channel === "email" ? [`${input.name}: a quick question`, `Your take on ${problem.slice(0, 40)}`, `10 minutes of advice?`][(seed + i) % 3] : "";
@@ -26,12 +26,12 @@ export function registerGrowthResponders() {
   });
 
   registerMockResponder("growth.landing_copy", (input: { name: string; customer: string; problem: string; solution: string }) => {
-    const who = (input.customer || "people like you").replace(/[.\s]+$/, "");
+    const who = (input.customer || "people like you").split(/,| who | in | that | aged /)[0].trim();
     return {
       text: "Drafted landing page copy from your brief.",
       data: {
         headline: (input.solution || `${input.name} for ${who.toLowerCase()}`).replace(/[.\s]+$/, "").slice(0, 110),
-        subheadline: `Built for ${who.toLowerCase()} who want ${input.problem ? `an end to ${input.problem.replace(/[.\s]+$/, "").toLowerCase().slice(0, 120)}` : "a simpler way"}.`.slice(0, 290),
+        subheadline: `Built for ${who.toLowerCase()} who want ${input.problem ? `an end to ${input.problem.replace(/[.\s]+$/, "").split(/,|;| and /)[0].toLowerCase().slice(0, 90)}` : "a simpler way"}.`.slice(0, 290),
         cta: "Get early access",
         proof: "Invites go out in small groups",
       },

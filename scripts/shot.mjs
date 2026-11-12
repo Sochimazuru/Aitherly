@@ -11,6 +11,7 @@ async function ctx(mobile) {
   const p = await c.newPage();
   if (who !== "none") {
     await p.goto(`${base}/login`, { timeout: 400000 });
+    await p.waitForLoadState("networkidle", { timeout: 400000 }).catch(() => {});
     await p.click(`[data-testid="demo-user-${who}"]`, { timeout: 400000 });
     await p.waitForURL(/\/w\//, { timeout: 400000 });
   }
@@ -25,8 +26,8 @@ for (const raw of paths) {
   let target = url ?? path;
   if (!url) { const m = s.p.url().match(/\/w\/[^/]+/); target = m[0] + path; }
   const t0 = Date.now();
-  await s.p.goto(target.startsWith("http") ? target : base + target, { timeout: 240000, waitUntil: "networkidle" }).catch((e) => console.log("nav", e.message));
-  await s.p.waitForTimeout(600);
+  await s.p.goto(target.startsWith("http") ? target : base + target, { timeout: 240000, waitUntil: "load" }).catch((e) => console.log("nav", e.message));
+  await s.p.waitForTimeout(2500);
   const name = `${out}/${path.replace(/[^a-z0-9]+/gi, "_").replace(/^_|_$/g, "") || "root"}${mobile ? "_mobile" : ""}.png`;
   await s.p.screenshot({ path: name, fullPage: true });
   const errs = await s.p.locator("text=Something went wrong").count();

@@ -101,18 +101,27 @@ importers:
       geist:
         specifier: 1.5.1
         version: 1.5.1(next@15.5.29(@playwright/test@1.65.0)(@types/node@22.19.1)(react-dom@19.2.0(react@19.2.0))(react@19.2.0))
+      linkedom:
+        specifier: 0.18.12
+        version: 0.18.12
       motion:
         specifier: 12.23.24
         version: 12.23.24(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
       next:
         specifier: 15.5.29
         version: 15.5.29(@playwright/test@1.65.0)(@types/node@22.19.1)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
+      pg:
+        specifier: 8.16.3
+        version: 8.16.3
       react:
         specifier: 19.2.0
         version: 19.2.0
       react-dom:
         specifier: 19.2.0
         version: 19.2.0(react@19.2.0)
+      sanitize-html:
+        specifier: 2.17.0
+        version: 2.17.0
       server-only:
         specifier: 0.0.1
         version: 0.0.1

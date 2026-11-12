@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { ArrowRight, UserPlus } from "@phosphor-icons/react";
 import { Avatar, Badge, cx } from "@/components/ui";
 import { Button, Field, Input, useToast } from "@/components/ui/client";
@@ -9,7 +8,6 @@ import { api } from "@/lib/client/api";
 interface Persona { id: string; name: string; email: string; title: string; workspaces: { name: string; role: string }[] }
 
 export function DemoSignIn({ personas }: { personas: Persona[] }) {
-  const router = useRouter();
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   const [mode, setMode] = useState<"pick" | "new">("pick");
@@ -21,8 +19,8 @@ export function DemoSignIn({ personas }: { personas: Persona[] }) {
     setBusy(key); setErr(null);
     try {
       const r = await api<{ redirect: string }>("/api/v1/auth/demo", { body });
-      router.push(r.redirect);
-      router.refresh();
+      // Full navigation so every server component renders with the new session cookie.
+      window.location.assign(r.redirect);
     } catch (e) {
       setErr((e as Error).message);
       toast({ tone: "error", text: (e as Error).message });

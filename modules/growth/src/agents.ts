@@ -1,7 +1,7 @@
 /** Growth agents. Outreach is drafted only; publishing needs approval; nothing is ever sent. */
 import { z } from "zod";
 import type { AgentDefinition, ToolDefinition } from "@aitherly/infra";
-import { artifacts, localHosting } from "@aitherly/infra";
+import { artifacts, localHosting, ApprovalRejected } from "@aitherly/infra";
 import { env } from "@aitherly/config";
 import { getProject, getBrief } from "@aitherly/core";
 import { getPage, renderLandingPage, setPageStatus } from "./service";
@@ -62,7 +62,19 @@ export const pagePublisherAgent: AgentDefinition<{ pageId: string }, { url: stri
   prompt: "page_publisher/v1: publish only after approval.",
   async execute(ctx) {
     await ctx.db("app_growth", (tx) => setPageStatus(tx, ctx.run.input.pageId, "publishing"));
-    const r = await ctx.tool("growth.publish_page", ctx.run.input);
+    let r: { url: string; version: number };
+    try {
+      r = await ctx.tool("growth.publish_page", ctx.run.input);
+    } catch (e) {
+      // A rejected first publish returns the page to draft (a published page stays published).
+      if (e instanceof ApprovalRejected) {
+        await ctx.db("app_growth", async (tx) => {
+          const p = await getPage(tx, ctx.run.input.pageId);
+          if (p.status === "publishing") await setPageStatus(tx, p.id, p.artifact_id ? "published" : "draft");
+        });
+      }
+      throw e;
+    }
     await ctx.markUsable();
     await ctx.reply(`Published at ${r.url} (version ${r.version}).`);
     return { url: r.url };

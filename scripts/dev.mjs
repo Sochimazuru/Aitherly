@@ -7,6 +7,21 @@ import { root, loadEnv } from "./env.mjs";
 
 if (!existsSync(join(root, ".env"))) { console.error("No .env yet. Run: pnpm setup"); process.exit(1); }
 const env = loadEnv();
+
+// On a Windows-mounted drive (WSL), keep Next's build cache on the Linux file system:
+// it is written constantly and drvfs makes that slow and racy.
+import { lstatSync, mkdirSync, symlinkSync } from "node:fs";
+import { homedir } from "node:os";
+const nextDir = join(root, "apps/web/.next");
+if (root.startsWith("/mnt/") && !existsSync(nextDir)) {
+  const target = join(homedir(), ".cache/aitherly/web-next");
+  mkdirSync(target, { recursive: true });
+  try { lstatSync(nextDir); } catch { symlinkSync(target, nextDir); console.log(`[dev] .next -> ${target}`); }
+  // Server-external packages (pg, linkedom, sanitize-html) resolve from the build output.
+  const nm = join(target, "..", "node_modules");
+  try { lstatSync(nm); } catch { symlinkSync(join(root, "apps/web/node_modules"), nm); }
+}
+const polling = root.startsWith("/mnt/") ? { WATCHPACK_POLLING: "true" } : {};
 const run = (cmd, args, cwd = root) => { const r = spawnSync(cmd, args, { stdio: "inherit", cwd }); if (r.status !== 0) process.exit(r.status ?? 1); };
 run("node", ["scripts/local-postgres.mjs", "start"]);
 run("pnpm", ["exec", "tsx", "migrate.ts"], join(root, "db"));
@@ -18,7 +33,7 @@ const procs = [
   ["worker", "pnpm", ["--filter", "@aitherly/worker", "dev"]],
   ["site", "pnpm", ["--filter", "@aitherly/site-host", "dev"]],
 ].map(([name, cmd, args]) => {
-  const p = spawn(cmd, args, { cwd: root, env: { ...process.env, ...env, FORCE_COLOR: "1" } });
+  const p = spawn(cmd, args, { cwd: root, env: { ...process.env, ...env, ...polling, FORCE_COLOR: "1" } });
   const tag = `${colors[name]}[${name}]\x1b[0m `;
   const pipe = (s) => s.on("data", (b) => process.stdout.write(b.toString().split("\n").filter(Boolean).map((l) => tag + l).join("\n") + "\n"));
   pipe(p.stdout); pipe(p.stderr);

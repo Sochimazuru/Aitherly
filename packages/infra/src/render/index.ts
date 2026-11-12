@@ -63,14 +63,14 @@ html.edit [data-aid]{cursor:default}
 }
 
 /** Standalone HTML document (HTML/CSS export and published design shares). No script. */
-export function buildStaticDocument(o: { title: string; html: string; tokens?: DesignTokens; extraCss?: string; csp?: string; meta?: string }): string {
+export function buildStaticDocument(o: { title: string; html: string; tokens?: DesignTokens; extraCss?: string; csp?: string; meta?: string; fonts?: boolean }): string {
   const css = screenCss(o.tokens ?? DEFAULT_TOKENS);
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 ${o.csp ? `<meta http-equiv="Content-Security-Policy" content="${o.csp}">` : ""}
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(o.title)}</title>${o.meta ?? ""}
-<style>${embeddedFontCss()}</style>
+${o.fonts === false ? "" : `<style>${embeddedFontCss()}</style>`}
 <style>${css}${o.extraCss ?? ""}</style>
 </head><body>${inlineIcons(o.html)}</body></html>`;
 }

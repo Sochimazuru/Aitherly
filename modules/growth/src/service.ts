@@ -20,10 +20,11 @@ export function slugFor(name: string) {
 export async function defaultContent(tx: Tx, projectId: string): Promise<LandingContent> {
   const p = await getProject(tx, projectId);
   const b: any = (await getBrief(tx, projectId)) ?? {};
-  const who = (b.customer || "people like you").replace(/[.\s]+$/, "");
+  const who = (b.customer || "people like you").split(/,| who | in | that | aged /)[0].trim().replace(/[.\s]+$/, "");
+  const problem = (b.problem || "").replace(/[.\s]+$/, "").split(/,|;| and /)[0].trim();
   return {
-    headline: (b.solution || p.tagline || `${p.name}, built for ${who.toLowerCase()}`).replace(/[.\s]+$/, "").slice(0, 110),
-    subheadline: b.problem ? `For ${who.toLowerCase()} who are tired of ${b.problem.replace(/[.\s]+$/, "").toLowerCase().slice(0, 160)}.` : `Join the waitlist and be first to try ${p.name}.`,
+    headline: (p.tagline || b.solution || `${p.name}, built for ${who.toLowerCase()}`).replace(/[.\s]+$/, "").slice(0, 110),
+    subheadline: b.solution ? `${b.solution.replace(/[.\s]+$/, "")}. Join the waitlist to be first in.`.slice(0, 290) : problem ? `For ${who.toLowerCase()}: ${problem.charAt(0).toLowerCase()}${problem.slice(1)}. There is a better way.`.slice(0, 290) : `Join the waitlist and be first to try ${p.name}.`,
     cta: "Join the waitlist",
     proof: "Early access opens in small groups",
     benefits: [

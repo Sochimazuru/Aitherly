@@ -25,7 +25,10 @@
     "react": "19.2.0",
     "react-dom": "19.2.0",
     "server-only": "0.0.1",
-    "zod": "3.25.76"
+    "zod": "3.25.76",
+    "pg": "8.16.3",
+    "linkedom": "0.18.12",
+    "sanitize-html": "2.17.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.1.18",

@@ -9,6 +9,15 @@ import { registerMockResponder } from "@aitherly/infra";
 export interface BriefLike { problem?: string; customer?: string; solution?: string; market?: string; business_model?: string; differentiation?: string }
 export interface VentureCtx { name: string; tagline?: string; brief: BriefLike; price?: number | null; unit?: string | null; assumptions?: { category: string; statement: string; provenance: string }[] }
 
+
+/** A short audience label: the noun phrase before "who", "in", "that" or a comma. */
+export const audienceOf = (s: string) => (s || "").split(/,| who | in | that | across | aged /)[0].trim().replace(/[.\s]+$/, "");
+/** First clause of a sentence, at most n characters, never cut mid-word. */
+export const clauseOf = (s: string, n = 80) => {
+  const c = (s || "").trim().replace(/[.\s]+$/, "").split(/,|;| and | so | because /)[0].trim();
+  return c.length <= n ? c : c.slice(0, n).replace(/\s+\S*$/, "");
+};
+
 const pick = <T,>(seed: number, arr: T[], salt = 0) => arr[(seed + salt * 7919) % arr.length];
 const lower = (s: string) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 const clean = (s: string | undefined, fallback: string) => (s && s.trim() ? s.trim().replace(/[.\s]+$/, "") : fallback);
@@ -17,8 +26,8 @@ const short = (s: string, n = 90) => (s.length > n ? s.slice(0, n).replace(/\s+\
 function ctxBits(v: VentureCtx) {
   return {
     name: v.name,
-    customer: clean(v.brief.customer, "your first customers"),
-    problem: clean(v.brief.problem, "the problem you described"),
+    customer: audienceOf(clean(v.brief.customer, "your first customers")) || "your first customers",
+    problem: clauseOf(clean(v.brief.problem, "the problem you described"), 90),
     solution: clean(v.brief.solution, v.tagline || "your product"),
     market: clean(v.brief.market, "your launch market"),
     model: clean(v.brief.business_model, "a simple paid offer"),

@@ -10,6 +10,8 @@ export type SpecialistKey = keyof typeof SPECIALISTS;
 
 interface Venture { name: string; tagline: string; brief: Record<string, string> }
 const sentence = (s: string) => s.replace(/[.\s]+$/, "");
+const audience = (s: string) => (s || "").split(/,| who | in | that | aged /)[0].trim();
+const clause = (s: string) => (s || "").replace(/[.\s]+$/, "").split(/,|;| and /)[0].trim();
 
 export function registerAgentResponders() {
   registerMockResponder("agents.route", (input: { text: string; enabled: SpecialistKey[]; mention?: string | null }) => {
@@ -36,10 +38,10 @@ export function registerAgentResponders() {
 
   registerMockResponder("agents.copywriter", (input: { text: string; venture: Venture }) => {
     const v = input.venture;
-    const who = sentence(v.brief.customer || "your customers").toLowerCase();
+    const who = audience(v.brief.customer || "your customers").toLowerCase();
     const options = [
       `${v.name}: ${sentence(v.tagline || v.brief.solution || "the simpler way")}.`,
-      `Less ${sentence(v.brief.problem || "busywork").toLowerCase().split(" ").slice(0, 6).join(" ")}, more of what matters to ${who}.`,
+      `Less ${clause(v.brief.problem || "busywork").toLowerCase().split(" ").slice(0, 6).join(" ")}, more of what matters to ${who}.`,
       `Built for ${who}. Ready the day you sign up.`,
     ];
     return { text: `Three options for "${sentence(input.text).slice(0, 60)}":\n\n1. ${options[0]}\n2. ${options[1]}\n3. ${options[2]}\n\nI would lead with option ${1 + (input.text.length % 3)}: it names the outcome first.`, data: { options, handoff: { to: "agents.planner", reason: "Schedule where this copy goes live" } } };
@@ -49,7 +51,7 @@ export function registerAgentResponders() {
     const v = input.venture;
     const tasks = [
       `Write down the one outcome ${v.name} must prove this month`,
-      `Talk to five ${sentence(v.brief.customer || "target customers").toLowerCase()} about ${sentence(v.brief.problem || "the problem").toLowerCase().slice(0, 50)}`,
+      `Talk to five ${audience(v.brief.customer || "target customers").toLowerCase()} about ${clause(v.brief.problem || "the problem").toLowerCase().slice(0, 60)}`,
       "Publish the waitlist page and share it in two places your customers already visit",
       "Review sign ups and conversations on Friday and decide the next experiment",
     ];

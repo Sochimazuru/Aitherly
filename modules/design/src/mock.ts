@@ -19,7 +19,17 @@ export type ScreenKind = keyof typeof SCREEN_KINDS;
 
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const low = (s: string) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
-const trim = (s: string, n: number) => (s.length > n ? s.slice(0, n).replace(/\s+\S*$/, "") : s).replace(/[.\s]+$/, "");
+/** Shorten to a whole clause (never mid-phrase): cut at a clause boundary before n chars. */
+const trim = (s: string, n: number) => {
+  const clean = s.trim().replace(/[.\s]+$/, "");
+  if (clean.length <= n) return clean;
+  const parts = clean.split(/,|;| who | that | with | so | because | and /);
+  let out = parts[0];
+  for (const p of parts.slice(1)) { if ((out + p).length > n) break; out = clean.slice(0, clean.indexOf(p) + p.length); }
+  return out.length <= n + 20 ? out.trim() : out.slice(0, n).replace(/\s+\S*$/, "");
+};
+/** A short audience label: the noun phrase before "who", "in", "that" or a comma. */
+const audience = (s: string) => (s || "people like you").split(/,| who | in | that | across /)[0].trim().replace(/[.\s]+$/, "");
 const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
 export function planScreens(prompt: string, platform: "web" | "mobile", count?: number): ScreenKind[] {
@@ -51,9 +61,9 @@ function footer(c: DesignCtx) {
 export function screenHtml(kind: ScreenKind, c: DesignCtx, seed: number): string {
   const price = c.price ? `$${c.price.toFixed(c.price % 1 ? 2 : 0)}` : "{{price}}";
   const unit = c.unit ?? "month";
-  const promise = trim(c.solution || c.tagline || `A better way for ${low(c.customer)}`, 90);
+  const promise = trim(c.tagline || c.solution || `A better way for ${low(audience(c.customer))}`, 70);
   const pain = trim(c.problem || "the problem you described", 110);
-  const who = trim(c.customer || "people like you", 80);
+  const who = audience(c.customer);
   const diff = trim(c.differentiation || "Built for one job and done properly", 120);
   const benefits = [
     { icon: "bolt", title: "Faster first result", body: `Get to the outcome in your first session instead of after weeks of setup.` },
@@ -67,7 +77,7 @@ export function screenHtml(kind: ScreenKind, c: DesignCtx, seed: number): string
 <section class="hero" data-role="hero"><div class="container split"><div class="stack-lg">
 <span class="eyebrow"><i data-icon="sparkle"></i> For ${esc(low(trim(who, 50)))}</span>
 <h1 class="h1">${esc(cap(promise))}</h1>
-<p class="lead">${esc(c.name)} takes care of ${esc(low(pain))}, so you can focus on the work that matters.</p>
+<p class="lead">${esc(c.solution ? cap(trim(c.solution, 150)) + "." : `${c.name} takes care of ${low(pain)}.`)}</p>
 <div class="row"><a class="btn btn-primary" href="#">Start free <i data-icon="arrow-right"></i></a><a class="btn btn-secondary" href="#">See how it works</a></div>
 <p class="small muted">No card needed. Cancel any time.</p></div>
 <div class="media" data-role="hero-visual"><i data-icon="layers"></i></div></div></section>

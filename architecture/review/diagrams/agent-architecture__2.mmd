@@ -1,0 +1,37 @@
+sequenceDiagram
+  autonumber
+  actor U as User
+  participant API as web /api/v1
+  participant AZ as authz + entitlements
+  participant BL as usage (ledger)
+  participant R as runs
+  participant Q as queue
+  participant W as worker executor
+  participant GW as model gateway
+  participant T as tools (module)
+  U->>API: POST /runs {agent, input} + Idempotency-Key
+  API->>AZ: can(user,'run.start',project) · entitlement(agent)
+  API->>BL: reserve(module, action)
+  API->>R: insert run(queued) + outbox
+  API-->>U: 202 {runId}, then U opens SSE /runs/:id/events
+  R->>Q: enqueue(runId)
+  W->>Q: claim (lease, heartbeat)
+  loop until done / budget
+    W->>GW: complete(tier, messages, tools)
+    GW-->>W: text / tool_calls + usage_event
+    W->>R: emit(partial/log), step row
+    alt tool call
+      W->>T: execute(args, ctx)  [permission check]
+      opt permission requires approval
+        W->>R: status waiting_approval + approval row
+        R-->>U: SSE approval
+        U->>API: POST /approvals/:id approve
+        API->>Q: re-enqueue
+      end
+      T-->>W: result (untrusted → wrapped)
+    end
+    W->>R: checkpoint(state)
+  end
+  W->>R: output (validated) · status succeeded
+  W->>BL: settle(actual credits)
+  R-->>U: SSE status + reply

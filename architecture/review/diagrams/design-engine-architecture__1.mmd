@@ -1,0 +1,23 @@
+flowchart TB
+  subgraph Browser
+    CANVAS[Canvas: pan/zoom, screen frames]
+    INSPECT[Inspector: text, classes, colour/size/weight pickers, icon, order, AI edit]
+    HIST[History: undo/redo = version navigation]
+    subgraph FRAME["Sandboxed iframe · opaque origin · CSP"]
+      RT[design-frame runtime: select, highlight, apply op, serialize ops, layer-tree export]
+    end
+    CANVAS <-->|MessageChannel design-frame/1| RT
+    INSPECT --> CANVAS
+  end
+  subgraph Server
+    OPS[Ops service: replay ops on base version in headless DOM → sanitise → new version]
+    GEN[Generation agents: screen_generator, screen_editor, element_editor]
+    SAN[render.sanitize - allowlist]
+    EXP[Exporters: layer-tree/1 → .aitherly-design.json · HTML+CSS · PNG]
+    REF[Reference analyser tool: fetch via egress proxy → extract tokens]
+  end
+  CANVAS -->|POST ops| OPS --> SAN
+  INSPECT -->|AI edit / prompt| GEN --> SAN
+  GEN --> REF
+  RT -->|export-result| EXP
+  EXP --> FIG[Figma plugin: figma-import]

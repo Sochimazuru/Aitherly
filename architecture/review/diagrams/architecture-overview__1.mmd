@@ -1,0 +1,53 @@
+flowchart TB
+  subgraph Clients
+    U[Signed-in user · browser]
+    V[Public visitor]
+    FP[Figma plugin]
+  end
+  subgraph APP["apps/web: Next.js (UI + API)"]
+    UI[Module UIs · shared run view · design canvas]
+    API["/api/v1 route handlers · server actions"]
+  end
+  subgraph HOST["apps/site-host: separate registrable domain"]
+    PUBH[Published artefacts · custom domains]
+  end
+  subgraph WORKER["apps/worker: Node process(es)"]
+    EXE[Run executor]
+    JOBS[Scheduled & background jobs]
+  end
+  subgraph CORE[Aitherly Core]
+    ID[Identity · workspaces · membership]
+    AZ[Authorization · can]
+    ENT[Entitlements · plans]
+    USE[Usage & credit ledger]
+    AUD[Audit log]
+  end
+  subgraph INFRA[Aitherly Infrastructure]
+    RUN[Run engine · threads · events]
+    Q[Job queue - Postgres]
+    GW[Model gateway]
+    KV[Key vault - envelope encryption]
+    ST[Object storage]
+    REN[Artefact renderer]
+    NOTIF[Notifications]
+    INT[Integration adapters]
+  end
+  subgraph MODS[Product modules]
+    FI[Founder Intelligence]
+    DE[Design]
+    AG[Agents]
+    GR[Growth · proposed]
+  end
+  U --> UI --> API
+  V --> PUBH
+  FP --> API
+  API --> CORE & MODS
+  MODS --> CORE & INFRA
+  API --> RUN
+  RUN --> Q --> EXE
+  EXE --> MODS
+  EXE --> GW --> KV
+  GW --> LLM[(LLM providers)]
+  PUBH --> REN --> ST
+  CORE & INFRA --> PG[(Postgres)]
+  INT --> EXT[(Payments · email · places data · domains · Figma)]

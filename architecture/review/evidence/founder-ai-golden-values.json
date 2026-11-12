@@ -1,0 +1,831 @@
+{
+ "unit_economics.example": {
+  "contribution": 4.76,
+  "margin_at_plan": 0.3769485171051751,
+  "breakeven_per_day": 185.8543417366947,
+  "year1_revenue": 563160.0,
+  "year1_profit": 93926.4,
+  "startup": 25280.0,
+  "payback_month": 8,
+  "cash_needed": 34092.0,
+  "flags": []
+ },
+ "unit_economics.sensitivity": [
+  [
+   "Base plan",
+   {
+    "business": "Moss Matcha Bar (an example: a walk-in matcha caf\u00e9)",
+    "unit": "cup",
+    "price": 6.5,
+    "variable_per_unit": 1.74,
+    "contribution": 4.76,
+    "contribution_pct": 0.7323076923076923,
+    "fixed_monthly": 26540.0,
+    "startup": 25280.0,
+    "plan_per_day": 383.0,
+    "margin_at_plan": 0.3769485171051751,
+    "breakeven_per_day": 185.8543417366947,
+    "capacity_per_day": 600,
+    "year1_revenue": 563160.0,
+    "year1_profit": 93926.4,
+    "year1_after_startup": 68646.4,
+    "payback_month": 8,
+    "cash_needed": 34092.0,
+    "months": [
+     {
+      "month": 1,
+      "per_day": 140.0,
+      "units": 4200.0,
+      "revenue": 27300.0,
+      "variable": 7308.0,
+      "fixed": 26540.0,
+      "profit": -6548.0,
+      "cumulative": -31828.0
+     },
+     {
+      "month": 2,
+      "per_day": 170.0,
+      "units": 5100.0,
+      "revenue": 33150.0,
+      "variable": 8874.0,
+      "fixed": 26540.0,
+      "profit": -2264.0,
+      "cumulative": -34092.0
+     },
+     {
+      "month": 3,
+      "per_day": 195.0,
+      "units": 5850.0,
+      "revenue": 38025.0,
+      "variable": 10179.0,
+      "fixed": 26540.0,
+      "profit": 1306.0,
+      "cumulative": -32786.0
+     },
+     {
+      "month": 4,
+      "per_day": 215.0,
+      "units": 6450.0,
+      "revenue": 41925.0,
+      "variable": 11223.0,
+      "fixed": 26540.0,
+      "profit": 4162.0,
+      "cumulative": -28624.0
+     },
+     {
+      "month": 5,
+      "per_day": 235.0,
+      "units": 7050.0,
+      "revenue": 45825.0,
+      "variable": 12267.0,
+      "fixed": 26540.0,
+      "profit": 7018.0,
+      "cumulative": -21606.0
+     },
+     {
+      "month": 6,
+      "per_day": 250.0,
+      "units": 7500.0,
+      "revenue": 48750.0,
+      "variable": 13050.0,
+      "fixed": 26540.0,
+      "profit": 9160.0,
+      "cumulative": -12446.0
+     },
+     {
+      "month": 7,
+      "per_day": 262.0,
+      "units": 7860.0,
+      "revenue": 51090.0,
+      "variable": 13676.4,
+      "fixed": 26540.0,
+      "profit": 10873.599999999999,
+      "cumulative": -1572.4000000000015
+     },
+     {
+      "month": 8,
+      "per_day": 272.0,
+      "units": 8160.0,
+      "revenue": 53040.0,
+      "variable": 14198.4,
+      "fixed": 26540.0,
+      "profit": 12301.599999999999,
+      "cumulative": 10729.199999999997
+     },
+     {
+      "month": 9,
+      "per_day": 280.0,
+      "units": 8400.0,
+      "revenue": 54600.0,
+      "variable": 14616.0,
+      "fixed": 26540.0,
+      "profit": 13444.0,
+      "cumulative": 24173.199999999997
+     },
+     {
+      "month": 10,
+      "per_day": 287.0,
+      "units": 8610.0,
+      "revenue": 55965.0,
+      "variable": 14981.4,
+      "fixed": 26540.0,
+      "profit": 14443.599999999999,
+      "cumulative": 38616.799999999996
+     },
+     {
+      "month": 11,
+      "per_day": 290.0,
+      "units": 8700.0,
+      "revenue": 56550.0,
+      "variable": 15138.0,
+      "fixed": 26540.0,
+      "profit": 14872.0,
+      "cumulative": 53488.799999999996
+     },
+     {
+      "month": 12,
+      "per_day": 292.0,
+      "units": 8760.0,
+      "revenue": 56940.0,
+      "variable": 15242.4,
+      "fixed": 26540.0,
+      "profit": 15157.599999999999,
+      "cumulative": 68646.4
+     }
+    ],
+    "flags": [],
+    "variable_items": [
+     {
+      "label": "Matcha (ceremonial, 2g)",
+      "cost": 0.92
+     },
+     {
+      "label": "Oat milk",
+      "cost": 0.38
+     },
+     {
+      "label": "Cup, lid, straw",
+      "cost": 0.24
+     },
+     {
+      "label": "Card fees",
+      "cost": 0.2
+     }
+    ],
+    "fixed_items": [
+     {
+      "label": "Labour",
+      "cost": 15500
+     },
+     {
+      "label": "Rent + utilities",
+      "cost": 11040
+     }
+    ],
+    "startup_items": [
+     {
+      "label": "Lease deposit",
+      "cost": 8400
+     },
+     {
+      "label": "Build-out",
+      "cost": 6900
+     },
+     {
+      "label": "Equipment",
+      "cost": 4250
+     },
+     {
+      "label": "Signage",
+      "cost": 1850
+     },
+     {
+      "label": "Opening inventory",
+      "cost": 2380
+     },
+     {
+      "label": "Launch ads",
+      "cost": 1500
+     }
+    ]
+   }
+  ],
+  [
+   "Price -10%",
+   {
+    "business": "Moss Matcha Bar (an example: a walk-in matcha caf\u00e9)",
+    "unit": "cup",
+    "price": 5.8500000000000005,
+    "variable_per_unit": 1.74,
+    "contribution": 4.11,
+    "contribution_pct": 0.7025641025641025,
+    "fixed_monthly": 26540.0,
+    "startup": 25280.0,
+    "plan_per_day": 383.0,
+    "margin_at_plan": 0.3077205745613057,
+    "breakeven_per_day": 215.2473641524736,
+    "capacity_per_day": 600,
+    "year1_revenue": 506844.0,
+    "year1_profit": 37610.40000000006,
+    "year1_after_startup": 12330.40000000006,
+    "payback_month": 11,
+    "cash_needed": 42664.0,
+    "months": [
+     {
+      "month": 1,
+      "per_day": 140.0,
+      "units": 4200.0,
+      "revenue": 24570.000000000004,
+      "variable": 7308.0,
+      "fixed": 26540.0,
+      "profit": -9277.999999999996,
+      "cumulative": -34558.0
+     },
+     {
+      "month": 2,
+      "per_day": 170.0,
+      "units": 5100.0,
+      "revenue": 29835.000000000004,
+      "variable": 8874.0,
+      "fixed": 26540.0,
+      "profit": -5578.999999999996,
+      "cumulative": -40137.0
+     },
+     {
+      "month": 3,
+      "per_day": 195.0,
+      "units": 5850.0,
+      "revenue": 34222.5,
+      "variable": 10179.0,
+      "fixed": 26540.0,
+      "profit": -2496.5,
+      "cumulative": -42633.5
+     },
+     {
+      "month": 4,
+      "per_day": 215.0,
+      "units": 6450.0,
+      "revenue": 37732.5,
+      "variable": 11223.0,
+      "fixed": 26540.0,
+      "profit": -30.5,
+      "cumulative": -42664.0
+     },
+     {
+      "month": 5,
+      "per_day": 235.0,
+      "units": 7050.0,
+      "revenue": 41242.50000000001,
+      "variable": 12267.0,
+      "fixed": 26540.0,
+      "profit": 2435.5000000000073,
+      "cumulative": -40228.49999999999
+     },
+     {
+      "month": 6,
+      "per_day": 250.0,
+      "units": 7500.0,
+      "revenue": 43875.00000000001,
+      "variable": 13050.0,
+      "fixed": 26540.0,
+      "profit": 4285.000000000007,
+      "cumulative": -35943.499999999985
+     },
+     {
+      "month": 7,
+      "per_day": 262.0,
+      "units": 7860.0,
+      "revenue": 45981.00000000001,
+      "variable": 13676.4,
+      "fixed": 26540.0,
+      "profit": 5764.600000000006,
+      "cumulative": -30178.89999999998
+     },
+     {
+      "month": 8,
+      "per_day": 272.0,
+      "units": 8160.0,
+      "revenue": 47736.00000000001,
+      "variable": 14198.4,
+      "fixed": 26540.0,
+      "profit": 6997.600000000006,
+      "cumulative": -23181.299999999974
+     },
+     {
+      "month": 9,
+      "per_day": 280.0,
+      "units": 8400.0,
+      "revenue": 49140.00000000001,
+      "variable": 14616.0,
+      "fixed": 26540.0,
+      "profit": 7984.000000000007,
+      "cumulative": -15197.299999999967
+     },
+     {
+      "month": 10,
+      "per_day": 287.0,
+      "units": 8610.0,
+      "revenue": 50368.50000000001,
+      "variable": 14981.4,
+      "fixed": 26540.0,
+      "profit": 8847.100000000006,
+      "cumulative": -6350.199999999961
+     },
+     {
+      "month": 11,
+      "per_day": 290.0,
+      "units": 8700.0,
+      "revenue": 50895.00000000001,
+      "variable": 15138.0,
+      "fixed": 26540.0,
+      "profit": 9217.000000000007,
+      "cumulative": 2866.8000000000466
+     },
+     {
+      "month": 12,
+      "per_day": 292.0,
+      "units": 8760.0,
+      "revenue": 51246.00000000001,
+      "variable": 15242.4,
+      "fixed": 26540.0,
+      "profit": 9463.600000000006,
+      "cumulative": 12330.400000000052
+     }
+    ],
+    "flags": [],
+    "variable_items": [
+     {
+      "label": "Matcha (ceremonial, 2g)",
+      "cost": 0.92
+     },
+     {
+      "label": "Oat milk",
+      "cost": 0.38
+     },
+     {
+      "label": "Cup, lid, straw",
+      "cost": 0.24
+     },
+     {
+      "label": "Card fees",
+      "cost": 0.2
+     }
+    ],
+    "fixed_items": [
+     {
+      "label": "Labour",
+      "cost": 15500
+     },
+     {
+      "label": "Rent + utilities",
+      "cost": 11040
+     }
+    ],
+    "startup_items": [
+     {
+      "label": "Lease deposit",
+      "cost": 8400
+     },
+     {
+      "label": "Build-out",
+      "cost": 6900
+     },
+     {
+      "label": "Equipment",
+      "cost": 4250
+     },
+     {
+      "label": "Signage",
+      "cost": 1850
+     },
+     {
+      "label": "Opening inventory",
+      "cost": 2380
+     },
+     {
+      "label": "Launch ads",
+      "cost": 1500
+     }
+    ]
+   }
+  ],
+  [
+   "Volume -20%",
+   {
+    "business": "Moss Matcha Bar (an example: a walk-in matcha caf\u00e9)",
+    "unit": "cup",
+    "price": 6.5,
+    "variable_per_unit": 1.74,
+    "contribution": 4.76,
+    "contribution_pct": 0.7323076923076923,
+    "fixed_monthly": 26540.0,
+    "startup": 25280.0,
+    "plan_per_day": 306.40000000000003,
+    "margin_at_plan": 0.2881087233045458,
+    "breakeven_per_day": 185.8543417366947,
+    "capacity_per_day": 600,
+    "year1_revenue": 450528.0,
+    "year1_profit": 11445.120000000017,
+    "year1_after_startup": -13834.879999999983,
+    "payback_month": null,
+    "cash_needed": 49187.200000000004,
+    "months": [
+     {
+      "month": 1,
+      "per_day": 112.0,
+      "units": 3360.0,
+      "revenue": 21840.0,
+      "variable": 5846.4,
+      "fixed": 26540.0,
+      "profit": -10546.4,
+      "cumulative": -35826.4
+     },
+     {
+      "month": 2,
+      "per_day": 136.0,
+      "units": 4080.0,
+      "revenue": 26520.0,
+      "variable": 7099.2,
+      "fixed": 26540.0,
+      "profit": -7119.200000000001,
+      "cumulative": -42945.600000000006
+     },
+     {
+      "month": 3,
+      "per_day": 156.0,
+      "units": 4680.0,
+      "revenue": 30420.0,
+      "variable": 8143.2,
+      "fixed": 26540.0,
+      "profit": -4263.200000000001,
+      "cumulative": -47208.8
+     },
+     {
+      "month": 4,
+      "per_day": 172.0,
+      "units": 5160.0,
+      "revenue": 33540.0,
+      "variable": 8978.4,
+      "fixed": 26540.0,
+      "profit": -1978.4000000000015,
+      "cumulative": -49187.200000000004
+     },
+     {
+      "month": 5,
+      "per_day": 188.0,
+      "units": 5640.0,
+      "revenue": 36660.0,
+      "variable": 9813.6,
+      "fixed": 26540.0,
+      "profit": 306.40000000000146,
+      "cumulative": -48880.8
+     },
+     {
+      "month": 6,
+      "per_day": 200.0,
+      "units": 6000.0,
+      "revenue": 39000.0,
+      "variable": 10440.0,
+      "fixed": 26540.0,
+      "profit": 2020.0,
+      "cumulative": -46860.8
+     },
+     {
+      "month": 7,
+      "per_day": 209.60000000000002,
+      "units": 6288.000000000001,
+      "revenue": 40872.00000000001,
+      "variable": 10941.12,
+      "fixed": 26540.0,
+      "profit": 3390.8800000000047,
+      "cumulative": -43469.92
+     },
+     {
+      "month": 8,
+      "per_day": 217.60000000000002,
+      "units": 6528.000000000001,
+      "revenue": 42432.00000000001,
+      "variable": 11358.720000000001,
+      "fixed": 26540.0,
+      "profit": 4533.280000000006,
+      "cumulative": -38936.63999999999
+     },
+     {
+      "month": 9,
+      "per_day": 224.0,
+      "units": 6720.0,
+      "revenue": 43680.0,
+      "variable": 11692.8,
+      "fixed": 26540.0,
+      "profit": 5447.200000000001,
+      "cumulative": -33489.43999999999
+     },
+     {
+      "month": 10,
+      "per_day": 229.60000000000002,
+      "units": 6888.000000000001,
+      "revenue": 44772.00000000001,
+      "variable": 11985.12,
+      "fixed": 26540.0,
+      "profit": 6246.880000000005,
+      "cumulative": -27242.559999999983
+     },
+     {
+      "month": 11,
+      "per_day": 232.0,
+      "units": 6960.0,
+      "revenue": 45240.0,
+      "variable": 12110.4,
+      "fixed": 26540.0,
+      "profit": 6589.5999999999985,
+      "cumulative": -20652.959999999985
+     },
+     {
+      "month": 12,
+      "per_day": 233.60000000000002,
+      "units": 7008.000000000001,
+      "revenue": 45552.00000000001,
+      "variable": 12193.920000000002,
+      "fixed": 26540.0,
+      "profit": 6818.080000000002,
+      "cumulative": -13834.879999999983
+     }
+    ],
+    "flags": [
+     "The startup spend is not earned back within year 1."
+    ],
+    "variable_items": [
+     {
+      "label": "Matcha (ceremonial, 2g)",
+      "cost": 0.92
+     },
+     {
+      "label": "Oat milk",
+      "cost": 0.38
+     },
+     {
+      "label": "Cup, lid, straw",
+      "cost": 0.24
+     },
+     {
+      "label": "Card fees",
+      "cost": 0.2
+     }
+    ],
+    "fixed_items": [
+     {
+      "label": "Labour",
+      "cost": 15500
+     },
+     {
+      "label": "Rent + utilities",
+      "cost": 11040
+     }
+    ],
+    "startup_items": [
+     {
+      "label": "Lease deposit",
+      "cost": 8400
+     },
+     {
+      "label": "Build-out",
+      "cost": 6900
+     },
+     {
+      "label": "Equipment",
+      "cost": 4250
+     },
+     {
+      "label": "Signage",
+      "cost": 1850
+     },
+     {
+      "label": "Opening inventory",
+      "cost": 2380
+     },
+     {
+      "label": "Launch ads",
+      "cost": 1500
+     }
+    ]
+   }
+  ],
+  [
+   "Unit costs +15%",
+   {
+    "business": "Moss Matcha Bar (an example: a walk-in matcha caf\u00e9)",
+    "unit": "cup",
+    "price": 6.5,
+    "variable_per_unit": 2.0010000000000003,
+    "contribution": 4.499,
+    "contribution_pct": 0.6921538461538461,
+    "fixed_monthly": 26540.0,
+    "startup": 25280.0,
+    "plan_per_day": 383.0,
+    "margin_at_plan": 0.33679467095132887,
+    "breakeven_per_day": 196.636289545825,
+    "capacity_per_day": 600,
+    "year1_revenue": 563160.0,
+    "year1_profit": 71313.35999999997,
+    "year1_after_startup": 46033.35999999997,
+    "payback_month": 9,
+    "cash_needed": 36740.15000000001,
+    "months": [
+     {
+      "month": 1,
+      "per_day": 140.0,
+      "units": 4200.0,
+      "revenue": 27300.0,
+      "variable": 8404.2,
+      "fixed": 26540.0,
+      "profit": -7644.200000000001,
+      "cumulative": -32924.2
+     },
+     {
+      "month": 2,
+      "per_day": 170.0,
+      "units": 5100.0,
+      "revenue": 33150.0,
+      "variable": 10205.100000000002,
+      "fixed": 26540.0,
+      "profit": -3595.100000000002,
+      "cumulative": -36519.3
+     },
+     {
+      "month": 3,
+      "per_day": 195.0,
+      "units": 5850.0,
+      "revenue": 38025.0,
+      "variable": 11705.850000000002,
+      "fixed": 26540.0,
+      "profit": -220.85000000000218,
+      "cumulative": -36740.15000000001
+     },
+     {
+      "month": 4,
+      "per_day": 215.0,
+      "units": 6450.0,
+      "revenue": 41925.0,
+      "variable": 12906.450000000003,
+      "fixed": 26540.0,
+      "profit": 2478.5499999999956,
+      "cumulative": -34261.60000000001
+     },
+     {
+      "month": 5,
+      "per_day": 235.0,
+      "units": 7050.0,
+      "revenue": 45825.0,
+      "variable": 14107.050000000003,
+      "fixed": 26540.0,
+      "profit": 5177.949999999997,
+      "cumulative": -29083.650000000016
+     },
+     {
+      "month": 6,
+      "per_day": 250.0,
+      "units": 7500.0,
+      "revenue": 48750.0,
+      "variable": 15007.500000000002,
+      "fixed": 26540.0,
+      "profit": 7202.5,
+      "cumulative": -21881.150000000016
+     },
+     {
+      "month": 7,
+      "per_day": 262.0,
+      "units": 7860.0,
+      "revenue": 51090.0,
+      "variable": 15727.860000000002,
+      "fixed": 26540.0,
+      "profit": 8822.14,
+      "cumulative": -13059.010000000017
+     },
+     {
+      "month": 8,
+      "per_day": 272.0,
+      "units": 8160.0,
+      "revenue": 53040.0,
+      "variable": 16328.160000000003,
+      "fixed": 26540.0,
+      "profit": 10171.839999999997,
+      "cumulative": -2887.17000000002
+     },
+     {
+      "month": 9,
+      "per_day": 280.0,
+      "units": 8400.0,
+      "revenue": 54600.0,
+      "variable": 16808.4,
+      "fixed": 26540.0,
+      "profit": 11251.599999999999,
+      "cumulative": 8364.429999999978
+     },
+     {
+      "month": 10,
+      "per_day": 287.0,
+      "units": 8610.0,
+      "revenue": 55965.0,
+      "variable": 17228.610000000004,
+      "fixed": 26540.0,
+      "profit": 12196.39,
+      "cumulative": 20560.819999999978
+     },
+     {
+      "month": 11,
+      "per_day": 290.0,
+      "units": 8700.0,
+      "revenue": 56550.0,
+      "variable": 17408.700000000004,
+      "fixed": 26540.0,
+      "profit": 12601.299999999996,
+      "cumulative": 33162.11999999997
+     },
+     {
+      "month": 12,
+      "per_day": 292.0,
+      "units": 8760.0,
+      "revenue": 56940.0,
+      "variable": 17528.760000000002,
+      "fixed": 26540.0,
+      "profit": 12871.239999999998,
+      "cumulative": 46033.35999999997
+     }
+    ],
+    "flags": [],
+    "variable_items": [
+     {
+      "label": "Matcha (ceremonial, 2g)",
+      "cost": 1.058
+     },
+     {
+      "label": "Oat milk",
+      "cost": 0.43699999999999994
+     },
+     {
+      "label": "Cup, lid, straw",
+      "cost": 0.27599999999999997
+     },
+     {
+      "label": "Card fees",
+      "cost": 0.22999999999999998
+     }
+    ],
+    "fixed_items": [
+     {
+      "label": "Labour",
+      "cost": 15500
+     },
+     {
+      "label": "Rent + utilities",
+      "cost": 11040
+     }
+    ],
+    "startup_items": [
+     {
+      "label": "Lease deposit",
+      "cost": 8400
+     },
+     {
+      "label": "Build-out",
+      "cost": 6900
+     },
+     {
+      "label": "Equipment",
+      "cost": 4250
+     },
+     {
+      "label": "Signage",
+      "cost": 1850
+     },
+     {
+      "label": "Opening inventory",
+      "cost": 2380
+     },
+     {
+      "label": "Launch ads",
+      "cost": 1500
+     }
+    ]
+   }
+  ]
+ ],
+ "van_westendorp.test_rows40": {
+  "PMC": 3.52,
+  "PME": 7.49,
+  "OPP": 3.52,
+  "IPP": 5.02
+ },
+ "panel.deal(seed=7,n=100).sha256": "4805ca5e99cadfcc163e22bf93d2035c40fc7e615d95ae9029b35bb6a9de6e3d",
+ "panel.deal(seed=7).first_card": {
+  "id": "P001",
+  "name": "Mason",
+  "age": 34,
+  "segment": "Early-career professional",
+  "income": 82000,
+  "behaviour": "Health-first",
+  "behaviour_how": "Reads labels, swaps coffee for anything that feels cleaner.",
+  "objection": "My coffee place is closer",
+  "habit": "you work from home three days a week"
+ }
+}

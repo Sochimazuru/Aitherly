@@ -1,0 +1,95 @@
+erDiagram
+  AGENT_DEFINITION ||--o{ RUN : instantiates
+  THREAD ||--o{ RUN : contains
+  THREAD ||--o{ MESSAGE : contains
+  RUN ||--o{ RUN : "parent_run_id (fan-out)"
+  RUN ||--o{ RUN_STEP : has
+  RUN ||--o{ RUN_EVENT : emits
+  RUN ||--o{ APPROVAL : requests
+  RUN ||--o{ TOOL_CALL : makes
+  AGENT_DEFINITION {
+    text key PK "e.g. design.screen_generator"
+    int version PK
+    text module
+    jsonb input_schema
+    jsonb output_schema
+    jsonb state_schema
+    text[] tools
+    text model_tier
+    jsonb budget "max_credits, max_steps, max_children"
+    jsonb approval_policy
+    text prompt_ref
+  }
+  THREAD {
+    uuid id PK
+    uuid workspace_id FK
+    uuid project_id FK
+    text title
+    text mode "single|team"
+    uuid created_by
+  }
+  MESSAGE {
+    uuid id PK
+    uuid thread_id FK
+    text author_type "user|agent|system"
+    text author_ref
+    jsonb content
+    uuid run_id FK
+    timestamptz created_at
+  }
+  RUN {
+    uuid id PK
+    uuid workspace_id FK
+    uuid project_id FK
+    uuid thread_id FK
+    uuid parent_run_id FK
+    text agent_key
+    int agent_version
+    text status "queued|running|waiting_input|waiting_approval|succeeded|failed|cancelled"
+    jsonb input
+    jsonb state
+    jsonb output
+    jsonb error
+    uuid reservation_id
+    int attempt
+    text idempotency_key UK
+    uuid started_by
+    timestamptz created_at
+    timestamptz started_at
+    timestamptz finished_at
+  }
+  RUN_STEP {
+    uuid id PK
+    uuid run_id FK
+    int seq
+    text kind "model|tool|checkpoint|handoff"
+    jsonb data
+    int input_tokens
+    int output_tokens
+    numeric cost_usd
+  }
+  RUN_EVENT {
+    bigint id PK
+    uuid run_id FK
+    text type "status|log|partial|item|reply|approval|error"
+    jsonb data
+    timestamptz at
+  }
+  TOOL_CALL {
+    uuid id PK
+    uuid run_id FK
+    text tool_key
+    jsonb args
+    jsonb result
+    text status
+    uuid approval_id
+  }
+  APPROVAL {
+    uuid id PK
+    uuid run_id FK
+    text action_summary
+    jsonb proposed
+    text status "pending|approved|rejected|expired"
+    uuid decided_by
+    timestamptz decided_at
+  }

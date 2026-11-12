@@ -1,0 +1,10 @@
+flowchart LR
+  subgraph Core
+    WS[Workspace] --> PJ[Project]
+  end
+  PJ --> FB[founder.brief]
+  PJ --> DS[design.space]
+  PJ --> GC[growth.campaign]
+  PJ --> TH[agents.thread]
+  DS -.->|reads brief via founder.getBrief| FB
+  GC -.->|reads brief via founder.getBrief| FB

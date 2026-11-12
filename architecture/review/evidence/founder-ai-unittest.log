@@ -1,0 +1,35 @@
+test_a_weak_panel_means_not_yet (test_compile.Compile) ... ok
+test_good_numbers_and_panel_is_profitable (test_compile.Compile) ... ok
+test_losing_money_means_not_yet (test_compile.Compile) ... ok
+test_no_numbers_is_incomplete (test_compile.Compile) ... ok
+test_bad_profile_is_refused (test_panel.Deal) ... ok
+test_quotas_are_exact_and_names_unique (test_panel.Deal) ... ok
+test_same_seed_same_cards (test_panel.Deal) ... ok
+test_answered_buyers_get_no_new_brief (test_panel.Flow) ... ok
+test_briefs_carry_the_card_and_the_pitch (test_panel.Flow) ... ok
+test_check_and_tally (test_panel.Flow) ... ok
+test_save_files_a_printed_answer_and_refuses_junk (test_panel.Flow) ... ok
+test_tally_with_no_answers_refuses (test_panel.Flow) ... ok
+test_out_of_order_and_incomplete_rows_are_dropped (test_pricing.Pricing) ... ok
+test_points_are_ordered_and_inside_the_answers (test_pricing.Pricing) ... ok
+test_report_places_the_price (test_pricing.Pricing) ... ok
+test_too_few_answers_is_refused (test_pricing.Pricing) ... ok
+test_eleven_skill_folders (test_repo.Repo) ... ok
+test_examples_parse (test_repo.Repo) ... ok
+test_frontmatter_name_and_description (test_repo.Repo) ... ok
+test_no_em_dashes (test_repo.Repo) ... ok
+test_plugin_manifests (test_repo.Repo) ... ok
+test_readme_carries_the_reel_copy (test_repo.Repo) ... ok
+test_tools_named_in_skills_exist (test_repo.Repo) ... ok
+test_bad_input_is_refused_not_guessed (test_unit_economics.UnitEconomics) ... ok
+test_breakeven_above_capacity_is_flagged (test_unit_economics.UnitEconomics) ... ok
+test_example_reproduces_the_plan (test_unit_economics.UnitEconomics) ... ok
+test_price_below_variable_cost_is_flagged (test_unit_economics.UnitEconomics) ... ok
+test_report_mentions_the_key_numbers (test_unit_economics.UnitEconomics) ... ok
+test_what_ifs_move_the_right_way (test_unit_economics.UnitEconomics) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 0.088s
+
+OK
+exit=0

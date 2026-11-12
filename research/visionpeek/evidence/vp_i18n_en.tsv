@@ -1,0 +1,751 @@
+meta.title	VisionPeek — Describe your startup, see the vision
+meta.description	VisionPeek is the platform that listens to your SaaS idea, designs its screens, recommends paywall strategies, generates reports, and builds you a team of AI agents.
+common.webAndMobile	Web + Mobile
+common.stop	Stop
+common.credits	{n} credits
+common.creditsLeft	Credits left
+common.free	Free
+common.save	Save
+common.saving	Saving…
+common.cancel	Cancel
+common.close	Close
+common.delete	Delete
+common.edit	Edit
+common.loading	Loading…
+common.back	Back
+common.next	Next
+common.send	Send
+common.web	Web
+common.mobile	Mobile
+common.public	Public
+common.private	Private
+common.publicShort	Public
+common.screens	{n} screens
+common.requestFailed	Request failed
+common.connectionLost	Connection lost
+common.unknownError	Unknown error
+common.saveFailed	Failed to save
+common.language	Language
+common.upgrade	Upgrade plan
+common.goPro	Go Pro
+common.anonymous	Anonymous
+common.or	or
+common.copyLink	Copy link
+common.preview	Preview
+nav.how	How it works
+nav.team	Agent team
+nav.explore	Explore
+nav.pricing	Pricing
+nav.login	Log in
+nav.startFree	Start free
+nav.panel	Dashboard
+nav.projects	Startups
+nav.plans	Plans
+nav.settings	Settings
+nav.admin	Admin
+nav.logout	Log out
+nav.account	My Account
+nav.home	VisionPeek home
+footer.tagline	Describe your startup. VisionPeek designs it, builds your team, and delivers your paywall strategy and report.
+footer.product	Product
+footer.features	Features
+footer.account	Account
+footer.studio	Studio
+footer.designAgent	Design agent
+footer.agentTeam	Agent team
+footer.figmaExport	Figma export
+footer.motto	Catch the vision.
+footer.legal	Legal
+footer.privacy	Privacy policy
+footer.terms	Terms of service
+footer.refund	Refund policy
+footer.contact	Contact
+landing.eyebrow	Design agent · AI team · product advisor
+landing.h1a	Describe it.
+landing.h1b	Build your team.
+landing.h1c	See the vision
+landing.sub	Enter your startup's name and idea. VisionPeek designs your screens, or builds you a collaborative team of ads, engineering, design, project management, and advisory agents.
+landing.noCard	No credit card required · {n} free credits every month
+landing.promptLabel	Describe your startup idea
+landing.promptCta	See the vision
+landing.examples.e1	A SaaS for freelance designers to track invoices and clients…
+landing.examples.e2	A dashboard for dental clinics to manage appointments, reminders, and patient records…
+landing.examples.e3	A mobile app that forecasts inventory for small e-commerce brands…
+landing.examples.e4	A minimal web app for teams to track their weekly OKRs…
+landing.marquee.m1	Screen design
+landing.marquee.m2	Agent team
+landing.marquee.m3	Ad creatives
+landing.marquee.m4	Paywall strategy
+landing.marquee.m5	Project report
+landing.marquee.m6	Figma export
+landing.marquee.m7	Competitor analysis
+landing.howEyebrow	How VisionPeek works
+landing.howTitleA	From idea to team
+landing.howTitleB	in four steps.
+landing.steps.s1t	Name your startup
+landing.steps.s1d	Enter the name and what it does. Then choose: design only, or a full agent team?
+landing.steps.s2t	Watch the agent
+landing.steps.s2d	VisionPeek analyzes the market and competitors, selects a design direction tailored to your industry, and generates screens live.
+landing.steps.s3t	Work with your team
+landing.steps.s3d	Ads, engineering, design, PM, and advisory agents hand off tasks to each other; tasks appear right on the board.
+landing.steps.s4t	Export
+landing.steps.s4d	Export to Figma with editable layers, download the report as PDF, export creatives, or share publicly if you wish.
+landing.mockTitle	Studio · Faturam
+landing.mockBadge	Designing
+landing.teamEyebrow	AI team
+landing.teamTitle	Solo founder, five-person team.
+landing.teamSub	Name your agents, assign tasks, and watch them collaborate. The PM breaks down work, the designer creates screens, and the marketer analyzes competitor ads to generate creatives.
+landing.diffEyebrow	Not your typical AI design
+landing.diffTitle	Designs like a designer. Thinks like an advisor.
+landing.diff.d1	No gradient blobs, glassmorphism, or emoji icons
+landing.diff.d2	Design direction chosen based on market and competitors
+landing.diff.d3	Real data, real copy. No lorem ipsum
+landing.diff.d4	Product logic that introduces the paywall after the value moment
+landing.sample.badge	Sample
+landing.sample.eyebrow	Paywall report
+landing.sample.title	Invoicing app · 3 recommendations
+landing.sample.screen	Screen
+landing.sample.screenV	Invoice detail → Download PDF
+landing.sample.trigger	Trigger
+landing.sample.triggerV	4th invoice of the month
+landing.sample.model	Model
+landing.sample.modelV	Usage limit
+landing.sample.timing	Timing
+landing.sample.timingV	After first payment collected
+landing.sample.impact	Estimated impact
+landing.sample.impactV	High
+landing.sample.quote	“You collected 3 invoices this month. Upgrade to Pro for unlimited invoices.”
+landing.sample.note	Onboarding and the initial invoice creation flow are exempt from the paywall. Users must experience value first.
+landing.communityEyebrow	From the community
+landing.communityTitle	Fresh visions.
+landing.exploreAll	Explore all
+landing.beFirst	Be the first to share
+landing.beFirstSub	Make your project public to feature it here.
+landing.afterEyebrow	Beyond design
+landing.afterTitleA	Screens done?
+landing.afterTitleB	Now the work begins.
+landing.tryNow	Try now
+landing.figmaEyebrow	01 · Figma export
+landing.figmaTitle	Editable layers, not screenshots.
+landing.figmaText	With the VisionPeek plugin, screens import into Figma as layers with fonts, colors, and corner radii.
+landing.reportEyebrow	02 · Project report
+landing.reportTitle	A single document for investors, team, and developers.
+landing.reportText	Problem, competitors, MVP, screen critique, paywall, technical architecture, roadmap, KPIs, and risk matrix. Download as PDF.
+landing.reportCards.c1	Persona
+landing.reportCards.c2	Pricing
+landing.reportCards.c3	Architecture
+landing.ctaA	See what your startup looks like
+landing.ctaB	today
+landing.ctaC	.
+auth.asideA	You have the idea.
+auth.asideB	We have the team.
+auth.asideL1	Live design agent creating in real time
+auth.asideL2	Collaborative AI team
+auth.asideL3	Paywall and pricing consulting
+auth.asideL4	Editable export to Figma
+auth.welcomeBack	Welcome back
+auth.freeCredits	{n} free credits every month
+auth.loginTitle	Sign in.
+auth.registerTitle	Create an account.
+auth.google	Continue with Google
+auth.googleDisabled	AUTH_GOOGLE_ID/SECRET is not defined in .env
+auth.orEmail	or with email
+auth.name	Full Name
+auth.email	Email
+auth.password	Password
+auth.passwordHint	At least 8 characters, one letter, and one number.
+auth.loginCta	Sign in
+auth.registerCta	Sign up
+auth.noAccount	Don't have an account?
+auth.haveAccount	Already have an account?
+auth.errors.name	Name must be at least 2 characters
+auth.errors.email	Enter a valid email
+auth.errors.pwLen	Password must be at least 8 characters
+auth.errors.pwLetter	Password must contain at least one letter
+auth.errors.pwDigit	Password must contain at least one number
+auth.errors.exists	This email is already registered
+auth.errors.existsGoogle	This email is registered with Google — sign in with Google
+auth.errors.invalid	Invalid email or password
+auth.errors.createdNoLogin	Account created, but sign-in failed. Please sign in.
+auth.errors.notLinked	This email is registered with another method.
+auth.errors.denied	Sign-in denied.
+auth.errors.config	Google sign-in is not configured (.env).
+auth.errors.generic	Failed to sign in, please try again.
+auth.reset.eyebrow	Account recovery
+auth.reset.forgotLink	Forgot password
+auth.reset.forgotTitle	Reset your password.
+auth.reset.forgotSub	Enter your account's email address and we'll send you a password reset link.
+auth.reset.send	Send reset link
+auth.reset.sent	If an account exists with this email, a reset link will arrive in a few minutes. Check your spam folder too.
+auth.reset.back	Back to log in
+auth.reset.resetTitle	Set a new password.
+auth.reset.save	Save password
+auth.reset.invalid	This link is invalid or has expired. Please request a new link.
+auth.reset.done	Your password has been updated. You can now log in with your new password.
+auth.reset.newLink	Request a new link
+auth.reset.mailSubject	VisionPeek password reset
+auth.reset.mailText	Hi {name},
+
+A password reset was requested for your VisionPeek account. The link is valid for 1 hour.
+
+If you didn't request this, you can safely ignore this email; your password won't change.
+auth.reset.mailCta	Reset my password
+panel.hello	Hello
+panel.title	Your startups.
+panel.newStartup	New startup
+panel.plan	Plan
+panel.renews	Renews: {date}
+panel.ends	Ends: {date}
+panel.resetsOn	Credits reset on {date}
+panel.credits	Remaining credits
+panel.unlimited	Unlimited
+panel.goPro	Upgrade to Pro
+panel.manage	Manage plan
+panel.goProText	Paywall analysis + report
+panel.manageText	Subscription and credits
+panel.emptyTitle	Create your first vision.
+panel.emptyText	Enter your startup name; request design only or assemble an agent team.
+panel.start	Start
+panel.modeDesign	Design
+panel.modeTeam	Team
+wizard.platformHint	You can select both.
+wizard.platformBoth	Web and mobile screens are designed together with the same design system.
+wizard.eyebrow	New startup
+wizard.step1Title	What's your startup's name?
+wizard.step1Sub	Enter the name, then choose how VisionPeek will work for you.
+wizard.nameLabel	Startup name
+wizard.namePlaceholder	e.g. Invoicer
+wizard.step2Title	How should we work?
+wizard.designOnly	Design only
+wizard.designOnlyText	Describe your idea; VisionPeek analyzes the market and designs your screens in real time. Advisor, paywall, and report included.
+wizard.buildTeam	Build a team
+wizard.buildTeamText	Assemble a collaborative team of ads, software consultant, designer, PM, and advisor agents.
+wizard.recommended	Recommended
+wizard.step3Title	What does {name} do?
+wizard.step3Sub	The clearer you are, the more accurate it gets: who it's for, what problem it solves, what the user does first, and how you make money.
+wizard.brief	Brief
+wizard.briefPlaceholder	A SaaS that invoices, sends payment reminders, and tracks revenue per client for freelance designers. Free plan includes 3 invoices per month…
+wizard.hints.h1	Who is the target user?
+wizard.hints.h2	What is the core flow?
+wizard.hints.h3	How does it monetize?
+wizard.hints.h4	Any brand colors?
+wizard.platform	Platform
+wizard.visibility	Visibility
+wizard.teamTitle	Your team
+wizard.teamSub	You can name your agents or remove the ones you don't need.
+wizard.costDesign	First generation {c} credits · Remaining: {n}
+wizard.costTeam	{c} credits per agent · Remaining: {n}
+wizard.startDesign	Start designing
+wizard.startTeam	Assemble team
+wizard.errors.name	Startup name must be at least 2 characters
+wizard.errors.brief	Tell us a bit more — at least 20 characters
+wizard.errors.briefMax	Brief must be at most 6000 characters
+wizard.errors.noCredits	You're out of credits. Upgrade your plan to continue.
+wizard.errors.agents	Select at least one agent
+agents.ads.name	Ad Specialist
+agents.ads.role	Ads
+agents.ads.desc	Analyzes competitor ads and creates similar yet original creatives.
+agents.tech.name	Software Consultant
+agents.tech.role	Software
+agents.tech.desc	Guides architecture, tech stack, data models, and costs.
+agents.designer.name	Designer
+agents.designer.role	Design
+agents.designer.desc	Designs and updates screens; explains UX decisions.
+agents.pm.name	Project Manager
+agents.pm.role	PM
+agents.pm.desc	Breaks down work, assigns tasks, coordinates the team, and creates roadmaps.
+agents.advisor.name	Advisor
+agents.advisor.role	Advisor
+agents.advisor.desc	Advises on product, growth, and pricing.
+studio.readingReference	Analyzing {host}: reading real colors and fonts…
+studio.stopped	Stopped. Completed screens saved.
+studio.byokButton	API key
+studio.byokHint	Add your own OpenAI / Anthropic / Gemini key (subscribers only), no credits deducted
+studio.refsCount	{n} reference sites
+studio.refsTitle	Analyzed sites (real design tokens)
+studio.refFounder	Your reference
+studio.refCompetitor	Competitor
+studio.themeDark	dark
+studio.themeLight	light
+studio.backToPanel	Back to panel
+studio.projectName	Startup name
+studio.visibility	Visibility
+studio.nowPublic	Project is now public
+studio.nowPrivate	Project is now private
+studio.linkCopied	Share link copied
+studio.exportFigma	Export to Figma
+studio.nothingToExport	No screens to export
+studio.deleteScreen	Delete screen “{name}”?
+studio.tabs.design	Design
+studio.tabs.consult	Advisor
+studio.tabs.paywall	Paywall
+studio.tabs.report	Report
+studio.tabs.team	Team
+studio.views.screens	Screens
+studio.views.tasks	Tasks
+studio.views.outputs	Outputs
+studio.connecting	Connecting…
+studio.analyzingBrief	Analyzing brief…
+studio.reviewingScreens	Reviewing existing screens…
+studio.researching	Analyzing market & competitors…
+studio.planning	Preparing plan…
+studio.direction	Design direction: {name}
+studio.drawing	Drawing “{name}”…
+studio.working	Working…
+studio.thinking	Agent is thinking…
+studio.noScreens	No screens yet
+studio.screensReady	✓ {n} screens ready: {names}
+studio.brief	Brief
+studio.market	Market & competitor analysis
+studio.firstDesign	Create first design
+studio.costPerGen	{n} credits / generation
+studio.editPlaceholder	What should we change? E.g. Add revenue chart to dashboard…
+studio.extraPlaceholder	Additional instructions (optional)…
+studio.suggestions.s1	Add a pricing screen
+studio.suggestions.s2	Design the onboarding flow
+studio.suggestions.s3	Make a denser, more professional dashboard
+studio.suggestions.s4	Add settings and billing screen
+studio.zoomIn	Zoom in
+studio.zoomOut	Zoom out
+studio.fit	Fit to screen
+studio.designPreview	Design preview
+studio.byok	Your own key: {provider}
+studio.figma.eyebrow	Figma export
+studio.figma.title	Your file has been downloaded.
+studio.figma.s1	In Figma Desktop, open Plugins → Development → Import plugin from manifest…
+studio.figma.s2	Select the figma-plugin/manifest.json file in the project (one-time setup).
+studio.figma.s3	Run the VisionPeek Import plugin and upload the downloaded .visionpeek.json file.
+studio.figma.note	Screens are created as editable frame, text, and vector layers; fonts and colors are preserved.
+consult.eyebrow	Advisor
+consult.intro	Reviews your project brief and designed screens to provide actionable advice on pricing, MVP scope, growth, and technical architecture.
+consult.starters.s1	Which pricing model do you recommend for this product?
+consult.starters.s2	What should I cut from the MVP?
+consult.starters.s3	Which tech stack should I build with?
+consult.starters.s4	How do I get my first 100 users?
+consult.placeholder	Ask the advisor…
+consult.empty	Message cannot be empty
+paywall.eyebrow	Paywall strategy
+paywall.title	Where and when to place the paywall?
+paywall.intro	VisionPeek reviews your designs and tells your developer where to show a paywall, why, and what copy to use.
+paywall.proTitle	Pro feature
+paywall.proText	Paywall strategy analysis is available on Pro and Studio plans. Get custom paywall touchpoints, triggers, and conversion copy for your screens.
+paywall.run	Run paywall analysis · {n} credits
+paywall.rerun	Re-analyze · {n} credits
+paywall.needScreens	Design at least one screen first.
+paywall.recommended	Recommended model
+paywall.trigger	Trigger
+paywall.timing	Timing
+paywall.why	Why
+paywall.avoid	Avoid paywall
+paywall.failed	Analysis failed
+paywall.models.hard	Hard paywall
+paywall.models.soft	Soft paywall
+paywall.models.metered	Metered
+paywall.models.feature-gate	Feature gate
+paywall.models.trial-end	Trial end
+paywall.models.usage-limit	Usage limit
+paywall.impact.high	High impact
+paywall.impact.medium	Medium impact
+paywall.impact.low	Low impact
+paywall.planOnly	Paywall strategy is available on Pro and Studio plans.
+report.eyebrow	Project report
+report.title	End-to-end, in a single document.
+report.intro	Problem, persona, competitors, MVP scope, screen review, pricing, paywall, technical architecture, roadmap, KPIs, and risks.
+report.sections.a	Executive summary
+report.sections.b	Persona & JTBD
+report.sections.c	Competitor table
+report.sections.d	MVP scope
+report.sections.e	UX evaluation
+report.sections.f	Pricing
+report.sections.g	Technical architecture
+report.sections.h	Roadmap
+report.sections.i	KPI plan
+report.sections.j	Risk matrix
+report.proText	End-to-end project report is available on Pro and Studio plans. A complete document you can share with investors, your team, or your developer.
+report.create	Create report · {n} credits
+report.createNew	Create new report · {n} credits
+report.openLast	Open latest report
+report.last	Latest report: {date}
+report.studio	Studio
+report.writing	Writing…
+report.savePdf	Save as PDF
+report.planOnlyTitle	Report is available on Pro plan
+report.seePlans	View plans
+report.none	No reports yet.
+report.preparedBy	Prepared by {name} · VisionPeek
+report.failed	Failed to generate report
+report.planOnly	End-to-end report is available on Pro and Studio plans.
+team.stopped	Stopped.
+team.askAgent	Continue with {name}
+team.eyebrow	Team channel
+team.intro	Message your team: your message goes only to the most relevant agent; the entire team works together only at the start. Use @name to message an agent directly; you can trigger handoffs suggested by agents with one click.
+team.placeholder	Message the team… (mention directly with @{name})
+team.costHint	{n} credits per agent response
+team.kickoff	Kick off team
+team.kickoffText	Let the PM review the project, create a roadmap, and delegate tasks to the team.
+team.kickoffMessage	Hello team! Let's draft the initial plan for {name}: break down the work, create tasks, and get started right away.
+team.editTeam	Edit team
+team.editTitle	Edit your team
+team.editSub	Name your agents; remove ones you don't need, add new ones.
+team.add	Add
+team.remove	Remove
+team.saveTeam	Save team
+team.routing	Routing team message…
+team.typing	{name} is typing…
+team.handoff	{from} → {to}
+team.createdTask	Task created: {title}
+team.publishedDoc	Document published: {title}
+team.publishedAd	Ad creative ready: {title}
+team.designRequest	Design request: {text}
+team.taskMoved	Task updated: {title} → {status}
+team.roundDone	Round completed
+team.you	You
+team.starters.s1	Prepare an ad campaign for the launch
+team.starters.s2	Outline the technical architecture for the MVP
+team.starters.s3	Design the onboarding screens
+team.starters.s4	Plan the next 4 weeks
+team.noAgents	No agents on the team
+team.needTeamMode	This startup is not in team mode
+tasks.title	Task board
+tasks.todo	To Do
+tasks.doing	In Progress
+tasks.done	Done
+tasks.empty	No tasks yet. Give the team a goal; the PM will add tasks here.
+tasks.unassigned	Unassigned
+tasks.by	Opened by {name}
+tasks.moveTo	Move to
+outputs.title	Outputs
+outputs.empty	No outputs yet. Ad creatives, architecture docs, and plans will appear here.
+outputs.ads	Ad creatives
+outputs.docs	Documents
+outputs.headline	Headline
+outputs.primaryText	Primary text
+outputs.cta	CTA
+outputs.angle	Angle
+outputs.copyText	Copy text
+outputs.copied	Copied
+outputs.open	Open
+pricing.eyebrow	Plans
+pricing.titleA	See the value first,
+pricing.titleB	pay later.
+pricing.sub	Start with the Free plan. Paywall strategy, end-to-end reports, and using your own AI key are in Pro.
+pricing.monthly	Monthly
+pricing.annual	Annual
+pricing.perMonth	month
+pricing.perYear	year
+pricing.popular	Most popular
+pricing.current	Current plan
+pricing.goPanel	Go to dashboard
+pricing.startFree	Start free
+pricing.registerUpgrade	Sign up and upgrade
+pricing.notConfigured	Payments not configured
+pricing.notConfiguredTitle	Dodo Payments key (.env) or products are not configured
+pricing.switchTo	Switch to {plan}
+pricing.noPackage	Package not found
+pricing.footer	Payments securely processed with {provider} · Taxes may apply · Cancel anytime
+pricing.save	Save {n}%
+pricing.welcome	Welcome! Your plan: {plan}
+pricing.pending	Payment received. Your plan will update in a few seconds.
+pricing.checkoutFailed	Payment was not completed. You can try again; your card was not charged.
+pricing.failed	Payment could not be completed
+pricing.confirmChange	Confirm: {plan} · {period}
+pricing.changeHint	Your current subscription will change; the difference will be charged or refunded immediately based on remaining time.
+pricing.changed	Your plan has been updated: {plan}
+pricing.changeFailed	Could not change plan. Make sure your payment method is valid.
+pricing.noSubscription	No active subscription found to modify.
+pricing.connectFailed	Could not connect to payment provider.
+pricing.sandbox	Test mode: payments are not real. You can try with test card 4242 4242 4242 4242, a future date, and any CVC.
+pricing.usage	Credit usage
+pricing.costs.generate	Initial design generation
+pricing.costs.edit	Design edit / new screen
+pricing.costs.paywall	Paywall strategy analysis
+pricing.costs.report	End-to-end project report
+pricing.costs.agent	Agent response (team mode)
+pricing.costs.consult	Advisor chat
+pricing.byokNote	No credits deducted when using your own OpenAI / Anthropic / Gemini key.
+pricing.plans.free.tagline	Test your idea, see the vision.
+pricing.plans.free.f1	{n} credits every month
+pricing.plans.free.f2	Unlimited advisor chat
+pricing.plans.free.f3	Agent team (with credits)
+pricing.plans.free.f4	Figma export and sharing
+pricing.plans.pro.tagline	For solo founders and small teams.
+pricing.plans.pro.f1	{n} credits per month
+pricing.plans.pro.f2	Paywall strategy analysis
+pricing.plans.pro.f3	End-to-end project report
+pricing.plans.pro.f4	Use your own AI key (credit-free)
+pricing.plans.studio.tagline	For agencies and product studios.
+pricing.plans.studio.f1	{n} credits per month
+pricing.plans.studio.f2	Everything in Pro
+pricing.plans.studio.f3	Agency-scale agent teams
+pricing.plans.studio.f4	Priority support
+explore.eyebrow	Public gallery
+explore.titleA	Community
+explore.titleB	visions.
+explore.sub	SaaS screens designed and shared by founders using VisionPeek. Get inspired, describe your idea, and publish your own vision.
+explore.empty	The gallery is empty yet.
+explore.emptySub	Be the first to share by setting your project to “Public” in the studio.
+explore.goStudio	Go to studio
+explore.prev	Previous
+explore.next	Next
+publicPage.privateBadge	Private · only you can see
+publicPage.designSystem	Design system
+publicPage.heading	Heading
+publicPage.body	Body
+publicPage.openStudio	Open in studio
+publicPage.createOwn	Create your own vision
+publicPage.noScreens	No screens in this project yet.
+settings.stepsTitle	Add your own key in 3 steps
+settings.step1	Create an API key from the provider's dashboard ("Get key" links below).
+settings.step2	Click the "Add key" button next to the provider, paste the key, and click "Test and save".
+settings.step3	Once verified, the key becomes active automatically; a key badge appears in the top right of the studio and actions won't consume credits.
+settings.byokNav	API key
+settings.title	Settings
+settings.languageTitle	Language
+settings.languageSub	VisionPeek automatically opens based on your browser language; you can change it here. Agents will also respond in this language.
+settings.auto	Auto
+settings.aiTitle	AI infrastructure
+settings.aiSub	By default, VisionPeek's Gemini infrastructure is used and deducts credits. Subscribers can add their own OpenAI, Anthropic, or Gemini keys; in this case, no credits are deducted.
+settings.default	VisionPeek default (Gemini)
+settings.defaultSub	Deducts from credit / subscription balance
+settings.ownKey	Your own key · no credits deducted
+settings.active	Active
+settings.use	Use
+settings.addKey	Add key
+settings.apiKey	API key
+settings.model	Model
+settings.testSave	Test and save
+settings.removeKey	Remove key
+settings.keySaved	Key verified and saved
+settings.keyInvalid	Key could not be verified: {error}
+settings.lockedTitle	Your own AI key on Pro
+settings.lockedText	Add your OpenAI, Anthropic, or Gemini key with a Pro or Studio subscription; generations won't deduct from your credits.
+settings.stored	Keys are stored encrypted with AES-256-GCM.
+settings.getKey	Get key
+admin.title	Admin
+admin.sub	Users, plans, and credits.
+admin.users	Users
+admin.projects	Startups
+admin.email	Email
+admin.role	Role
+admin.plan	Plan
+admin.credits	Credits
+admin.joined	Joined
+admin.addCredits	+100 credits
+admin.setPlan	Plan
+admin.saved	Updated
+errors.login	You must log in
+errors.notFound	Project not found
+errors.invalid	Invalid request
+errors.credits	You're out of credits. Upgrade your plan to continue.
+errors.engine	Design engine is not configured (GEMINI_API_KEY).
+errors.noScreens	The model did not generate a valid screen. Your credits have been refunded, please try again.
+errors.engineError	Design engine error: {msg}
+errors.needScreen	Design at least one screen first.
+errors.subscribersOnly	This feature is for subscribers only.
+errors.tooMany	Too many attempts. Please wait a bit and try again.
+plans.free	Free
+plans.pro	Pro
+plans.studio	Studio
+thinking.thinking	Thinking…
+thinking.pondering	Pondering…
+thinking.planning	Planning…
+thinking.drafting	Drafting…
+thinking.reviewing	Reviewing…
+thinking.researching	Researching…
+thinking.sketching	Sketching…
+thinking.writing	Writing…
+editor.selected	Selected element
+editor.undo	Undo
+editor.text	Text
+editor.dblclickHint	Tip: you can also double-click text on the screen to edit directly.
+editor.icon	Icon (Lucide name)
+editor.apply	Apply
+editor.textColor	Text color
+editor.background	Background
+editor.size	Size
+editor.weight	Weight
+editor.classes	Tailwind classes
+editor.moveUp	Move up
+editor.moveDown	Move down
+editor.duplicate	Duplicate
+editor.aiTitle	Edit this element with AI
+editor.aiPlaceholder	E.g., make this a secondary button, shorten text…
+editor.aiApply	Apply with AI · {n} credits
+editor.aiInstruction	On the "{screen}" screen, change ONLY the following element: {instruction}
+Element: {element}
+editor.editHint	Select and edit elements (double-click)
+editor.done	Done
+editor.banner	Editing {name}: click an element, double-click text, Esc to exit
+editor.canvasHint	Drag screen to move · drag empty space to pan · double-click to edit
+account.title	My Account
+account.nav.subscription	Subscription
+account.nav.usage	Usage
+account.nav.billing	Billing
+account.nav.profile	Profile
+account.nav.security	Security
+account.subscription	Subscription
+account.status.admin	Admin · unlimited
+account.status.free	Free plan
+account.status.active	Active
+account.status.cancelled	Cancelled
+account.status.billingIssue	Billing issue
+account.monthlyCredits	Monthly credits
+account.billingPeriod	Billing period
+account.provider	Payment provider
+account.comp	Complimentary (admin)
+account.price	Price
+account.memberSincePlan	Plan start date
+account.renewsOn	Renewal date
+account.endsOn	End date
+account.noExpiry	Lifetime
+account.cancelledNote	Your subscription will not renew. You will continue to have access to all features until {date}, then switch to the Free plan.
+account.billingIssueTitle	Payment could not be processed.
+account.billingIssueText	If you don't update your card, your subscription will end shortly. You can update your payment method via "Manage subscription".
+account.manageSubscription	Manage subscription
+account.changePlan	Change plan
+account.upgrade	Upgrade plan
+account.restore	Restore purchases
+account.syncHint	Re-syncs your plan from the payment provider if you made a payment but your plan isn't showing.
+account.synced	Your plan has been updated: {plan}
+account.syncFailed	Could not reach the payment provider. Please try again shortly.
+account.billingNotConfigured	Billing system is not configured yet.
+account.noPortal	No active subscription found to manage.
+account.usageThisPeriod	Usage this period
+account.used	used
+account.usedOf	{used} of {total} credits used
+account.remaining	Remaining credits
+account.resetsIn	Resets in
+account.days	{n} days
+account.periodRange	Period: {start} – {end}
+account.lowCredits	Running low on credits: {n} credits remaining. You can upgrade your plan or continue credit-free using your own AI key.
+account.activity	Activity
+account.actionsThisPeriod	Actions this period
+account.byokActions	With custom key
+account.projects	Startups
+account.screens	Screens
+account.lifetimeActions	Total actions
+account.lifetimeCredits	Total credits spent
+account.byokActive	Your AI key is active; actions do not deduct credits.
+account.dailyUsage	Daily usage
+account.last30	Last 30 days
+account.dayTip	{credits} credits · {count} actions
+account.chartLabel	Credits spent in the last 30 days: {total}
+account.legendCredits	Credit-used day
+account.legendFree	Credit-free action only (custom key / advisor)
+account.byAction	By action type (this period)
+account.action	Action
+account.count	Count
+account.creditsCol	Credits
+account.costsLink	Credit costs per action
+account.noUsage	No actions yet.
+account.recent	Recent activity
+account.when	Date
+account.project	Startup
+account.change	Change
+account.balance	Balance
+account.ledger.use	Usage
+account.ledger.refund	Refund
+account.ledger.grant	Plan credit
+account.ledger.reset	Monthly reset
+account.ledger.adjust	Extra credit
+account.billingHistory	Billing history
+account.noBilling	No billing activity yet.
+account.invoicesNote	You can view your invoices and payment method on the "Manage subscription" page.
+account.events.INITIAL_PURCHASE	Subscription started
+account.events.RENEWAL	Subscription renewed
+account.events.CANCELLATION	Subscription cancelled
+account.events.UNCANCELLATION	Cancellation revoked
+account.events.EXPIRATION	Subscription expired
+account.events.BILLING_ISSUE	Payment failed
+account.events.PRODUCT_CHANGE	Plan changed
+account.events.SUBSCRIPTION_PAUSED	Subscription paused
+account.events.TRANSFER	Subscription transferred
+account.events.NON_RENEWING_PURCHASE	One-time purchase
+account.events.SUBSCRIPTION_EXTENDED	Subscription extended
+account.events.REFUND_REVERSED	Refund reversed
+account.profile	Profile
+account.saved	Saved
+account.memberSince	Member since
+account.signInMethods	Sign-in methods
+account.passwordMethod	Email + password
+account.language	Language
+account.customerId	Customer ID
+account.customerIdHint	Share this ID when contacting support
+account.emailNote	Contact support to change your email address.
+account.security	Security
+account.passwordSub	Change your password regularly and choose a password you don't use on other websites.
+account.setPasswordSub	You're signed in with Google. Set a password if you'd also like to sign in with your email.
+account.currentPassword	Current password
+account.newPassword	New password
+account.confirmPassword	Confirm new password
+account.changePassword	Change password
+account.setPassword	Set password
+account.passwordChanged	Your password has been changed.
+account.passwordSet	Your password has been set. You can now sign in with your email as well.
+account.dataTitle	Your data
+account.dataSub	You can download all your data (profile, startups, screens, chats, usage history) as JSON or permanently delete your account.
+account.export	Download my data
+account.delete	Delete account
+account.deleteTitle	Permanently delete your account
+account.deleteText	All your startups, screens, agents, chats, and saved AI keys will be deleted. This action cannot be undone.
+account.deleteConfirm	Type your email address to confirm: {email}
+account.deleteCta	Permanently delete my account
+account.errors.wrongPassword	Incorrect current password
+account.errors.mismatch	Passwords do not match
+account.errors.confirmEmail	Email address does not match
+account.errors.activeSubscription	You have an active renewing subscription. Cancel it first via "Manage subscription"; you can delete your account at the end of the billing period.
+legal.updated	Last updated: {date}
+legal.draftNote	This text is a template; review it with your company details and legal counsel before publishing.
+legal.contactLine	For questions and data requests:
+legal.privacy.title	Privacy policy
+legal.privacy.s1t	What data we collect
+legal.privacy.s1b	Your account information (name, email, one-way hash of your password, or Google ID), startups you create, briefs, screens, agent chats, and usage logs (actions performed, timestamps, and credits spent).
+legal.privacy.s2t	How we use data
+legal.privacy.s2b	To provide the service, generate your designs and analyses, manage credit and subscription allowances, ensure security, and communicate with you about your account.
+legal.privacy.s3t	AI providers
+legal.privacy.s3b	Your briefs and messages are sent by default to Google Gemini to generate responses. If you have added your own API key, requests are sent to your chosen provider (OpenAI, Anthropic, or Google) using your key. Your keys are stored encrypted with AES-256-GCM.
+legal.privacy.s4t	Payments
+legal.privacy.s4b	Payments are processed by Dodo Payments as the merchant of record. Your card details never reach VisionPeek servers; we only store your plan, status, renewal date, and Dodo Payments customer/subscription IDs.
+legal.privacy.s5t	Cookies
+legal.privacy.s5b	We only use essential cookies: session cookies (to keep you signed in) and your language preference. We do not use advertising or tracking cookies.
+legal.privacy.s6t	Retention and deletion
+legal.privacy.s6b	Your data is retained for as long as your account remains open. You can download all your data or permanently delete your account from the My Account page. When required by law, payment records may be retained separately from personal information.
+legal.privacy.s7t	Your rights
+legal.privacy.s7b	Under KVKK and GDPR, you have the right to access, rectify, delete, port, and object to the processing of your data. You can submit your requests to the email address below.
+legal.terms.title	Terms of service
+legal.terms.s1t	The service
+legal.terms.s1b	VisionPeek is a software service that generates screen designs, analyses, and agent outputs with AI based on your startup description. Outputs are generated automatically; you should evaluate their accuracy and suitability yourself.
+legal.terms.s2t	Account
+legal.terms.s2b	You are responsible for the security of your account. Your registration information must be accurate, and you must not share your account with others.
+legal.terms.s3t	Credits
+legal.terms.s3b	Each plan includes a monthly credit allowance; credits reset to the plan allowance at the start of each period. Credits cannot be redeemed for cash and are non-transferable. Credits for actions that fail due to an error are automatically refunded.
+legal.terms.s4t	Subscriptions
+legal.terms.s4b	Paid plans renew automatically at the end of your chosen billing cycle (monthly/annual). You can cancel at any time via My Account → Manage subscription; the cancellation takes effect at the end of the current billing cycle, and you will retain access until that date. Payments are handled by Dodo Payments as the merchant of record. You are entitled to an unconditional full refund within 14 days of any payment; details are available on the Refund policy page.
+legal.terms.s5t	Content ownership
+legal.terms.s5b	Content you provide and designs generated for you belong to you. Projects you make public may be displayed in the Explore gallery; you can set them to private at any time.
+legal.terms.s6t	Acceptable use
+legal.terms.s6b	You may not use the service to generate illegal, misleading, or infringing content, abuse the system, or impose an automated excessive load. In such cases, we may suspend your account.
+legal.terms.s7t	Limitation of liability
+legal.terms.s7b	The service is provided "as is". To the extent permitted by law, we are not liable for indirect damages or decisions made based on AI outputs.
+legal.terms.s8t	Changes
+legal.terms.s8b	We may update these terms. Significant changes will be announced via email or within the app.
+legal.refund.title	Refund policy
+legal.refund.s1t	14-day unconditional refund
+legal.refund.s1b	Within 14 days of the initial payment or any renewal payment for your Pro or Studio subscription, you can request a full refund of that payment without providing a reason. This right applies to both monthly and annual plans.
+legal.refund.s2t	How to request
+legal.refund.s2b	Simply send an email to the address below with your account email and the transaction number from your receipt. If you prefer, you can also request support through the Dodo Payments customer portal via My Account → Manage subscription.
+legal.refund.s3t	How refunds are processed
+legal.refund.s3b	Approved refunds are processed by Dodo Payments to your original payment method for the full amount paid. Depending on your bank or card issuer, it usually takes 5–10 business days for the funds to reflect in your account.
+legal.refund.s4t	After the refund
+legal.refund.s4b	The refunded subscription is canceled and your account reverts to the Free plan. Your account, projects, and designs are not deleted; only the paid plan credits for the refunded period are removed.
+legal.refund.s5t	After 14 days
+legal.refund.s5b	Payments are non-refundable once the 14-day period has passed. You can cancel your subscription at any time via My Account → Manage subscription; your access will continue until the end of the billing period, and you will not be charged for the next period. Your statutory consumer rights remain unaffected.
+legal.refund.s6t	Merchant
+legal.refund.s6b	Our orders are processed by Dodo Payments, our online reseller and merchant of record. Your invoice is issued by Dodo Payments; Dodo Payments' buyer terms also apply to order and refund inquiries.
+system.notFoundTitle	This page does not exist.
+system.notFoundText	The page you're looking for may have been moved, deleted, or never existed.
+system.errorTitle	Something went wrong.
+system.errorText	An unexpected error occurred. You can try again or return to the home page.
+system.retry	Try again
+system.home	Back to home
+system.errorCode	Error code: {code}

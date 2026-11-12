@@ -1,0 +1,52 @@
+erDiagram
+  SUBSCRIPTION ||--o{ CREDIT_GRANT : creates
+  CREDIT_GRANT ||--o{ LEDGER_ENTRY : "debited by"
+  RESERVATION ||--o{ LEDGER_ENTRY : settles
+  PRICE_CATALOG ||--o{ RESERVATION : prices
+  SUBSCRIPTION {
+    uuid workspace_id PK
+    text plan_key
+    text status
+    text provider
+    text provider_ref
+    timestamptz period_start
+    timestamptz period_end
+  }
+  CREDIT_GRANT {
+    uuid id PK
+    uuid workspace_id
+    text bucket "allowance|topup|promo|legacy"
+    int amount
+    timestamptz expires_at
+    text source_ref
+    text legacy_origin "null or source system tag"
+  }
+  LEDGER_ENTRY {
+    bigint id PK
+    uuid workspace_id
+    uuid grant_id
+    uuid reservation_id
+    int delta
+    text reason "grant|debit|refund|expire|adjust"
+    uuid actor
+    timestamptz at
+  }
+  RESERVATION {
+    uuid id PK
+    uuid workspace_id
+    text module
+    text action
+    int amount_held
+    int amount_settled
+    text status "held|settled|released"
+    text idempotency_key UK
+    timestamptz expires_at
+  }
+  PRICE_CATALOG {
+    text module PK
+    text action PK
+    int version PK
+    int credits
+    text pricing_rule "fixed|per_token|per_child"
+    bool byok_free
+  }

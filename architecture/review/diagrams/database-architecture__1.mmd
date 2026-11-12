@@ -1,0 +1,49 @@
+erDiagram
+  USER ||--o{ MEMBERSHIP : has
+  WORKSPACE ||--o{ MEMBERSHIP : has
+  WORKSPACE ||--o{ INVITATION : issues
+  WORKSPACE ||--o{ PROJECT : owns
+  WORKSPACE ||--|| SUBSCRIPTION : has
+  WORKSPACE ||--o{ PROVIDER_KEY : stores
+  USER {
+    uuid id PK
+    text idp_subject UK
+    citext email UK
+    text display_name
+    text locale
+    timestamptz created_at
+    timestamptz deleted_at
+  }
+  WORKSPACE {
+    uuid id PK
+    text name
+    text slug UK
+    text region
+    timestamptz created_at
+  }
+  MEMBERSHIP {
+    uuid workspace_id PK, FK
+    uuid user_id PK, FK
+    text role "owner|admin|member|viewer"
+  }
+  PROJECT {
+    uuid id PK
+    uuid workspace_id FK
+    text name
+    text visibility "private|workspace|public"
+    timestamptz created_at
+    timestamptz archived_at
+  }
+  PROVIDER_KEY {
+    uuid id PK
+    uuid workspace_id FK
+    text provider
+    bytea ciphertext
+    bytea nonce
+    bytea wrapped_dek
+    text kek_id
+    text last4
+    text default_model
+    text status "active|invalid|revoked"
+    timestamptz verified_at
+  }

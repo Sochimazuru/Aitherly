@@ -1,0 +1,25 @@
+flowchart LR
+  subgraph T0["Untrusted"]
+    B[Browser / user input]
+    LLMOUT[Model output]
+    WEB[Fetched web pages · places data]
+    PUBV[Public visitors]
+  end
+  subgraph T1["Aitherly app origin"]
+    WEBAPP[web: API + UI]
+  end
+  subgraph T2["Isolated origins"]
+    SB[Opaque-origin sandbox frames]
+    SH[site-host · separate registrable domain]
+  end
+  subgraph T3["Trusted backend"]
+    W[worker]
+    DB[(Postgres + RLS)]
+    VAULT[KMS / key vault]
+  end
+  B -->|session, CSRF-safe| WEBAPP
+  WEBAPP -->|can + set app.workspace_id| DB
+  LLMOUT -->|sanitize| SB
+  WEB -->|egress proxy, untrusted wrapper| W
+  PUBV --> SH
+  W --> VAULT

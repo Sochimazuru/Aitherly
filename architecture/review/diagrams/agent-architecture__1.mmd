@@ -1,0 +1,16 @@
+stateDiagram-v2
+  [*] --> queued: POST /runs (reserve credits)
+  queued --> running: worker claims
+  running --> waiting_input: agent asks user
+  running --> waiting_approval: tool needs approval
+  waiting_input --> queued: user replies
+  waiting_approval --> queued: approved / rejected
+  running --> succeeded: output valid
+  running --> failed: error / budget / timeout
+  queued --> cancelled
+  running --> cancelled: cancel signal
+  waiting_input --> cancelled
+  waiting_approval --> cancelled
+  succeeded --> [*]: settle(actual)
+  failed --> [*]: release()
+  cancelled --> [*]: settle(used so far)

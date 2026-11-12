@@ -496,7 +496,7 @@ class Ctx implements RunContext {
     const max = this.agent.budget.maxChildren ?? 0;
     if (inputs.length > max) throw new BudgetExceeded(`${this.agent.displayName} may start at most ${max} children`);
     const per = opts?.perChildCredits ?? child.budget.maxCredits;
-    return this.runStep(`children:${agentKey}:${inputs.length}`, "children", 0, async () => {
+    return this.runStep(`children:${agentKey}:${inputs.length}`, "children", 0, async (seq) => {
       const ids = await this.tx("app_runtime", async (tx) => {
         const parent = await tx.one<{ reservation_id: string }>("SELECT reservation_id FROM runtime.run WHERE id = $1", [this.run.id]);
         const out: string[] = [];
@@ -504,7 +504,8 @@ class Ctx implements RunContext {
           const r = await startRun(tx, {
             agentKey, input: inputs[i], projectId: this.run.projectId, threadId: null, parentRunId: this.run.id,
             parentReservationId: parent.reservation_id, holdOverride: per, startedBy: this.principal.userId, via: "internal",
-            idempotencyKey: `${this.run.id}:child:${i}`,
+            // Unique per step and index: a run may start several batches of children.
+            idempotencyKey: `${this.run.id}:child:${seq}:${i}`,
           });
           out.push(r.runId);
         }
@@ -516,12 +517,15 @@ class Ctx implements RunContext {
   }
 
   async awaitChildren(ids: string[]): Promise<ChildResult[]> {
+    const unique = [...new Set(ids)];
     const rows = await this.tx("app_runtime", (tx) => tx.many<{ id: string; status: RunStatus; output: any; error: any; input: any }>(
-      "SELECT id, status, output, error, input FROM runtime.run WHERE id = ANY($1::uuid[]) ORDER BY created_at", [ids]));
+      "SELECT id, status, output, error, input FROM runtime.run WHERE id = ANY($1::uuid[]) AND parent_run_id = $2 ORDER BY created_at", [unique, this.run.id]));
+    // Never wait for children that do not exist: that would resume the parent forever.
+    if (rows.length < unique.length) throw new Error(`Expected ${unique.length} child runs, found ${rows.length}`);
     const done = rows.filter((r) => isTerminal(r.status)).length;
-    if (done < ids.length) {
-      await this.emit("item", { kind: "progress", item: { done, total: ids.length } });
-      throw new Suspend("children", { done, total: ids.length });
+    if (done < unique.length) {
+      await this.emit("item", { kind: "progress", item: { done, total: unique.length } });
+      throw new Suspend("children", { done, total: unique.length });
     }
     return rows.map((r) => ({ runId: r.id, status: r.status, output: r.output, error: r.error, input: r.input }));
   }

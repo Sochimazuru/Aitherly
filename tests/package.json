@@ -1,0 +1,11 @@
+{
+  "name": "@aitherly/tests",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "dependencies": {
+    "@aitherly/config": "workspace:*", "@aitherly/contracts": "workspace:*", "@aitherly/core": "workspace:*", "@aitherly/db": "workspace:*",
+    "@aitherly/infra": "workspace:*", "@aitherly/platform": "workspace:*", "@aitherly/module-founder": "workspace:*", "@aitherly/module-design": "workspace:*",
+    "@aitherly/module-growth": "workspace:*", "@aitherly/module-agents": "workspace:*", "@aitherly/db-scripts": "workspace:*", "pg": "8.16.3", "zod": "3.25.76", "linkedom": "0.18.12"
+  }
+}

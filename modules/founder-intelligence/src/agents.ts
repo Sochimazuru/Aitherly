@@ -248,8 +248,9 @@ export const panelAgent: AgentDefinition<{ size: number; price?: number; pitch?:
   async execute(ctx) {
     const projectId = requireProject(ctx.run.projectId);
     const v = await ctxOf(ctx);
-    const seg = await ctx.db("app_founder", (tx) => latestAnalyses(tx, projectId));
-    let segments = seg.segments?.content;
+    // Control flow must replay deterministically: the "do we already have segments" read is a memoised step.
+    let segments = await ctx.step("Load customer segments", async () =>
+      (await ctx.db("app_founder", (tx) => latestAnalyses(tx, projectId))).segments?.content ?? null);
     if (!segments) {
       const r = await ctx.model({ task: "founder.segments", input: v as any, label: "Customer segments" });
       await ctx.tool("founder.save_analysis", { kind: "segments", content: r.data });

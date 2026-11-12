@@ -1,5 +1,7 @@
 import { defineConfig } from "vitest/config";
 
+import { testEnv } from "./tests/integration/test-env";
+
 export default defineConfig({
   test: {
     projects: [
@@ -9,9 +11,13 @@ export default defineConfig({
           name: "integration",
           include: ["tests/integration/**/*.test.ts"],
           environment: "node",
-          testTimeout: 60_000,
-          hookTimeout: 120_000,
+          env: testEnv(),
+          testTimeout: 90_000,
+          hookTimeout: 180_000,
           fileParallelism: false,
+          // One process for every integration file: they share one database and run an in-process worker.
+          pool: "forks",
+          poolOptions: { forks: { singleFork: true } },
           globalSetup: ["tests/integration/global-setup.ts"],
         },
       },

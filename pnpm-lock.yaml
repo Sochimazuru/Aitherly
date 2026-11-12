@@ -384,6 +384,51 @@ importers:
         specifier: workspace:*
         version: link:../../modules/growth
 
+  tests:
+    dependencies:
+      '@aitherly/config':
+        specifier: workspace:*
+        version: link:../packages/config
+      '@aitherly/contracts':
+        specifier: workspace:*
+        version: link:../packages/contracts
+      '@aitherly/core':
+        specifier: workspace:*
+        version: link:../packages/core
+      '@aitherly/db':
+        specifier: workspace:*
+        version: link:../packages/db
+      '@aitherly/db-scripts':
+        specifier: workspace:*
+        version: link:../db
+      '@aitherly/infra':
+        specifier: workspace:*
+        version: link:../packages/infra
+      '@aitherly/module-agents':
+        specifier: workspace:*
+        version: link:../modules/agents
+      '@aitherly/module-design':
+        specifier: workspace:*
+        version: link:../modules/design
+      '@aitherly/module-founder':
+        specifier: workspace:*
+        version: link:../modules/founder-intelligence
+      '@aitherly/module-growth':
+        specifier: workspace:*
+        version: link:../modules/growth
+      '@aitherly/platform':
+        specifier: workspace:*
+        version: link:../packages/platform
+      linkedom:
+        specifier: 0.18.12
+        version: 0.18.12
+      pg:
+        specifier: 8.16.3
+        version: 8.16.3
+      zod:
+        specifier: 3.25.76
+        version: 3.25.76
+
 packages:
 
   '@alloc/quick-lru@5.3.0':

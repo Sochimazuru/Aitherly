@@ -12,7 +12,7 @@ Each ADR lists its context, the options considered, the decision and its consequ
 
 ## ADR-001: Start as a modular monolith
 
-**Status:** Proposed.
+**Status:** Accepted by the platform owner, 2026-11-12.
 
 ### Context
 
@@ -57,7 +57,7 @@ Each ADR lists its context, the options considered, the decision and its consequ
 
 ## ADR-002: TypeScript, Next.js (stable) and Node worker
 
-**Status:** Proposed.
+**Status:** Accepted by the platform owner, 2026-11-12. Implemented with Next.js 15.5 (stable line) and React 19 stable packages.
 
 | Area | Choice |
 |---|---|
@@ -70,7 +70,7 @@ Each ADR lists its context, the options considered, the decision and its consequ
 
 ## ADR-003: Postgres as the single system of record
 
-**Status:** Proposed. Provider is [OWNER-DEPENDENT].
+**Status:** Accepted with the Phase 3.1 revision (ADR-017 runtime schema), 2026-11-12. Local development uses PostgreSQL 17; the hosted provider stays [OWNER-DEPENDENT].
 
 ### Decision
 
@@ -87,7 +87,7 @@ Each ADR lists its context, the options considered, the decision and its consequ
 
 ## ADR-004: Module set and the "Growth" module
 
-**Status:** Proposed. [OWNER-DEPENDENT] on product scope.
+**Status:** Decided 2026-11-12: limited Growth (Option B). Landing pages, opt-in waitlists and founder-sent outreach drafts only; no lead collection or automated sending.
 
 ### Context
 
@@ -138,7 +138,7 @@ Option 3 (proposed).
 
 ## ADR-006: Server-side data access only; RLS as a second line
 
-**Status:** Proposed.
+**Status:** Accepted with the Phase 3.1 revision (fail-closed policy, SET LOCAL ROLE, composite FKs), 2026-11-12.
 
 ### Decision
 
@@ -158,7 +158,7 @@ Option 3 (proposed).
 
 ## ADR-007: Durable run engine on a Postgres queue
 
-**Status:** Proposed.
+**Status:** Accepted with the Phase 3.1 revision (enqueue inside T1, idempotent completion, runtime ownership, startableVia), 2026-11-12.
 
 ### Decision
 
@@ -170,7 +170,7 @@ Option 3 (proposed).
 
 ## ADR-008: Live updates via SSE over a run-event log
 
-**Status:** Proposed. [OWNER-DEPENDENT] in part: how the source app does it is UNKNOWN (G-PR-1).
+**Status:** Accepted with the Phase 3.1 revision (workspace-scoped path, long-lived processes), 2026-11-12.
 
 ### Decision
 
@@ -187,7 +187,7 @@ Option 3 (proposed).
 
 ## ADR-009: Model gateway with envelope-encrypted BYOK
 
-**Status:** Proposed. [OWNER-DEPENDENT] for how source keys migrate.
+**Status:** Accepted with the C-12 amendment (infra.secret + core.ai_provider_setting), 2026-11-12. Source key migration stays [OWNER-DEPENDENT].
 
 ### Decision
 
@@ -206,7 +206,7 @@ Option 3 (proposed).
 
 ## ADR-010: Credits ledger with grant buckets; quotas separate from credits
 
-**Status:** Proposed. [OWNER-DEPENDENT] for migration semantics.
+**Status:** Accepted with the Phase 3.1 revision and the owner's policy, 2026-11-12: reserve up front, settle billable work, release unused credits, fully refund platform failures with no usable output; a failing BYOK key fails explicitly and never falls back to the platform key.
 
 ### Context
 
@@ -228,7 +228,7 @@ The two sources have different semantics:
 
 ## ADR-011: Founder-method integration model
 
-**Status:** Proposed.
+**Status:** Accepted with the C-14/C-24 amendments (property-based panel tests, no marketing use of named people), 2026-11-12.
 
 ### Context
 
@@ -258,7 +258,7 @@ Option 2.
 
 ## ADR-012: Design screens stay HTML-first documents
 
-**Status:** Proposed. [OWNER-DEPENDENT] on the source persistence model (G-VP-1).
+**Status:** Accepted, 2026-11-12. Source screen import stays [OWNER-DEPENDENT].
 
 ### Decision
 
@@ -270,7 +270,7 @@ Option 2.
 
 ## ADR-013: Published artefacts on a separate registrable domain
 
-**Status:** Proposed.
+**Status:** Accepted with the C-06 amendment (single publication path), 2026-11-12. The production domain is deferred; locally pages are served by apps/site-host.
 
 ### Decision
 
@@ -297,10 +297,25 @@ Option 2.
 
 ## ADR-015: Naming and identity
 
-**Status:** Accepted direction, set by the brief §11.
+**Status:** Accepted, 2026-11-12.
 
 * **Product and code naming:**
   * All modules, packages, routes, tables and UI use Aitherly names.
   * Neutral technical names are used internally (`design-frame` protocol, `.aitherly-design.json` export).
 * **Source-product names:** they appear only in `research/` and in `architecture/build-versus-reuse.md`, for attribution and traceability.
 * **Correction:** this supersedes the Phase 1 blueprint, which used the working names "Studio" and "Prospect".
+
+
+## Owner decision record (2026-11-12)
+
+The platform owner approved, in the build instruction of 2026-11-12:
+
+1. All Phase 3.1 technical corrections (ADR-016 to ADR-021 as written in `review/architecture-approval-register.md`), and the revisions to ADR-003, ADR-006, ADR-007, ADR-008 and ADR-010.
+2. Local-first development: no production hosting or deployment yet (ADR-016 provider deferred).
+3. Mock AI providers only: no real external AI API connections yet.
+4. Demo authentication over the real identity and permission architecture (ADR-005 provider deferred).
+5. Limited Growth module (ADR-004 Option B).
+6. The credit policy recorded under ADR-010.
+7. No domain yet (ADR-013 domain deferred).
+
+These approvals do not authorise connecting real external services or deploying publicly. Implementation notes and deviations are in `/DECISIONS.md`.

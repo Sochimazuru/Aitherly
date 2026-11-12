@@ -3,7 +3,7 @@
 Phase 3.1, 2026-11-11.
 
 * **Purpose:** this is the decision gate for the platform owner.
-* **Approval status:** **no decision has been accepted.** A decision moves to *Accepted* only on the platform owner's explicit approval, which should be recorded in the "Decision" column with name and date.
+* **Approval status (updated 2026-11-12):** the platform owner approved the decisions marked ✅ below in the build instruction of 2026-11-12. Items still marked ☐ remain open.
 
 **Categories:**
 
@@ -17,25 +17,25 @@ Phase 3.1, 2026-11-11.
 
 | ADR | Title | Category | Why | Condition to accept | Decision |
 |---|---|---|---|---|---|
-| ADR-001 | Hybrid modular monolith (web / worker / site-host, one DB) | **Ready** | Reviewed against the alternatives; no inconsistency found | — | ☐ |
-| ADR-002 | TypeScript, stable Next.js, Node worker | **Ready** | — | — | ☐ |
-| ADR-003 | Single Postgres, schema per module | **Revision** + **Owner-dependent** (provider) | The schema list changes: `runtime` is added and the `agents` scope changes (C-01). The provider depends on the ADR-005 and Supabase contract. | Apply the ownership review; the owner states the existing Supabase commitments | ☐ |
-| ADR-004 | Module set incl. Growth | **User decision** | See the Growth decision paper. Recommended: Option B (defer Growth; ship the consent-safe Launch slice). | Choose A, B or C | ☐ |
-| ADR-005 | Identity provider (Supabase Auth recommended) | **Owner-dependent** | Password-hash formats and user counts are unknown (V1, P1, S6) | Owner access | ☐ |
-| ADR-006 | Server-side data access; RLS second line | **Revision** | Fail-closed `current_setting(…, true)`; `SET LOCAL ROLE`; composite FKs; Supabase Data API lockdown (C-02, C-10, C-11) | Accept the tenancy review | ☐ |
-| ADR-007 | Durable run engine on a Postgres queue | **Revision** | Enqueue inside the T1 transaction; idempotent completion; `runtime` ownership; `startableVia` (C-01, C-03, C-04) | Accept the transaction review and C-03 | ☐ |
-| ADR-008 | SSE over the run-event log | **Revision** | Needs long-lived processes (C-09) and the workspace-scoped path (C-19) | Accept ADR-016 | ☐ |
-| ADR-009 | Model gateway and envelope-encrypted BYOK | **Ready** (design); migration **Owner-dependent** | `infra.secret` split (C-12) is a small amendment | Accept the C-12 amendment | ☐ |
-| ADR-010 | Credit ledger with grant buckets; quotas separate | **Revision** + **User decision** | Settlement and fan-out rules, quota reservations, BYOK hold (C-05). **User decision:** the refund policy for failed runs (full release, matching the source, is proposed) and `fallback_to_platform` defaulting to off. | Accept the transaction review and both policy choices | ☐ |
-| ADR-011 | Founder method adapted as native agents | **Ready** with amendment | Tests verified, 29 of 29 passing. Amendments: property-based panel tests; packaging tests excluded; marketing-copy restriction (C-14, C-24). | Accept the amendments | ☐ |
-| ADR-012 | Screens as HTML-first documents | **Ready** (new design); import path **Owner-dependent** (V4) | — | — | ☐ |
-| ADR-013 | Published artefacts on a separate registrable domain | **Ready**; domain name is a **User decision** | Single publication path via `infra.artifact` (C-06) folded in | Choose a domain | ☐ |
-| ADR-014 | Billing provider | **Owner-dependent / User decision** | Legal entity and countries of sale (S7) | Owner input | ☐ |
-| ADR-015 | Naming and identity | **Ready** (direction mandated by brief §11) | Relabel from "Accepted direction" (C-20). Confirm the name "Aitherly Growth" if Growth proceeds. | — | ☐ |
+| ADR-001 | Hybrid modular monolith (web / worker / site-host, one DB) | **Ready** | Reviewed against the alternatives; no inconsistency found | — || ✅ Accepted (2026-11-12) |
+| ADR-002 | TypeScript, stable Next.js, Node worker | **Ready** | — | — || ✅ Accepted (2026-11-12) |
+| ADR-003 | Single Postgres, schema per module | **Revision** + **Owner-dependent** (provider) | The schema list changes: `runtime` is added and the `agents` scope changes (C-01). The provider depends on the ADR-005 and Supabase contract. | Apply the ownership review; the owner states the existing Supabase commitments || ✅ Accepted with revision; provider deferred (2026-11-12) |
+| ADR-004 | Module set incl. Growth | **User decision** | See the Growth decision paper. Recommended: Option B (defer Growth; ship the consent-safe Launch slice). | Choose A, B or C || ✅ Option B (limited Growth) (2026-11-12) |
+| ADR-005 | Identity provider (Supabase Auth recommended) | **Owner-dependent** | Password-hash formats and user counts are unknown (V1, P1, S6) | Owner access || ☐ Deferred (demo auth locally) (2026-11-12) |
+| ADR-006 | Server-side data access; RLS second line | **Revision** | Fail-closed `current_setting(…, true)`; `SET LOCAL ROLE`; composite FKs; Supabase Data API lockdown (C-02, C-10, C-11) | Accept the tenancy review || ✅ Accepted with revision (2026-11-12) |
+| ADR-007 | Durable run engine on a Postgres queue | **Revision** | Enqueue inside the T1 transaction; idempotent completion; `runtime` ownership; `startableVia` (C-01, C-03, C-04) | Accept the transaction review and C-03 || ✅ Accepted with revision (2026-11-12) |
+| ADR-008 | SSE over the run-event log | **Revision** | Needs long-lived processes (C-09) and the workspace-scoped path (C-19) | Accept ADR-016 || ✅ Accepted with revision (2026-11-12) |
+| ADR-009 | Model gateway and envelope-encrypted BYOK | **Ready** (design); migration **Owner-dependent** | `infra.secret` split (C-12) is a small amendment | Accept the C-12 amendment || ✅ Accepted with amendment (2026-11-12) |
+| ADR-010 | Credit ledger with grant buckets; quotas separate | **Revision** + **User decision** | Settlement and fan-out rules, quota reservations, BYOK hold (C-05). **User decision:** the refund policy for failed runs (full release, matching the source, is proposed) and `fallback_to_platform` defaulting to off. | Accept the transaction review and both policy choices || ✅ Accepted with revision and policy (2026-11-12) |
+| ADR-011 | Founder method adapted as native agents | **Ready** with amendment | Tests verified, 29 of 29 passing. Amendments: property-based panel tests; packaging tests excluded; marketing-copy restriction (C-14, C-24). | Accept the amendments || ✅ Accepted with amendments (2026-11-12) |
+| ADR-012 | Screens as HTML-first documents | **Ready** (new design); import path **Owner-dependent** (V4) | — | — || ✅ Accepted (2026-11-12) |
+| ADR-013 | Published artefacts on a separate registrable domain | **Ready**; domain name is a **User decision** | Single publication path via `infra.artifact` (C-06) folded in | Choose a domain || ✅ Accepted; domain deferred (2026-11-12) |
+| ADR-014 | Billing provider | **Owner-dependent / User decision** | Legal entity and countries of sale (S7) | Owner input || ☐ Deferred (mock payments locally) (2026-11-12) |
+| ADR-015 | Naming and identity | **Ready** (direction mandated by brief §11) | Relabel from "Accepted direction" (C-20). Confirm the name "Aitherly Growth" if Growth proceeds. | — || ✅ Accepted (2026-11-12) |
 
 ## 2. New decisions raised by this review
 
-These are all **Proposed**.
+ADR-017 to ADR-021 were **accepted** by the platform owner on 2026-11-12. ADR-016 is accepted as "local-first, long-lived processes" with the hosting provider deferred. ADR-022 stays deferred.
 
 | ID | Title | Category | Summary | Source |
 |---|---|---|---|---|
@@ -61,7 +61,7 @@ These are all **Proposed**.
 
 ## 4. Gate status
 
-**Implementation must not start.**
+**Superseded 2026-11-12:** implementation of a local demo was authorised by the platform owner. Production hosting, real providers and deployment remain out of scope.
 
 * **Current state:** stage 1 (Foundation) is **not cleared**. It requires these actions from §3:
   * action 1 (technical corrections accepted);

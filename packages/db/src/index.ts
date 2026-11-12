@@ -76,7 +76,16 @@ export class Tx {
   async as<T>(role: ModuleRole, fn: () => Promise<T>): Promise<T> {
     const prev = this.current;
     await this.setRole(role);
-    try { return await fn(); } finally { await this.setRole(prev); }
+    let out: T;
+    try {
+      out = await fn();
+    } catch (err) {
+      // If the transaction is already aborted, restoring the role fails too: keep the original error.
+      await this.setRole(prev).catch(() => {});
+      throw err;
+    }
+    await this.setRole(prev);
+    return out;
   }
 
   /** Switch the tenant context for the rest of this transaction (worker use only). */

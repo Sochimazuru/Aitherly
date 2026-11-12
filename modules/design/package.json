@@ -16,6 +16,7 @@
     "@aitherly/db": "workspace:*",
     "@aitherly/infra": "workspace:*",
     "zod": "3.25.76",
-    "linkedom": "0.18.12"
+    "linkedom": "0.18.12",
+    "@aitherly/config": "workspace:*"
   }
 }

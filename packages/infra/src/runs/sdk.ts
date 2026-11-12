@@ -21,7 +21,7 @@ export interface ToolDefinition<A = any, R = any> {
   module: string;
   title: string;
   description: string;
-  argsSchema: ZodType<A, any, any>;
+  argsSchema: ZodType<any, any, any>;
   permissions: ToolPermission[];
   /** Result is third-party content: wrapped as data, never treated as instructions. */
   untrustedOutput?: boolean;
@@ -76,8 +76,8 @@ export interface AgentDefinition<I = any, O = any> {
   capabilities: string[];
   strategy: Strategy;
   startableVia: "api" | "module" | "internal";
-  inputSchema: ZodType<I, any, any>;
-  outputSchema: ZodType<O, any, any>;
+  inputSchema: ZodType<any, any, any>;
+  outputSchema: ZodType<any, any, any>;
   tools: string[];
   modelTier: ModelTier;
   budget: { maxCredits: number; maxSteps: number; maxChildren?: number; timeoutSec: number };

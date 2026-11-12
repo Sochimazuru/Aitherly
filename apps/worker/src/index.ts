@@ -1,0 +1,64 @@
+/**
+ * apps/worker: claims jobs from the Postgres queue (SKIP LOCKED), executes runs through
+ * the Infrastructure engine, dispatches the outbox and runs recovery sweepers.
+ */
+import { hostname } from "node:os";
+import { env } from "@aitherly/config";
+import { closePools, withTx } from "@aitherly/db";
+import { billing } from "@aitherly/core";
+import { claimJobs, executeRunJob, sweep, dispatchOutbox } from "@aitherly/infra";
+import { ensurePlatform } from "@aitherly/platform";
+
+const e = env();
+const workerId = `${hostname()}:${process.pid}`;
+const concurrency = e.WORKER_CONCURRENCY;
+let active = 0;
+let stopping = false;
+
+async function pump() {
+  if (stopping || active >= concurrency) return;
+  const jobs = await claimJobs(workerId, concurrency - active);
+  for (const job of jobs) {
+    active++;
+    executeRunJob(job)
+      .catch((err) => console.error(`[worker] job ${job.id} crashed:`, err?.message ?? err))
+      .finally(() => { active--; setImmediate(() => pump().catch(() => {})); });
+  }
+}
+
+async function sweepers() {
+  const s = await sweep();
+  if (s.requeued || s.failed || s.reclaimedJobs || s.orphans || s.woken) console.log("[worker] recovery", s);
+  const wss = await withTx({ role: "app_billing" }, (tx) => tx.many<{ workspace_id: string }>("SELECT * FROM billing.workspaces_with_expired_grants(50)"));
+  for (const w of wss) await withTx({ role: "app_billing", workspaceId: w.workspace_id }, (tx) => billing.expireGrants(tx));
+}
+
+async function main() {
+  await ensurePlatform();
+  console.log(`[worker] ${workerId} ready (concurrency ${concurrency}, providers: mock only)`);
+  const loop = (fn: () => Promise<unknown>, ms: number, name: string) => {
+    const tick = async () => {
+      if (stopping) return;
+      try { await fn(); } catch (err) { console.error(`[worker] ${name}:`, (err as Error).message); }
+      setTimeout(tick, ms);
+    };
+    tick();
+  };
+  loop(pump, 250, "pump");
+  loop(() => dispatchOutbox(), 1000, "outbox");
+  loop(sweepers, 10_000, "sweep");
+}
+
+for (const sig of ["SIGINT", "SIGTERM"] as const) {
+  process.on(sig, async () => {
+    if (stopping) return;
+    stopping = true;
+    console.log(`[worker] ${sig}: waiting for ${active} job(s)`);
+    const t0 = Date.now();
+    while (active > 0 && Date.now() - t0 < 10_000) await new Promise((r) => setTimeout(r, 100));
+    await closePools();
+    process.exit(0);
+  });
+}
+
+main().catch((err) => { console.error("[worker] failed to start:", err); process.exit(1); });

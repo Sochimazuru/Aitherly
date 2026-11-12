@@ -51,6 +51,36 @@ importers:
         specifier: 3.2.7
         version: 3.2.7(@types/node@22.19.1)(tsx@4.20.6)
 
+  apps/site-host:
+    dependencies:
+      '@aitherly/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@aitherly/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@aitherly/infra':
+        specifier: workspace:*
+        version: link:../../packages/infra
+
+  apps/worker:
+    dependencies:
+      '@aitherly/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@aitherly/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@aitherly/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@aitherly/infra':
+        specifier: workspace:*
+        version: link:../../packages/infra
+      '@aitherly/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+
   db:
     dependencies:
       '@aitherly/config':
@@ -62,9 +92,24 @@ importers:
       '@aitherly/core':
         specifier: workspace:*
         version: link:../packages/core
+      '@aitherly/db':
+        specifier: workspace:*
+        version: link:../packages/db
       '@aitherly/infra':
         specifier: workspace:*
         version: link:../packages/infra
+      '@aitherly/module-agents':
+        specifier: workspace:*
+        version: link:../modules/agents
+      '@aitherly/module-design':
+        specifier: workspace:*
+        version: link:../modules/design
+      '@aitherly/module-founder':
+        specifier: workspace:*
+        version: link:../modules/founder-intelligence
+      '@aitherly/module-growth':
+        specifier: workspace:*
+        version: link:../modules/growth
       '@aitherly/platform':
         specifier: workspace:*
         version: link:../packages/platform
@@ -86,12 +131,18 @@ importers:
       '@aitherly/infra':
         specifier: workspace:*
         version: link:../../packages/infra
+      '@aitherly/module-founder':
+        specifier: workspace:*
+        version: link:../founder-intelligence
       zod:
         specifier: 3.25.76
         version: 3.25.76
 
   modules/design:
     dependencies:
+      '@aitherly/config':
+        specifier: workspace:*
+        version: link:../../packages/config
       '@aitherly/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -131,6 +182,9 @@ importers:
 
   modules/growth:
     dependencies:
+      '@aitherly/config':
+        specifier: workspace:*
+        version: link:../../packages/config
       '@aitherly/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -256,7 +310,6 @@ packages:
   '@embedded-postgres/linux-x64@17.5.0-beta.15':
     resolution: {integrity: sha512-Kf5yATvzPLcNlb8ZBtS/aEaTWeM682rCnPBJW5T11b2iKzEO6qpOzfA2UuZhffEansYzxIoSyHk7jFp+q7rHYA==}
     engines: {node: '>=16'}
-    cpu: [x64]
     os: [linux]
 
   '@emnapi/runtime@1.11.3':

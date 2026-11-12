@@ -267,7 +267,7 @@ export function Editor(props: Props) {
     catch (e) { toast({ tone: "error", text: (e as Error).message }); }
   }
   async function remove() {
-    try { await api(`/api/v1/w/${ws}/design/screens/${screen.id}`, { method: "DELETE" }); router.push(`/w/${ws}/design/${spaceId}`); router.refresh(); }
+    try { await api(`/api/v1/w/${ws}/design/screens/${screen.id}`, { method: "DELETE" }); router.push(`/app/design/${spaceId}`); router.refresh(); }
     catch (e) { toast({ tone: "error", text: (e as Error).message }); }
   }
 
@@ -286,7 +286,7 @@ export function Editor(props: Props) {
     <div className="-mx-4 -my-6 flex min-h-[calc(100vh-56px)] flex-col sm:-mx-8 sm:-my-8 lg:min-h-screen">
       {/* Top bar */}
       <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-line bg-paper/95 px-4 py-2 backdrop-blur-sm">
-        <Link href={`/w/${ws}/design/${spaceId}`} className="rounded-md p-1.5 text-muted hover:bg-paper-2 hover:text-ink" aria-label="Back to design space"><ArrowLeft size={16} /></Link>
+        <Link href={`/app/design/${spaceId}`} className="rounded-md p-1.5 text-muted hover:bg-paper-2 hover:text-ink" aria-label="Back to design space"><ArrowLeft size={16} /></Link>
         <div className="flex min-w-0 flex-col">
           <span className="caption truncate">{screen.spaceName}</span>
           <input aria-label="Screen name" value={name} onChange={(e) => setName(e.target.value)} onBlur={rename} disabled={!canWrite} className="w-44 truncate rounded bg-transparent text-sm font-semibold outline-none focus:bg-surface focus:px-1" />
@@ -311,7 +311,7 @@ export function Editor(props: Props) {
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* Canvas */}
-        <div ref={stage} className="relative min-w-0 flex-1 overflow-auto bg-paper-2 p-4" style={{ backgroundImage: "radial-gradient(rgb(26 25 21 / 0.07) 1px, transparent 1px)", backgroundSize: "16px 16px" }}>
+        <div ref={stage} className="relative min-w-0 flex-1 overflow-auto bg-paper-2 p-4" style={{ backgroundImage: "radial-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px)", backgroundSize: "16px 16px" }}>
           {preview && (
             <div className="sticky top-0 z-10 mx-auto mb-3 flex max-w-xl items-center justify-between gap-3 rounded-xl border border-amber/30 bg-amber-soft px-3 py-2 text-[13px] text-amber shadow-float">
               <span className="flex items-center gap-2"><Eye size={15} />Previewing version {preview.number}</span>

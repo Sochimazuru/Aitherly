@@ -191,7 +191,7 @@ export class MockPaymentProvider implements PaymentProvider {
   async createCheckout(i: { workspaceSlug: string; workspaceId: string; item: { plan?: string; topup?: string } }) {
     const sessionId = `mock_cs_${randomUUID().replace(/-/g, "").slice(0, 20)}`;
     const q = new URLSearchParams({ session: sessionId, ...(i.item.plan ? { plan: i.item.plan } : {}), ...(i.item.topup ? { topup: i.item.topup } : {}) });
-    return { url: `/w/${i.workspaceSlug}/billing/checkout?${q}`, sessionId };
+    return { url: `/app/billing/checkout?${q}`, sessionId };
   }
   sign(body: string) { return createHmac("sha256", webhookSecret()).update(body).digest("hex"); }
   verifyWebhook(body: string, signature: string | null) {

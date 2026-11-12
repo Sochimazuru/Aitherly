@@ -16,7 +16,7 @@ export function NewPage({ ws, projects }: { ws: string; projects: { id: string; 
   const toast = useToast();
   async function create() {
     setBusy(true);
-    try { const p = await api<{ id: string }>(`/api/v1/w/${ws}/growth/pages`, { body: { projectId, title } }); router.push(`/w/${ws}/growth/pages/${p.id}`); }
+    try { const p = await api<{ id: string }>(`/api/v1/w/${ws}/growth/pages`, { body: { projectId, title } }); router.push(`/app/growth/pages/${p.id}`); }
     catch (e) { toast({ tone: "error", text: (e as Error).message }); setBusy(false); }
   }
   return (

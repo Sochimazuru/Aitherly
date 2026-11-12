@@ -24,7 +24,7 @@ export function PlanView({ ws, projectId, plan, versions, latest, canWrite, canR
   const toast = useToast();
   const router = useRouter();
   const isLatest = plan?.version === latest;
-  const base = `/w/${ws}/ventures/${projectId}/plan`;
+  const base = `/app/projects/${projectId}/plan`;
 
   async function save() {
     setBusy(true);

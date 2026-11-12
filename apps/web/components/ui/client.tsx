@@ -39,7 +39,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
     <div role="radiogroup" aria-label={label} className="inline-flex rounded-lg border border-line bg-paper-2 p-0.5">
       {options.map((o) => (
         <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)}
-          className={cx("h-7 rounded-md px-2.5 text-[13px] font-medium transition-colors duration-200", value === o.value ? "bg-surface text-ink shadow-[0_1px_2px_rgb(26_25_21/0.08)]" : "text-muted hover:text-ink")}>
+          className={cx("h-7 rounded-md px-2.5 text-[13px] font-medium transition-colors duration-200", value === o.value ? "bg-surface text-ink shadow-[0_1px_2px_rgb(0_0_0/0.5)]" : "text-muted hover:text-ink")}>
           {o.label}
         </button>
       ))}
@@ -73,7 +73,7 @@ export function Dialog({ open, onClose, title, description, children, footer, wi
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby={id}>
-          <motion.div className="absolute inset-0 bg-ink/30" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} onClick={onClose} />
+          <motion.div className="absolute inset-0 bg-black/70 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} onClick={onClose} />
           <motion.div ref={panel}
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.98, transition: { duration: 0.15, ease: [0.7, 0, 0.84, 0] } }}

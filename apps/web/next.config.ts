@@ -23,6 +23,26 @@ const config: NextConfig = {
   onDemandEntries: { maxInactiveAge: 60 * 60 * 1000, pagesBufferLength: 200 },
   // The icon library ships thousands of modules; import only the icons we use.
   experimental: { optimizePackageImports: ["@phosphor-icons/react", "motion"] },
+  /**
+   * Product URLs (/app/...) are served by the workspace-scoped pages (/w/<slug>/...).
+   * The aitherly_ws cookie only selects which workspace to show; membership is still
+   * checked server-side on every request. Without the cookie, /app/* falls through to
+   * app/app/[[...path]] which selects the user's first workspace.
+   */
+  async rewrites() {
+    const has = [{ type: "cookie" as const, key: "aitherly_ws", value: "(?<ws>[a-z0-9][a-z0-9-]{1,46})" }];
+    const map: [string, string][] = [
+      ["/app", "/w/:ws"],
+      ["/app/projects", "/w/:ws/ventures"],
+      ["/app/projects/:id", "/w/:ws/ventures/:id"],
+      ["/app/projects/:id/:tab", "/w/:ws/ventures/:id/:tab"],
+      ["/app/founder/:id", "/w/:ws/ventures/:id"],
+      ["/app/founder/:id/:tab", "/w/:ws/ventures/:id/:tab"],
+      ["/app/agents/:id((?!runs)[0-9a-f-]{36})", "/w/:ws/agents/threads/:id"],
+      ["/app/:path*", "/w/:ws/:path*"],
+    ];
+    return { beforeFiles: map.map(([source, destination]) => ({ source, destination, has })) };
+  },
   async headers() {
     // Pages get frame-busting headers; API routes set their own (the draft page preview is framed by the app itself).
     return [{ source: "/:path((?!api/).*)", headers: securityHeaders }, { source: "/api/:path*", headers: securityHeaders.filter((h) => h.key !== "X-Frame-Options") }];

@@ -30,7 +30,7 @@ export function StartTask({ ws, agents, projects, team }: { ws: string; agents: 
     setBusy(true);
     try {
       const r = await api<{ threadId: string }>(`/api/v1/w/${ws}/threads`, { body: { title: text.slice(0, 80), projectId: projectId || null, agent, text }, idempotent: true });
-      router.push(`/w/${ws}/agents/threads/${r.threadId}`);
+      router.push(`/app/agents/${r.threadId}`);
     } catch (e) { toast({ tone: "error", text: (e as Error).message }); setBusy(false); }
   }
   return (

@@ -11,20 +11,20 @@ export const metadata: Metadata = { title: "Overview" };
 export default async function Dashboard({ params }: { params: Promise<{ ws: string }> }) {
   const { ws } = await params;
   const { user, principal, workspace } = await requireWorkspace(ws);
-  if (!workspace.onboarded_at) redirect(`/w/${ws}/onboarding`);
+  if (!workspace.onboarded_at) redirect(`/app/onboarding`);
   const d = await dashboardData(principal);
-  const base = `/w/${ws}`;
+  const base = `/app`;
   const hour = new Date().getHours();
   const greet = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
   type Action = { href: string; icon: React.ReactNode; title: string; detail: string; tone: "ember" | "amber" | "neutral" };
   const actions: Action[] = [];
   for (const a of d.approvals.slice(0, 3)) actions.push({ href: `${base}/approvals`, icon: <Stamp size={16} />, title: "Approval needed", detail: a.summary, tone: "ember" });
-  for (const r of d.waitingInput.slice(0, 2)) actions.push({ href: r.thread_id ? `${base}/agents/threads/${r.thread_id}` : `${base}/runs/${r.id}`, icon: <ChatCircleDots size={16} />, title: `${r.label} asked you a question`, detail: "Reply so the run can continue", tone: "amber" });
+  for (const r of d.waitingInput.slice(0, 2)) actions.push({ href: r.thread_id ? `${base}/agents/${r.thread_id}` : `${base}/runs/${r.id}`, icon: <ChatCircleDots size={16} />, title: `${r.label} asked you a question`, detail: "Reply so the run can continue", tone: "amber" });
   for (const v of d.ventures) {
     const next = v.progress.steps.find((s) => !s.done);
     if (!next) continue;
-    const href = next.href === "design" ? `${base}/design` : next.href === "growth" ? `${base}/growth` : `${base}/ventures/${v.project.id}${next.href}`;
+    const href = next.href === "design" ? `${base}/design` : next.href === "growth" ? `${base}/growth` : `${base}/projects/${v.project.id}${next.href}`;
     const icon = next.key === "numbers" ? <Calculator size={16} /> : next.key === "panel" ? <UsersThree size={16} /> : next.key === "launch" ? <Megaphone size={16} /> : next.key === "design" ? <PencilSimpleLine size={16} /> : <Lightbulb size={16} />;
     actions.push({ href, icon, title: `${v.project.name}: ${next.label.toLowerCase()} next`, detail: nextDetail(next.key), tone: "neutral" });
   }
@@ -38,7 +38,7 @@ export default async function Dashboard({ params }: { params: Promise<{ ws: stri
     <div className="flex flex-col gap-8">
       <PageHeader eyebrow={new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} title={`${greet}, ${user.display_name.split(" ")[0]}`}
         description={d.approvals.length ? `${d.approvals.length === 1 ? "One action is" : `${d.approvals.length} actions are`} waiting for an approval before an agent can continue.` : "Nothing is blocked. Here is where each venture stands and what to do next."}
-        actions={<><ButtonLink href={`${base}/agents`} variant="secondary"><Sparkle size={16} />Start an agent task</ButtonLink><ButtonLink href={`${base}/ventures?new=1`} variant="primary">New venture</ButtonLink></>} />
+        actions={<><ButtonLink href={`${base}/agents`} variant="secondary"><Sparkle size={16} />Start an agent task</ButtonLink><ButtonLink href={`${base}/projects?new=1`} variant="primary">New venture</ButtonLink></>} />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex flex-col gap-6">
@@ -58,13 +58,13 @@ export default async function Dashboard({ params }: { params: Promise<{ ws: stri
             ) : <EmptyState title="You are all caught up" description="Every venture has its next step done. Run the buyer panel again with a new price, or publish a page to start collecting sign ups." />}
           </Section>
 
-          <Section title="Ventures" actions={<Link href={`${base}/ventures`} className="text-[13px] text-muted hover:text-ink">All ventures</Link>}>
+          <Section title="Ventures" actions={<Link href={`${base}/projects`} className="text-[13px] text-muted hover:text-ink">All ventures</Link>}>
             {d.ventures.length ? (
               <div className="grid gap-3 md:grid-cols-2 stagger">
                 {d.ventures.map(({ project, progress }) => {
                   const done = progress.steps.filter((s) => s.done).length;
                   return (
-                    <Link key={project.id} href={`${base}/ventures/${project.id}`} className="card group flex flex-col gap-4 p-4 transition-colors duration-200 hover:border-line-strong">
+                    <Link key={project.id} href={`${base}/projects/${project.id}`} className="card group flex flex-col gap-4 p-4 transition-colors duration-200 hover:border-line-strong">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex min-w-0 flex-col gap-0.5"><span className="title-card truncate">{project.name}</span><span className="truncate text-[13px] text-muted">{project.tagline || "No tagline yet"}</span></div>
                         {progress.verdict && <Badge tone={progress.verdict === "Profitable" ? "spruce" : progress.verdict === "Not yet" ? "amber" : "neutral"}>{progress.verdict}</Badge>}
@@ -84,7 +84,7 @@ export default async function Dashboard({ params }: { params: Promise<{ ws: stri
                   );
                 })}
               </div>
-            ) : <EmptyState icon={<Lightbulb size={18} />} title="No ventures yet" description="A venture holds one idea: its brief, numbers, research, designs and launch page." action={<ButtonLink href={`${base}/ventures?new=1`} variant="primary">Create your first venture</ButtonLink>} />}
+            ) : <EmptyState icon={<Lightbulb size={18} />} title="No ventures yet" description="A venture holds one idea: its brief, numbers, research, designs and launch page." action={<ButtonLink href={`${base}/projects?new=1`} variant="primary">Create your first venture</ButtonLink>} />}
           </Section>
         </div>
 

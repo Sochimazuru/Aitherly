@@ -23,7 +23,7 @@ export default async function LandingPage({ params }: { params: Promise<{ ws: st
   const url = `${env().SITE_HOST_URL}/p/${page.slug}`;
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow={<Link href={`/w/${ws}/growth`} className="hover:text-ink">Growth · {project.name}</Link>} title={page.title}
+      <PageHeader eyebrow={<Link href={`/app/growth`} className="hover:text-ink">Growth · {project.name}</Link>} title={page.title}
         actions={<Badge tone={page.status === "published" ? "spruce" : page.status === "publishing" ? "ember" : "neutral"}>{page.status === "publishing" ? "Awaiting approval" : page.status === "published" ? "Published" : "Draft"}</Badge>} />
       <PageEditor ws={ws} page={{ id: page.id, title: page.title, slug: page.slug, status: page.status, content: page.content }} url={url}
         entries={entries.map((e: any) => ({ id: e.id, email: e.email, name: e.name, status: e.status, consented_at: e.consented_at }))}

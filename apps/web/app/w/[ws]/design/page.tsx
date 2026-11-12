@@ -34,7 +34,7 @@ export default async function DesignHome({ params }: { params: Promise<{ ws: str
         <Section key={p.id} title={p.name} description={`${list.length} space${list.length === 1 ? "" : "s"}`}>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 stagger">
             {list.map((s: any) => (
-              <Link key={s.id} href={`/w/${ws}/design/${s.id}`} className="card group flex flex-col overflow-hidden transition-[border-color] duration-200 hover:border-line-strong">
+              <Link key={s.id} href={`/app/design/${s.id}`} className="card group flex flex-col overflow-hidden transition-[border-color] duration-200 hover:border-line-strong">
                 <div className="border-b border-line bg-paper-2">
                   {covers.get(s.id) ? <ScaledPreview title={`${s.name} cover`} srcDoc={covers.get(s.id)!} width={s.platform === "mobile" ? 390 : 1280} height={s.platform === "mobile" ? 520 : 640} />
                     : <div className="flex h-44 items-center justify-center text-[13px] text-muted">No screens yet</div>}

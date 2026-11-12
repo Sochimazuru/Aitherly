@@ -15,8 +15,8 @@ export default async function VentureOverview({ params }: { params: Promise<{ ws
   const assumptions = await wsTx(principal, "app_founder", (tx) => founder.listAssumptions(tx, id));
   const prog = await ventureProgress(principal, id);
   const canWrite = can(principal, "founder.write");
-  const base = `/w/${ws}/ventures/${id}`;
-  const link = (h: string) => (h === "design" ? `/w/${ws}/design` : h === "growth" ? `/w/${ws}/growth` : base + h);
+  const base = `/app/projects/${id}`;
+  const link = (h: string) => (h === "design" ? `/app/design` : h === "growth" ? `/app/growth` : base + h);
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="flex flex-col gap-8">
@@ -39,9 +39,9 @@ export default async function VentureOverview({ params }: { params: Promise<{ ws
         </Card>
         <Section title="Linked work">
           <div className="flex flex-col gap-2 text-[13px]">
-            <Link href={`/w/${ws}/design`} className="card flex justify-between px-3 py-2.5 hover:border-line-strong"><span>Design spaces</span><span className="mono text-muted">{prog.spaces.length}</span></Link>
-            <Link href={`/w/${ws}/growth`} className="card flex justify-between px-3 py-2.5 hover:border-line-strong"><span>Landing pages</span><span className="mono text-muted">{prog.pages.length}</span></Link>
-            <Link href={`/w/${ws}/growth`} className="card flex justify-between px-3 py-2.5 hover:border-line-strong"><span>Waitlist sign ups</span><span className="mono text-muted">{prog.subscribers}</span></Link>
+            <Link href={`/app/design`} className="card flex justify-between px-3 py-2.5 hover:border-line-strong"><span>Design spaces</span><span className="mono text-muted">{prog.spaces.length}</span></Link>
+            <Link href={`/app/growth`} className="card flex justify-between px-3 py-2.5 hover:border-line-strong"><span>Landing pages</span><span className="mono text-muted">{prog.pages.length}</span></Link>
+            <Link href={`/app/growth`} className="card flex justify-between px-3 py-2.5 hover:border-line-strong"><span>Waitlist sign ups</span><span className="mono text-muted">{prog.subscribers}</span></Link>
           </div>
         </Section>
       </div>

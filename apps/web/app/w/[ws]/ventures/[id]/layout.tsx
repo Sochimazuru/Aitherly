@@ -9,10 +9,10 @@ export default async function VentureLayout({ children, params }: { children: Re
   const { principal } = await requireWorkspace(ws);
   const project = await wsPage(principal, "app_core", (tx) => getProject(tx, id));
   const prog = await ventureProgress(principal, id);
-  const base = `/w/${ws}/ventures/${id}`;
+  const base = `/app/projects/${id}`;
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow={<a href={`/w/${ws}/ventures`} className="hover:text-ink">Ventures</a>} title={project.name} description={project.tagline || undefined}
+      <PageHeader eyebrow={<a href={`/app/projects`} className="hover:text-ink">Ventures</a>} title={project.name} description={project.tagline || undefined}
         actions={<div className="flex items-center gap-2"><Badge>{prog.stage}</Badge>{prog.verdict && <Badge tone={prog.verdict === "Profitable" ? "spruce" : "amber"}>Verdict: {prog.verdict}</Badge>}</div>}>
         <Tabs exact={base} items={[
           { href: base, label: "Overview" }, { href: `${base}/validation`, label: "Validation" }, { href: `${base}/panel`, label: "Buyer panel" },

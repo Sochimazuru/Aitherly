@@ -13,7 +13,7 @@ export function NewSpace({ ws, projects, disabledReason }: { ws: string; project
   const toast = useToast();
   async function create() {
     setBusy(true);
-    try { const s = await api<{ id: string }>(`/api/v1/w/${ws}/design/spaces`, { body: f }); router.push(`/w/${ws}/design/${s.id}`); }
+    try { const s = await api<{ id: string }>(`/api/v1/w/${ws}/design/spaces`, { body: f }); router.push(`/app/design/${s.id}`); }
     catch (e) { toast({ tone: "error", text: (e as Error).message }); setBusy(false); }
   }
   return (

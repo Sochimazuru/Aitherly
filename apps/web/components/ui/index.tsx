@@ -189,16 +189,16 @@ export function Avatar({ name, size = 28 }: { name: string; size?: number }) {
   );
 }
 
-export function Logo({ size = 22, withWord = true }: { size?: number; withWord?: boolean }) {
+export function Logo({ size = 22, withWord = true, className }: { size?: number; withWord?: boolean; className?: string }) {
   return (
-    <span className="inline-flex items-center gap-2 text-ink">
+    <span className={cx("inline-flex items-center gap-2", className)}>
       <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <circle cx="12" cy="12" r="9.25" stroke="currentColor" strokeWidth="1.5" />
         <path d="M3.5 13.25h17" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         <path d="M12 2.75c2.3 2.6 3.4 5.6 3.5 10.5" stroke="var(--spruce)" strokeWidth="1.5" strokeLinecap="round" />
         <circle cx="15.5" cy="13.25" r="1.75" fill="var(--spruce)" />
       </svg>
-      {withWord && <span className="text-[15px] font-semibold tracking-[-0.02em]">aitherly</span>}
+      {withWord && <span className={cx("font-semibold tracking-[-0.02em]", size >= 24 ? "text-lg" : "text-[15px]")}>aitherly</span>}
     </span>
   );
 }

@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export default async function LoginPage() {
   await ensurePlatform();
-  if (await getUser()) redirect("/");
+  if (await getUser()) redirect("/app");
   const enabled = demoAuthEnabled();
   const users = enabled ? await listDemoUsers() : [];
   const personas = await Promise.all(users.map(async (u) => {

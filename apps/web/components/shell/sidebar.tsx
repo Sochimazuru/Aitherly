@@ -20,14 +20,14 @@ interface Props {
 
 const PRIMARY = [
   { href: "", label: "Overview", icon: House },
-  { href: "/ventures", label: "Ventures", icon: Lightbulb },
+  { href: "/projects", label: "Projects", icon: Lightbulb },
   { href: "/founder", label: "Founder Intelligence", icon: Compass },
   { href: "/design", label: "Design Studio", icon: PenNib },
-  { href: "/agents", label: "Agents", icon: Robot },
+  { href: "/agents", label: "AI Agents", icon: Robot },
   { href: "/growth", label: "Growth", icon: Megaphone },
+  { href: "/approvals", label: "Approvals", icon: Stamp, count: "approvals" as const },
 ];
 const SECONDARY = [
-  { href: "/approvals", label: "Approvals", icon: Stamp, count: "approvals" as const },
   { href: "/notifications", label: "Notifications", icon: Bell, count: "notifications" as const },
   { href: "/billing", label: "Usage and billing", icon: Coins },
   { href: "/settings", label: "Settings", icon: GearSix },
@@ -44,7 +44,7 @@ function NavLinks({ base, counts, onNavigate }: { base: string; counts: Props["c
       <li key={n.href} style={{ animationDelay: `${Math.min(i, 6) * 30}ms` }}>
         <Link href={base + n.href} onClick={onNavigate} aria-current={on ? "page" : undefined}
           className={cx("group relative flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] transition-colors duration-200",
-            on ? "bg-surface font-medium text-ink shadow-[0_1px_2px_rgb(26_25_21/0.06)] ring-1 ring-line" : "text-ink-2 hover:bg-paper-2 hover:text-ink")}>
+            on ? "bg-surface font-medium text-ink shadow-[0_1px_2px_rgb(0_0_0/0.5)] ring-1 ring-line" : "text-ink-2 hover:bg-paper-2 hover:text-ink")}>
           <Icon size={17} weight={on ? "fill" : "regular"} className={cx("shrink-0", on ? "text-spruce" : "text-muted group-hover:text-ink-2")} />
           <span className="truncate">{n.label}</span>
           {c > 0 && <span className={cx("ml-auto mono rounded-md px-1.5 text-[11px] leading-5", n.count === "approvals" ? "bg-ember-soft text-ember" : "bg-paper-2 text-ink-2")}>{c}</span>}
@@ -92,7 +92,7 @@ function WorkspaceSwitcher({ ws, workspaces }: Pick<Props, "ws" | "workspaces">)
           <motion.div role="menu" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4, transition: { duration: 0.12 } }} transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             className="absolute left-0 right-0 top-full z-40 mt-1 flex flex-col gap-0.5 rounded-xl border border-line bg-surface p-1 shadow-float">
             {workspaces.map((w) => (
-              <button key={w.slug} role="menuitem" type="button" onClick={() => { setOpen(false); router.push(`/w/${w.slug}`); }}
+              <button key={w.slug} role="menuitem" type="button" onClick={() => { setOpen(false); window.location.assign(`/api/v1/workspaces/select?slug=${w.slug}&next=/app`); }}
                 className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] hover:bg-paper-2">
                 <span className="flex size-5 items-center justify-center rounded bg-paper-2 text-[10px] font-semibold">{w.name.slice(0, 1)}</span>
                 <span className="flex-1 truncate">{w.name}</span>
@@ -107,7 +107,7 @@ function WorkspaceSwitcher({ ws, workspaces }: Pick<Props, "ws" | "workspaces">)
         )}
       </AnimatePresence>
       <Dialog open={creating} onClose={() => setCreating(false)} title="New workspace" description="A separate tenant with its own ventures, credits and members. Starts on the Starter plan."
-        footer={<><Button variant="ghost" onClick={() => setCreating(false)}>Cancel</Button><Button variant="primary" loading={busy} disabled={!name.trim()} onClick={async () => { setBusy(true); try { const r = await api<{ redirect: string }>("/api/v1/workspaces", { body: { name } }); router.push(r.redirect); setCreating(false); } finally { setBusy(false); } }}>Create workspace</Button></>}>
+        footer={<><Button variant="ghost" onClick={() => setCreating(false)}>Cancel</Button><Button variant="primary" loading={busy} disabled={!name.trim()} onClick={async () => { setBusy(true); try { const r = await api<{ redirect: string }>("/api/v1/workspaces", { body: { name } }); window.location.assign(r.redirect); setCreating(false); } finally { setBusy(false); } }}>Create workspace</Button></>}>
         <Field label="Workspace name"><Input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Harbour Street Bakery" /></Field>
       </Dialog>
     </div>
@@ -127,7 +127,7 @@ function Footer({ user, base, credits }: { user: Props["user"]; base: string; cr
           <span className="truncate text-[13px] font-medium text-ink">{user.name}</span>
           <span className="truncate text-[11.5px] text-muted">{user.email}</span>
         </Link>
-        <button type="button" title="Sign out" aria-label="Sign out" onClick={async () => { const r = await api<{ redirect: string }>("/api/v1/auth/signout", { method: "POST" }); router.push(r.redirect); router.refresh(); }}
+        <button type="button" title="Sign out" aria-label="Sign out" onClick={async () => { const r = await api<{ redirect: string }>("/api/v1/auth/signout", { method: "POST" }); window.location.assign(r.redirect); }}
           className="rounded-md p-1.5 text-muted hover:bg-paper-2 hover:text-ink"><SignOut size={16} /></button>
       </div>
     </div>
@@ -135,7 +135,7 @@ function Footer({ user, base, credits }: { user: Props["user"]; base: string; cr
 }
 
 export function Sidebar(props: Props) {
-  const base = `/w/${props.ws.slug}`;
+  const base = `/app`;
   const [open, setOpen] = useState(false);
   const reduce = useReducedMotion();
   const path = usePathname();

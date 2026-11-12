@@ -22,8 +22,8 @@ export default async function Thread({ params }: { params: Promise<{ ws: string;
   const label = (k: string) => names[k] ?? getAgent(k)?.displayName ?? k;
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader eyebrow={<Link href={`/w/${ws}/agents`} className="hover:text-ink">Agents</Link>} title={t.thread.title}
-        actions={<><Badge>{t.thread.kind === "team" ? "Team channel" : "Direct"}</Badge>{project && <Link href={`/w/${ws}/ventures/${project.id}`}><Badge tone="spruce">{project.name}</Badge></Link>}</>} />
+      <PageHeader eyebrow={<Link href={`/app/agents`} className="hover:text-ink">Agents</Link>} title={t.thread.title}
+        actions={<><Badge>{t.thread.kind === "team" ? "Team channel" : "Direct"}</Badge>{project && <Link href={`/app/projects/${project.id}`}><Badge tone="spruce">{project.name}</Badge></Link>}</>} />
       <ThreadView
         ws={ws}
         threadId={id}

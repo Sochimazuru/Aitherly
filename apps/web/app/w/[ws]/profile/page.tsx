@@ -16,7 +16,7 @@ export default async function Profile({ params }: { params: Promise<{ ws: string
       <ProfileForm name={user.display_name} title={user.title ?? ""} email={user.email} />
       <Card>
         <CardHeader title="Your workspaces" />
-        <ul className="divide-y divide-line">{workspaces.map((w) => <li key={w.workspace_id} className="flex items-center justify-between px-4 py-2.5 text-[13px]"><a href={`/w/${w.slug}`} className="hover:underline">{w.name}</a><span className="caption">{ROLE_LABEL[w.role]} · {w.plan_key}</span></li>)}</ul>
+        <ul className="divide-y divide-line">{workspaces.map((w) => <li key={w.workspace_id} className="flex items-center justify-between px-4 py-2.5 text-[13px]"><a href={`/app`} className="hover:underline">{w.name}</a><span className="caption">{ROLE_LABEL[w.role]} · {w.plan_key}</span></li>)}</ul>
       </Card>
     </div>
   );

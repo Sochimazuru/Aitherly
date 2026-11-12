@@ -33,7 +33,7 @@ export default async function Approvals({ params }: { params: Promise<{ ws: stri
                   <div className="flex min-w-0 flex-1 flex-col gap-2">
                     <div className="flex flex-wrap items-center gap-2"><span className="title-card">{getAgent(a.agent_key)?.displayName ?? a.agent_key}</span><Badge tone="ember">{PERM[a.permission] ?? a.permission}</Badge><span className="caption">{timeAgo(a.created_at)}</span></div>
                     <p className="text-sm text-ink-2">{a.summary}</p>
-                    <div className="flex flex-wrap gap-3 text-[12.5px] text-muted"><span>Tool <span className="mono text-ink-2">{a.tool_key}</span></span><Link href={`/w/${ws}/runs/${a.run_id}`} className="underline underline-offset-2 hover:text-ink">View run</Link></div>
+                    <div className="flex flex-wrap gap-3 text-[12.5px] text-muted"><span>Tool <span className="mono text-ink-2">{a.tool_key}</span></span><Link href={`/app/runs/${a.run_id}`} className="underline underline-offset-2 hover:text-ink">View run</Link></div>
                     {a.proposed && Object.keys(a.proposed).length > 0 && <pre className="mono overflow-x-auto rounded-lg bg-surface-2 px-3 py-2 text-[12px] text-ink-2">{JSON.stringify(a.proposed, null, 1)}</pre>}
                   </div>
                   {canDecide && <Decide ws={ws} id={a.id} />}
@@ -51,7 +51,7 @@ export default async function Approvals({ params }: { params: Promise<{ ws: stri
                 <Badge tone={a.status === "approved" ? "spruce" : a.status === "rejected" ? "danger" : "neutral"}>{a.status}</Badge>
                 <span className="min-w-0 flex-1 truncate text-ink-2">{a.summary}</span>
                 <span className="caption">{a.decided_by_name ? `${a.decided_by_name} · ` : ""}{timeAgo(a.decided_at ?? a.created_at)}</span>
-                <Link href={`/w/${ws}/runs/${a.run_id}`} className="text-[12.5px] text-muted underline underline-offset-2">Run</Link>
+                <Link href={`/app/runs/${a.run_id}`} className="text-[12.5px] text-muted underline underline-offset-2">Run</Link>
               </div>
             ))}
           </div>

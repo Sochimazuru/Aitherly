@@ -24,7 +24,7 @@ export default async function Agents({ params }: { params: Promise<{ ws: string 
   return (
     <div className="flex flex-col gap-8">
       <PageHeader eyebrow="Module" title="Agents" description="Start tasks, follow them live and keep the results. Every run goes through the same engine: credits are held up front, consequential actions wait for approval, and you can stop or retry any run."
-        actions={<ButtonLink href={`/w/${ws}/runs`} variant="secondary">Run history</ButtonLink>} />
+        actions={<ButtonLink href={`/app/runs`} variant="secondary">Run history</ButtonLink>} />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-6">
@@ -33,7 +33,7 @@ export default async function Agents({ params }: { params: Promise<{ ws: string 
             {threads.length ? (
               <ul className="card divide-y divide-line">
                 {threads.map((t: any) => (
-                  <li key={t.id}><Link href={`/w/${ws}/agents/threads/${t.id}`} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2">
+                  <li key={t.id}><Link href={`/app/agents/${t.id}`} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2">
                     <span className="flex min-w-0 flex-1 flex-col"><span className="title-card truncate">{t.title}</span><span className="caption">{t.kind === "team" ? "Team channel" : "Direct"} · {t.message_count} messages · {timeAgo(t.updated_at)}</span></span>
                     {t.last_status && <StatusPill status={t.last_status} />}
                   </Link></li>
@@ -46,7 +46,7 @@ export default async function Agents({ params }: { params: Promise<{ ws: string 
         <div className="flex flex-col gap-6">
           <Card>
             <CardHeader title="Running now" meta={active.length ? `${active.length} active` : "Nothing running"} />
-            {active.length ? <ul className="divide-y divide-line">{active.map((r) => <li key={r.id}><Link href={`/w/${ws}/runs/${r.id}`} className="flex items-center justify-between gap-2 px-4 py-2.5 text-[13px] hover:bg-surface-2"><span className="truncate">{getAgent(r.agent_key)?.displayName}</span><StatusPill status={r.status} /></Link></li>)}</ul>
+            {active.length ? <ul className="divide-y divide-line">{active.map((r) => <li key={r.id}><Link href={`/app/runs/${r.id}`} className="flex items-center justify-between gap-2 px-4 py-2.5 text-[13px] hover:bg-surface-2"><span className="truncate">{getAgent(r.agent_key)?.displayName}</span><StatusPill status={r.status} /></Link></li>)}</ul>
               : <p className="caption p-4">Runs appear here while they work.</p>}
           </Card>
           <TeamEditor ws={ws} members={team.map((m: any) => ({ id: m.id, key: m.agent_key, name: m.display_name, focus: m.focus_note, enabled: m.enabled }))} canEdit={can(principal, "workspace.update")} />

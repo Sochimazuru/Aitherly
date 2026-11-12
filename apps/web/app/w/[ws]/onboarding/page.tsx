@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Welcome" };
 export default async function Onboarding({ params }: { params: Promise<{ ws: string }> }) {
   const { ws } = await params;
   const { user, principal, workspace } = await requireWorkspace(ws);
-  if (workspace.onboarded_at) redirect(`/w/${ws}`);
+  if (workspace.onboarded_at) redirect(`/app`);
   const bal = await wsTx(principal, "app_billing", (tx) => billing.balance(tx));
   return <OnboardingFlow ws={ws} firstName={user.display_name.split(" ")[0]} workspaceName={workspace.name} credits={bal.available} />;
 }

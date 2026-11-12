@@ -34,7 +34,7 @@ export function RunLive({ ws, runId, title, compact, onDone, showLink = true }: 
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {live && s.status !== "waiting_approval" && <Button size="sm" variant="ghost" onClick={() => stop()} loading={stopping}><StopCircle size={15} />Stop</Button>}
-          {showLink && <Link href={`/w/${ws}/runs/${runId}`} className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[12.5px] text-muted hover:bg-paper-2 hover:text-ink">Details<ArrowSquareOut size={13} /></Link>}
+          {showLink && <Link href={`/app/runs/${runId}`} className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[12.5px] text-muted hover:bg-paper-2 hover:text-ink">Details<ArrowSquareOut size={13} /></Link>}
         </div>
       </div>
       <div className={cx("flex flex-col gap-3 px-4 py-3", compact && "py-2.5")}>
@@ -66,7 +66,7 @@ export function RunLive({ ws, runId, title, compact, onDone, showLink = true }: 
         {s.status === "waiting_approval" && s.approval && (
           <div className="flex items-start gap-2 rounded-lg bg-ember-soft px-3 py-2 text-[13px] text-ember">
             <Stamp size={16} className="mt-0.5 shrink-0" /><span className="flex-1">{s.approval.summary}</span>
-            <Link href={`/w/${ws}/approvals`} className="shrink-0 font-medium underline underline-offset-2">Review</Link>
+            <Link href={`/app/approvals`} className="shrink-0 font-medium underline underline-offset-2">Review</Link>
           </div>
         )}
         {s.status === "waiting_input" && s.reply && (

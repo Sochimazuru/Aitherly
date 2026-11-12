@@ -17,7 +17,7 @@ export function NewVenture({ ws, openInitially }: { ws: string; openInitially: b
       const p = await api<{ id: string }>(`/api/v1/w/${ws}/projects`, { body: { name: f.name, tagline: f.tagline } });
       if (f.problem || f.customer) await api(`/api/v1/w/${ws}/projects/${p.id}/brief`, { method: "PUT", body: { problem: f.problem, customer: f.customer, solution: f.tagline } });
       toast({ tone: "success", text: `${f.name} created` });
-      router.push(`/w/${ws}/ventures/${p.id}`);
+      router.push(`/app/projects/${p.id}`);
     } catch (e) { toast({ tone: "error", text: (e as Error).message }); setBusy(false); }
   }
   return (

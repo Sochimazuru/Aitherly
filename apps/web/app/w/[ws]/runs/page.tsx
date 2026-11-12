@@ -16,7 +16,7 @@ export default async function Runs({ params, searchParams }: { params: Promise<{
   const projects = new Map((await wsTx(principal, "app_core", (tx) => listProjects(tx, true))).map((p) => [p.id, p.name]));
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow={<Link href={`/w/${ws}/agents`} className="hover:text-ink">Agents</Link>} title="Run history" description="Every agent run in this workspace, with its status, cost and the work it produced." actions={<RunFilters />} />
+      <PageHeader eyebrow={<Link href={`/app/agents`} className="hover:text-ink">Agents</Link>} title="Run history" description="Every agent run in this workspace, with its status, cost and the work it produced." actions={<RunFilters />} />
       {runs.length ? (
         <div className="card overflow-x-auto">
           <table className="w-full min-w-[760px] text-[13px]">
@@ -24,7 +24,7 @@ export default async function Runs({ params, searchParams }: { params: Promise<{
             <tbody className="divide-y divide-line">
               {runs.map((r) => (
                 <tr key={r.id} className="transition-colors hover:bg-surface-2">
-                  <td className="px-4 py-2.5"><Link href={`/w/${ws}/runs/${r.id}`} className="font-medium text-ink hover:underline">{getAgent(r.agent_key)?.displayName ?? r.agent_key}</Link><div className="mono text-[11px] text-faint">{r.agent_key}</div></td>
+                  <td className="px-4 py-2.5"><Link href={`/app/runs/${r.id}`} className="font-medium text-ink hover:underline">{getAgent(r.agent_key)?.displayName ?? r.agent_key}</Link><div className="mono text-[11px] text-faint">{r.agent_key}</div></td>
                   <td className="px-2 text-ink-2">{r.project_id ? projects.get(r.project_id) : "Workspace"}</td>
                   <td className="px-2"><StatusPill status={r.status} /></td>
                   <td className="px-2 text-right"><Credits value={r.credits_consumed} /><div className="caption">held {r.credits_held}</div></td>

@@ -6,31 +6,39 @@
  * shadows only on floating layers. Every claim carries a provenance mark.
  */
 :root {
-  --paper: #f7f6f2;
-  --paper-2: #f0eee8;
-  --surface: #ffffff;
-  --surface-2: #fbfaf7;
-  --line: #e6e3da;
-  --line-strong: #d4d0c4;
-  --ink: #1a1915;
-  --ink-2: #45433c;
-  --muted: #74716a;
-  --faint: #a3a094;
+  color-scheme: dark;
+  /* Surfaces: deep black → charcoal → elevated. */
+  --paper: #050505;
+  --paper-2: #111111;
+  --surface: #0a0a0a;
+  --surface-2: #141414;
+  --line: #1f1f1f;
+  --line-strong: #2e2e2e;
+  /* Text: off-white → muted grays. */
+  --ink: #f5f5f5;
+  --ink-2: #d4d4d8;
+  --muted: #a1a1aa;
+  --faint: #71717a;
 
-  --spruce: #2f6b57;
-  --spruce-strong: #245544;
-  --spruce-soft: #e7efea;
-  --spruce-ink: #1f4d3e;
-  --ember: #c2410c;
-  --ember-soft: #fbede4;
-  --amber: #8f5a07;
-  --amber-soft: #f8efd9;
-  --slate: #3f5f86;
-  --slate-soft: #e8eef5;
-  --graphite: #57554e;
-  --graphite-soft: #eeede8;
-  --danger: #b42318;
-  --danger-soft: #fcebea;
+  /* One controlled accent, taken from the Aitherly mark. Semantic tones are muted for dark UI. */
+  --spruce: #6fb59a;
+  --spruce-strong: #8ccab0;
+  --spruce-soft: #10221b;
+  --spruce-ink: #a9dcc6;
+  --ember: #f08a5d;
+  --ember-soft: #2a150c;
+  --amber: #e2b866;
+  --amber-soft: #251c0c;
+  --slate: #9ab7dc;
+  --slate-soft: #101a26;
+  --graphite: #b9b9be;
+  --graphite-soft: #171717;
+  --danger: #f2766a;
+  --danger-soft: #2a100e;
+
+  --glass: rgba(255, 255, 255, 0.08);
+  --glass-strong: rgba(255, 255, 255, 0.12);
+  --glass-border: rgba(255, 255, 255, 0.12);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
@@ -39,8 +47,8 @@
   --dur-2: 240ms;
   --dur-3: 400ms;
 
-  --shadow-float: 0 1px 2px rgb(26 25 21 / 0.06), 0 8px 24px -6px rgb(26 25 21 / 0.14);
-  --focus: 0 0 0 2px var(--surface), 0 0 0 4px rgb(47 107 87 / 0.55);
+  --shadow-float: 0 0 0 1px rgb(255 255 255 / 0.06), 0 16px 40px -12px rgb(0 0 0 / 0.75);
+  --focus: 0 0 0 2px var(--paper), 0 0 0 4px rgb(111 181 154 / 0.6);
 }
 
 @theme inline {
@@ -68,7 +76,10 @@
   --color-graphite-soft: var(--graphite-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Geist", var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Silkscreen", "Geist", ui-monospace, monospace;
+  --color-glass: var(--glass);
+  --color-glass-strong: var(--glass-strong);
   --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
   --ease-out-soft: var(--ease-out);
   --shadow-float: var(--shadow-float);
@@ -102,7 +113,10 @@
   .prose-plan p, .prose-plan li { color: var(--ink-2); font-size: 14px; line-height: 22px; }
   .prose-plan ul { list-style: disc; padding-left: 18px; display: grid; gap: 4px; }
 
-  .hatch { background-image: repeating-linear-gradient(135deg, transparent 0 4px, rgb(63 95 134 / 0.16) 4px 5px); }
+  .hatch { background-image: repeating-linear-gradient(135deg, transparent 0 4px, rgb(154 183 220 / 0.18) 4px 5px); }
+  /* Glass is reserved for navigation, hero cards and floating panels. */
+  .glass { background: var(--glass); border: 1px solid var(--glass-border); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); }
+  .metric { font-family: var(--font-display); letter-spacing: 0.02em; }
 }
 
 /* Motion: decelerate into place; respect reduced motion (tiered, accessible-animation skill). */
@@ -122,7 +136,7 @@
 .stagger > *:nth-child(n + 6) { animation-delay: 200ms; }
 .stream-caret::after { content: ""; display: inline-block; width: 7px; height: 14px; margin-left: 2px; vertical-align: -2px; background: var(--spruce); animation: caret 1s steps(1) infinite; }
 .live-dot { animation: pulse-dot 1.4s var(--ease-move) infinite; }
-.skeleton { background: linear-gradient(90deg, var(--paper-2) 0, #f6f4ee 40%, var(--paper-2) 80%); background-size: 480px 100%; animation: shimmer 1.4s linear infinite; border-radius: 6px; }
+.skeleton { background: linear-gradient(90deg, var(--paper-2) 0, #1c1c1c 40%, var(--paper-2) 80%); background-size: 480px 100%; animation: shimmer 1.4s linear infinite; border-radius: 6px; }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-enter, .stagger > * { animation: enter-fade 150ms linear both; animation-delay: 0ms !important; }

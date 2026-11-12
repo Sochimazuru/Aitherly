@@ -1,5 +1,5 @@
 // Visual QA helper: sign in as a demo user and capture screenshots of app pages.
-// Usage: node scripts/shot.mjs <outDir> <userKey> <path>[@mobile] ...
+// Usage: node scripts/shot.mjs <outDir> <userKey|none> <path>[@mobile] ...  (paths are absolute: /, /pricing, /app/projects)
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 const [out, who, ...paths] = process.argv.slice(2);
@@ -13,7 +13,7 @@ async function ctx(mobile) {
     await p.goto(`${base}/login`, { timeout: 400000 });
     await p.waitForLoadState("networkidle", { timeout: 400000 }).catch(() => {});
     await p.click(`[data-testid="demo-user-${who}"]`, { timeout: 400000 });
-    await p.waitForURL(/\/w\//, { timeout: 400000 });
+    await p.waitForURL(/\/app/, { timeout: 400000 });
   }
   return { c, p };
 }
@@ -22,9 +22,7 @@ for (const raw of paths) {
   const mobile = raw.endsWith("@mobile");
   const path = raw.replace("@mobile", "");
   const s = mobile ? (mob ??= await ctx(true)) : (desk ??= await ctx(false));
-  const url = path.startsWith("/w/") || path === "/login" || path.startsWith("http") ? path : null;
-  let target = url ?? path;
-  if (!url) { const m = s.p.url().match(/\/w\/[^/]+/); target = m[0] + path; }
+  const target = path;
   const t0 = Date.now();
   await s.p.goto(target.startsWith("http") ? target : base + target, { timeout: 240000, waitUntil: "load" }).catch((e) => console.log("nav", e.message));
   await s.p.waitForTimeout(2500);

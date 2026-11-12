@@ -25,7 +25,7 @@ export default async function RunPage({ params }: { params: Promise<{ ws: string
   const duration = run.started_at && run.finished_at ? `${((new Date(run.finished_at).getTime() - new Date(run.started_at).getTime()) / 1000).toFixed(1)} s` : "–";
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow={<Link href={`/w/${ws}/runs`} className="hover:text-ink">Run history</Link>} title={agent?.displayName ?? run.agent_key}
+      <PageHeader eyebrow={<Link href={`/app/runs`} className="hover:text-ink">Run history</Link>} title={agent?.displayName ?? run.agent_key}
         description={agent?.description}
         actions={<><StatusPill status={run.status} /><RunControls ws={ws} runId={run.id} status={run.status} canCancel={can(principal, "run.cancel")} canRetry={can(principal, "run.start") && !run.parent_run_id} threadId={run.thread_id} /></>} />
 
@@ -38,7 +38,7 @@ export default async function RunPage({ params }: { params: Promise<{ ws: string
       </div>
 
       {live && <RunLive ws={ws} runId={run.id} title="Live progress" showLink={false} />}
-      {run.parent_run_id && <p className="text-[13px] text-muted">Child of <Link className="underline" href={`/w/${ws}/runs/${run.parent_run_id}`}>a parent run</Link>.</p>}
+      {run.parent_run_id && <p className="text-[13px] text-muted">Child of <Link className="underline" href={`/app/runs/${run.parent_run_id}`}>a parent run</Link>.</p>}
       {run.error && <div className="rounded-xl border border-danger/30 bg-danger-soft px-4 py-3 text-[13px] text-danger"><span className="font-semibold">{run.error.code}</span> · {run.error.message}</div>}
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -92,7 +92,7 @@ export default async function RunPage({ params }: { params: Promise<{ ws: string
           <CardHeader title={`Child runs (${d.children.length})`} meta="Fan-out: each child holds a sub-reservation carved from this run's hold" />
           <ul className="grid gap-px bg-line sm:grid-cols-2 lg:grid-cols-4">
             {d.children.map((c: any) => (
-              <li key={c.id} className="bg-surface"><Link href={`/w/${ws}/runs/${c.id}`} className="flex items-center justify-between gap-2 px-3 py-2 text-[12.5px] hover:bg-surface-2">
+              <li key={c.id} className="bg-surface"><Link href={`/app/runs/${c.id}`} className="flex items-center justify-between gap-2 px-3 py-2 text-[12.5px] hover:bg-surface-2">
                 <span className="truncate">{getAgent(c.agent_key)?.displayName}{c.input?.persona?.id ? ` ${c.input.persona.id}` : c.input?.lens ? ` · ${c.input.lens}` : ""}</span><StatusPill status={c.status} /></Link></li>
             ))}
           </ul>

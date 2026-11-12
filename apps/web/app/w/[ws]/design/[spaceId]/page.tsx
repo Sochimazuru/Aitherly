@@ -25,14 +25,14 @@ export default async function Space({ params }: { params: Promise<{ ws: string; 
   const canWrite = can(principal, "design.write");
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader eyebrow={<Link href={`/w/${ws}/design`} className="hover:text-ink">Design Studio · {project.name}</Link>} title={space.name}
+      <PageHeader eyebrow={<Link href={`/app/design`} className="hover:text-ink">Design Studio · {project.name}</Link>} title={space.name}
         description={space.brief || undefined} actions={<><Badge>{space.platform}</Badge>{screens.length > 0 && <ExportAll ws={ws} spaceId={spaceId} screenIds={screens.map((s: any) => s.id)} />}</>} />
       {can(principal, "run.start") && <GeneratePanel ws={ws} spaceId={spaceId} liveRunId={live?.id ?? null} hasScreens={screens.length > 0} />}
       <Section title={`Screens (${screens.length})`} description="Open a screen to edit text, styles and layout. Every save is a new version you can restore.">
         {screens.length ? (
           <div className={space.platform === "mobile" ? "grid gap-4 sm:grid-cols-3 lg:grid-cols-4" : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"}>
             {screens.map((s: any) => (
-              <Link key={s.id} href={`/w/${ws}/design/${spaceId}/screens/${s.id}`} className="card group flex flex-col overflow-hidden transition-[border-color] duration-200 hover:border-line-strong" data-testid="screen-card">
+              <Link key={s.id} href={`/app/design/${spaceId}/screens/${s.id}`} className="card group flex flex-col overflow-hidden transition-[border-color] duration-200 hover:border-line-strong" data-testid="screen-card">
                 <div className="border-b border-line bg-paper-2">
                   <ScaledPreview title={`${s.name} preview`} width={w} height={space.platform === "mobile" ? h : 760} srcDoc={buildStaticDocument({ title: s.name, html: s.html ?? "", tokens: system.tokens, fonts: false, extraCss: "html,body{overflow:hidden}" })} />
                 </div>

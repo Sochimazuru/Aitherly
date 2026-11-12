@@ -48,7 +48,7 @@ export function ThreadView({ ws, threadId, kind, messages, runs, handoffs, team,
               <div className={cx("flex max-w-[680px] flex-col gap-1", m.role === "user" && "items-end")}>
                 <div className="flex items-center gap-2 text-[12px] text-muted"><span className="font-medium text-ink-2">{m.author}</span><span>{timeAgo(m.at)}</span>{m.role === "agent" && <Provenance kind="ai_generated" />}</div>
                 <div className={cx("whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-[13.5px] leading-6", m.role === "user" ? "bg-ink text-surface" : m.question ? "border border-amber/40 bg-amber-soft text-ink" : "border border-line bg-surface text-ink-2")}>{m.body}</div>
-                {m.runId && m.role === "agent" && <Link href={`/w/${ws}/runs/${m.runId}`} className="text-[11.5px] text-faint hover:text-ink">View run</Link>}
+                {m.runId && m.role === "agent" && <Link href={`/app/runs/${m.runId}`} className="text-[11.5px] text-faint hover:text-ink">View run</Link>}
               </div>
             </li>
           ))}
@@ -85,7 +85,7 @@ export function ThreadView({ ws, threadId, kind, messages, runs, handoffs, team,
         <div className="eyebrow">Runs in this thread</div>
         <ol className="flex flex-col gap-1.5">
           {runs.map((r) => (
-            <li key={r.id}><Link href={`/w/${ws}/runs/${r.id}`} className="flex flex-col gap-1 rounded-lg border border-line bg-surface px-3 py-2 transition-colors hover:border-line-strong">
+            <li key={r.id}><Link href={`/app/runs/${r.id}`} className="flex flex-col gap-1 rounded-lg border border-line bg-surface px-3 py-2 transition-colors hover:border-line-strong">
               <span className="flex items-center justify-between gap-2 text-[13px] font-medium">{r.agent}<StatusPill status={r.status} /></span>
               <span className="caption">{timeAgo(r.at)}{r.credits ? ` · ${r.credits} cr` : ""}</span>
             </Link></li>

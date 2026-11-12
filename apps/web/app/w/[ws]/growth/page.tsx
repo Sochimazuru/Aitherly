@@ -30,7 +30,7 @@ export default async function Growth({ params }: { params: Promise<{ ws: string 
         {pages.length ? (
           <div className="card divide-y divide-line">
             {pages.map((p: any) => (
-              <Link key={p.id} href={`/w/${ws}/growth/pages/${p.id}`} className="flex flex-wrap items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2">
+              <Link key={p.id} href={`/app/growth/pages/${p.id}`} className="flex flex-wrap items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2">
                 <span className="flex min-w-0 flex-1 flex-col"><span className="title-card truncate">{p.title}</span><span className="caption">{names.get(p.project_id)} · /p/{p.slug} · updated {timeAgo(p.updated_at)}</span></span>
                 <span className="mono text-[13px] text-ink-2">{p.subscribers}<span className="caption"> opted in</span></span>
                 <Badge tone={p.status === "published" ? "spruce" : p.status === "publishing" ? "ember" : "neutral"}>{p.status === "publishing" ? "awaiting approval" : p.status}</Badge>

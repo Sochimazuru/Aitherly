@@ -16,7 +16,7 @@ export function OnboardingFlow({ ws, firstName, workspaceName, credits }: { ws: 
     setBusy(true);
     try {
       const r = await api<{ projectId: string }>(`/api/v1/w/${ws}/onboarding`, { body: { workspaceName: f.workspaceName, venture: { name: f.name, tagline: f.tagline, problem: f.problem, customer: f.customer } } });
-      router.push(`/w/${ws}/ventures/${r.projectId}`);
+      router.push(`/app/projects/${r.projectId}`);
       router.refresh();
     } catch (e) { toast({ tone: "error", text: (e as Error).message }); setBusy(false); }
   }

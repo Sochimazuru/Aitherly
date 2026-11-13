@@ -8,6 +8,7 @@ import { api } from "@/lib/client/api";
 interface Persona { id: string; name: string; email: string; title: string; workspaces: { name: string; role: string }[] }
 
 export function DemoSignIn({ personas, initialMode = "pick", initialEmail = "" }: { personas: Persona[]; initialMode?: "pick" | "new"; initialEmail?: string }) {
+  // Seeded personas for exploring roles locally. Hidden entirely outside development.
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   const [mode, setMode] = useState<"pick" | "new">(initialMode);
@@ -31,7 +32,7 @@ export function DemoSignIn({ personas, initialMode = "pick", initialEmail = "" }
   return (
     <div className="flex flex-col gap-5 animate-enter">
       <div className="flex flex-col gap-1.5">
-        <div className="flex items-center gap-2"><h2 className="heading-page">{mode === "new" ? "Create your account" : "Sign in"}</h2><Badge tone="ember">Demo mode</Badge></div>
+        <div className="flex items-center gap-2"><h2 className="title-card">{mode === "new" ? "New demo account" : "Demo accounts"}</h2><Badge tone="ember">Development only</Badge></div>
         <p className="text-sm text-muted">Choose a seeded account. Each has a different role, so you can see what owners, admins, members and viewers are allowed to do.</p>
       </div>
       {mode === "pick" ? (
@@ -58,7 +59,7 @@ export function DemoSignIn({ personas, initialMode = "pick", initialEmail = "" }
         <form className="card flex flex-col gap-4 p-5" onSubmit={(e) => { e.preventDefault(); go({ newAccount: { name, email } }, "new"); }}>
           <div className="flex flex-col gap-1"><h3 className="title-card">New demo account</h3><p className="caption">Creates a personal workspace on the Starter plan with 150 demo credits. No email is sent.</p></div>
           <Field label="Your name"><Input value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} autoComplete="name" placeholder="Alex Rivera" /></Field>
-          <Field label="Email" error={err}><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required maxLength={200} autoComplete="email" placeholder="alex@example.com" /></Field>
+          <Field label="Demo email" error={err}><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required maxLength={200} autoComplete="email" placeholder="alex@example.com" /></Field>
           <div className="flex gap-2"><Button type="submit" variant="primary" loading={busy === "new"}>Create account</Button><Button type="button" variant="ghost" onClick={() => setMode("pick")}>Back</Button></div>
         </form>
       )}

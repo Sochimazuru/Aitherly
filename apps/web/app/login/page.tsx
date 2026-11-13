@@ -2,18 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { demoAuthEnabled } from "@aitherly/config";
-import { listDemoUsers, listUserWorkspaces, ROLE_LABEL } from "@aitherly/core";
+import { listDemoUsers, listUserWorkspaces, providerStatus, ROLE_LABEL } from "@aitherly/core";
 import { ensurePlatform } from "@aitherly/platform";
 import { Logo, Provenance } from "@/components/ui";
 import { getUser } from "@/lib/server/auth";
+import { AuthPanel } from "./auth-panel";
 import { DemoSignIn } from "./demo-sign-in";
 
 export const metadata: Metadata = { title: "Sign in" };
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ mode?: string; email?: string }> }) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ mode?: string; email?: string; error?: string; message?: string }> }) {
   const sp = await searchParams;
-  const initialMode = sp.mode === "new" ? "new" : "pick";
+  const initialMode = sp.mode === "new" ? "signup" : sp.mode === "forgot" ? "forgot" : "signin";
+  const providers = { google: providerStatus("google"), github: providerStatus("github") };
   const initialEmail = typeof sp.email === "string" && sp.email.length <= 254 ? sp.email : "";
   await ensurePlatform();
   if (await getUser()) redirect("/app");
@@ -38,13 +40,17 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <li className="flex items-center gap-3"><Provenance kind="calculated" /> computed from your inputs</li>
           </ul>
         </div>
-        <p className="caption">Local build. Model providers, payments, email and hosting are mocked. Nothing leaves this machine.</p>
+        {enabled ? <p className="caption">Development build: demo accounts and a local test identity provider are enabled here and never in production.</p> : <span />}
       </section>
       <section className="flex flex-col justify-center px-4 py-10 sm:px-10">
         <div className="mx-auto flex w-full max-w-[440px] flex-col gap-6">
           <Link href="/" aria-label="Aitherly home" className="text-ink lg:hidden"><Logo /></Link>
-          {enabled ? <DemoSignIn personas={personas} initialMode={initialMode} initialEmail={initialEmail} /> : (
-            <div className="card p-5 text-sm text-ink-2">Demo sign-in is disabled in this environment. A real identity provider is required (ADR-005).</div>
+          <AuthPanel initialMode={initialMode} initialEmail={initialEmail} providers={providers}
+            error={typeof sp.error === "string" ? sp.error.slice(0, 40) : undefined} errorMessage={typeof sp.message === "string" ? sp.message.slice(0, 200) : undefined} />
+          {enabled && (
+            <section aria-label="Demo accounts" className="mt-4 border-t border-line pt-6">
+              <DemoSignIn personas={personas} />
+            </section>
           )}
         </div>
       </section>

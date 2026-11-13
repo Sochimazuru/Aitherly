@@ -16,13 +16,13 @@ const config: NextConfig = {
     "@aitherly/config", "@aitherly/contracts", "@aitherly/core", "@aitherly/db", "@aitherly/infra", "@aitherly/platform",
     "@aitherly/module-agents", "@aitherly/module-design", "@aitherly/module-founder", "@aitherly/module-growth",
   ],
-  serverExternalPackages: ["pg", "linkedom", "sanitize-html"],
+  serverExternalPackages: ["pg", "linkedom", "sanitize-html", "@node-rs/argon2"],
   devIndicators: false,
   // Lint and typecheck run as their own steps (pnpm lint, pnpm typecheck).
   eslint: { ignoreDuringBuilds: true },
   typescript: { ignoreBuildErrors: false },
   // Keep compiled routes in memory during development (recompiling is slow on WSL drives).
-  onDemandEntries: { maxInactiveAge: 60 * 60 * 1000, pagesBufferLength: 200 },
+  onDemandEntries: { maxInactiveAge: 30 * 60 * 1000, pagesBufferLength: 40 },
   // The icon library ships thousands of modules; import only the icons we use.
   experimental: { optimizePackageImports: ["@phosphor-icons/react", "motion"] },
   /**

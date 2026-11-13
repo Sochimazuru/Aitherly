@@ -5,7 +5,7 @@
 import { hostname } from "node:os";
 import { env } from "@aitherly/config";
 import { closePools, withTx } from "@aitherly/db";
-import { billing, payments } from "@aitherly/core";
+import { billing, deliverOutbox, payments } from "@aitherly/core";
 import { claimJobs, executeRunJob, sweep, dispatchOutbox } from "@aitherly/infra";
 import { ensurePlatform } from "@aitherly/platform";
 
@@ -34,6 +34,10 @@ async function sweepers() {
   // Paid periods that ended without renewal, and failed renewals past their grace period.
   const ended = await payments.sweepSubscriptions();
   if (ended) console.log(`[worker] ${ended} subscription(s) moved to Starter`);
+  // Account email (no-op unless EMAIL_PROVIDER=resend) and rate-limit housekeeping.
+  const sent = await deliverOutbox((fn) => withTx({ role: "app_auth" }, fn));
+  if (sent) console.log(`[worker] ${sent} account email(s) sent`);
+  await withTx({ role: "app_auth" }, (tx) => tx.query("SELECT core.prune_auth_attempts()"));
 }
 
 async function main() {

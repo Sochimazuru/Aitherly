@@ -55,6 +55,23 @@ const schema = z
     DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(24),
     SITE_DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(50).default(6),
 
+    // ── Authentication. Provider secrets stay server-side; nothing here is NEXT_PUBLIC_.
+    /** 32+ random bytes (base64/hex). Encrypts OAuth transaction cookies. Required in production. */
+    AUTH_SECRET: z.string().min(32).optional(),
+    /** Public base URL used for OAuth redirect URIs and email links. Defaults to WEB_URL. */
+    AUTH_URL: z.string().url().optional(),
+    GOOGLE_CLIENT_ID: z.string().optional(),
+    GOOGLE_CLIENT_SECRET: z.string().optional(),
+    GITHUB_CLIENT_ID: z.string().optional(),
+    GITHUB_CLIENT_SECRET: z.string().optional(),
+    /** Test-only: loopback contract servers standing in for Google (OIDC issuer) and GitHub. */
+    GOOGLE_ISSUER_OVERRIDE: z.string().url().optional(),
+    GITHUB_BASE_OVERRIDE: z.string().url().optional(),
+    /** capture = store in core.email_outbox only (local and test); resend = deliver via Resend. */
+    EMAIL_PROVIDER: z.enum(["capture", "resend"]).default("capture"),
+    RESEND_API_KEY: z.string().optional(),
+    EMAIL_FROM: z.string().optional(),
+
     // ── Payments. Provider code is mode-independent; only these values change between test and live.
     PAYMENTS_PROVIDER: z.enum(["mock", "paystack", "flutterwave"]).default("mock"),
     PAYSTACK_MODE: z.enum(["test", "live"]).default("test"),
@@ -85,6 +102,16 @@ const schema = z
     const dbHost = (() => { try { return new URL(v.DATABASE_URL).hostname; } catch { return ""; } })();
     if (v.NODE_ENV === "production" && dbHost && !["localhost", "127.0.0.1", "::1", "[::1]"].includes(dbHost) && !v.DATABASE_SSL_CA && !v.DATABASE_SSL_CA_FILE) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["DATABASE_SSL_CA"], message: "A remote database in production requires DATABASE_SSL_CA or DATABASE_SSL_CA_FILE (certificate-verified TLS)." });
+    }
+    // Authentication configuration.
+    const deployed = v.NODE_ENV === "production" && !(v.AITHERLY_LOCAL_BUILD && isLocalUrl(v.WEB_URL));
+    if (deployed && !v.AUTH_SECRET) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["AUTH_SECRET"], message: "AUTH_SECRET is required in production." });
+    if (deployed && v.EMAIL_PROVIDER === "capture") ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["EMAIL_PROVIDER"], message: "A deployed app needs a real email provider (EMAIL_PROVIDER=resend) for verification and password reset." });
+    if (v.EMAIL_PROVIDER === "resend" && (!v.RESEND_API_KEY || !v.EMAIL_FROM)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["RESEND_API_KEY"], message: "EMAIL_PROVIDER=resend needs RESEND_API_KEY and EMAIL_FROM." });
+    if (!!v.GOOGLE_CLIENT_ID !== !!v.GOOGLE_CLIENT_SECRET) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["GOOGLE_CLIENT_SECRET"], message: "Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither." });
+    if (!!v.GITHUB_CLIENT_ID !== !!v.GITHUB_CLIENT_SECRET) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["GITHUB_CLIENT_SECRET"], message: "Set both GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET, or neither." });
+    for (const k of ["GOOGLE_ISSUER_OVERRIDE", "GITHUB_BASE_OVERRIDE"] as const) {
+      if (v[k] && (deployed || !isLocalUrl(v[k]!))) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [k], message: `${k} may only point at a loopback test server outside production.` });
     }
     // Payment configuration must be internally consistent, or nothing payment-related starts.
     for (const issue of paymentConfigIssues(v)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [issue.key], message: issue.message });
@@ -168,3 +195,20 @@ export function mockPaymentsEnabled(): boolean {
   if (e.PAYMENTS_PROVIDER !== "mock") return false;
   return e.NODE_ENV !== "production" || (e.AITHERLY_LOCAL_BUILD && isLocalUrl(e.WEB_URL));
 }
+
+/** Secret for OAuth transaction cookies. Locally derived from the local KEK when unset. */
+export function authSecret(): Buffer {
+  const e = env();
+  if (e.AUTH_SECRET) return Buffer.from(e.AUTH_SECRET, "utf8");
+  return Buffer.concat([Buffer.from("aitherly-local-auth:"), Buffer.from(e.AITHERLY_LOCAL_KEK, "base64")]);
+}
+export function authUrl(): string { const e = env(); return (e.AUTH_URL ?? e.WEB_URL).replace(/\/$/, ""); }
+/** Test identity provider stands in for Google/GitHub only where demo auth is allowed. */
+export function testIdentityProviderEnabled(provider: "google" | "github"): boolean {
+  const e = env();
+  const configured = provider === "google" ? !!e.GOOGLE_CLIENT_ID : !!e.GITHUB_CLIENT_ID;
+  return !configured && demoAuthEnabled();
+}
+
+/** Tests only: drop the cached environment so changed process.env values are re-validated. */
+export function resetEnvForTests() { cached = null; }

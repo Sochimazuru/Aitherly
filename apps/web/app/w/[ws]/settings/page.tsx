@@ -140,7 +140,8 @@ export default async function Settings({ params }: { params: Promise<{ ws: strin
             <Section title="Security" description="How this workspace is protected.">
               <Card className="grid grid-cols-1 gap-px overflow-hidden bg-line sm:grid-cols-2">
                 {[
-                  ["Session", `Signed in as ${user.email}. Sessions last ${SESSION_TTL_DAYS} days and are stored as hashed tokens.`],
+                  ["Session", `Signed in as ${user.email}. Sessions last ${SESSION_TTL_DAYS} days, are stored as hashed tokens and can be revoked from Security.`],
+                  ["Sign-in", "Email and password (Argon2id), Google or GitHub. Accounts are never merged by matching email addresses."],
                   ["Workspace isolation", "Row-level security in Postgres scopes every query to this workspace."],
                   ["Approvals", "Consequential agent actions wait for someone allowed to approve them."],
                   ["Provider keys", "Envelope encrypted at rest. Only the last four characters are ever shown."],
@@ -148,7 +149,10 @@ export default async function Settings({ params }: { params: Promise<{ ws: strin
                   ["Cross-site requests", "Changes are only accepted from this site's own origin."],
                 ].map(([t, body]) => <div key={t} className="flex flex-col gap-1 bg-surface p-4"><span className="text-sm font-medium text-ink">{t}</span><span className="text-[13px] text-muted">{body}</span></div>)}
               </Card>
-              <form action="/api/v1/auth/signout" method="post" className="mt-3"><button type="submit" className="rounded-lg border border-line px-3 py-1.5 text-[13px] font-medium text-ink hover:bg-surface-2">Sign out of this device</button></form>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <Link href="/app/settings/security" className="rounded-lg bg-ink px-3 py-1.5 text-[13px] font-medium text-paper hover:opacity-90" data-testid="open-security">Sign-in methods, password and sessions</Link>
+                <form action="/api/v1/auth/signout" method="post"><button type="submit" className="rounded-lg border border-line px-3 py-1.5 text-[13px] font-medium text-ink hover:bg-surface-2">Sign out of this device</button></form>
+              </div>
             </Section>
             {d.audit.length > 0 && (
               <Card>

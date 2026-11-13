@@ -10,7 +10,7 @@
 //   5. stops the cluster and deletes its data directory.
 // Usage: node scripts/supabase-rehearsal.mjs [--keep] [--skip-tests]
 import { spawnSync, execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, readFileSync, rmSync, mkdirSync } from "node:fs";
+import { mkdtempSync, writeFileSync, readFileSync, rmSync, mkdirSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { homedir } from "node:os";
@@ -92,7 +92,8 @@ try {
   await a.connect();
   const q = async (sql, p) => (await a.query(sql, p)).rows;
   const nMig = (await q("SELECT count(*)::int n FROM public.schema_migrations"))[0].n;
-  check("migrations recorded", nMig === 15, `${nMig}`);
+  const nFiles = readdirSync(join(root, "db/migrations")).filter((f) => /^\d{4}_.+\.sql$/.test(f)).length;
+  check("every migration file recorded", nMig === nFiles, `${nMig}/${nFiles}`);
   const own = await q(`SELECT DISTINCT pg_get_userbyid(c.relowner) o FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
                        WHERE n.nspname IN ('core','billing','audit','runtime','jobs','infra','agents','design','founder','growth') AND c.relkind IN ('r','v','S','p')`);
   check("every Aitherly relation is owned by aitherly_owner", own.length === 1 && own[0].o === "aitherly_owner", own.map((x) => x.o).join(","));

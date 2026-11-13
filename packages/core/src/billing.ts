@@ -8,7 +8,7 @@
  * Every function takes the caller's Tx so it composes into one atomic transaction.
  */
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
-import { env } from "@aitherly/config";
+import { localKek } from "@aitherly/config";
 import type { Tx } from "@aitherly/db";
 import { AppError } from "./errors";
 
@@ -183,7 +183,7 @@ export interface PaymentProvider {
 }
 
 function webhookSecret() {
-  return createHmac("sha256", Buffer.from(env().AITHERLY_LOCAL_KEK, "base64")).update("mock-payments-webhook").digest();
+  return createHmac("sha256", localKek()).update("mock-payments-webhook").digest();
 }
 
 export class MockPaymentProvider implements PaymentProvider {

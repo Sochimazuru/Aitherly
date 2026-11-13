@@ -50,14 +50,36 @@ function limited(ip: string) {
   return h.n > 10;
 }
 
+let health: { ok: boolean; at: number } | null = null;
+/** Database reachability, cached for 5 s so frequent probes do not load the database. */
+async function dbHealthy(): Promise<boolean> {
+  if (health && Date.now() - health.at < 5_000) return health.ok;
+  let ok = false;
+  try {
+    ok = await Promise.race([
+      withTx({ role: "site_reader", pool: "site" }, async (tx) => !!(await tx.maybe("SELECT 1 AS ok"))),
+      new Promise<boolean>((r) => setTimeout(() => r(false), 3_000)),
+    ]);
+  } catch { ok = false; }
+  health = { ok, at: Date.now() };
+  return ok;
+}
+
 export function createSiteHost() {
   return createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", "http://site-host.local");
       const parts = url.pathname.split("/").filter(Boolean);
-      if (req.method === "GET" && url.pathname === "/health") { headers(res, "application/json"); res.end(JSON.stringify({ ok: true, service: "site-host" })); return; }
+      if (req.method === "GET" && url.pathname === "/health") {
+        // Readiness: the host is only healthy if it can reach its database as site_reader.
+        const db = await dbHealthy();
+        headers(res, "application/json"); res.setHeader("Cache-Control", "no-store");
+        res.statusCode = db ? 200 : 503;
+        res.end(JSON.stringify({ ok: db, service: "site-host", database: db ? "ok" : "unreachable" }));
+        return;
+      }
       if (req.method === "GET" && url.pathname === "/") {
-        return send(res, 200, page("Aitherly site host", `<h1>Aitherly local site host</h1><p>Published pages from your local Aitherly workspace are served here at /p/&lt;page&gt;. Nothing on this host is public on the internet.</p>`));
+        return send(res, 200, page("Aitherly pages", `<h1>Aitherly pages</h1><p>Landing pages published from Aitherly workspaces are served here at /p/&lt;page&gt;. This host lists no pages.</p>`));
       }
       if (parts[0] !== "p" || !parts[1] || !SLUG.test(parts[1])) return send(res, 404, page("Not found", "<h1>Page not found</h1><p>Check the link, or ask the owner to republish it.</p>"));
       const slug = parts[1];

@@ -584,6 +584,29 @@ These are the final contents, including the `pgConfig` change. Re-check them at 
 
 ---
 
+## 16. Render chosen for the worker and site host (2026-11-13)
+
+**Owner decision:** Render, Frankfurt region, existing project **Aitherly** and environment **staging**, GitHub connected.
+
+**Prepared, not created:**
+- `render.yaml`, which validates against Render's published schema;
+- `deploy/docker/{worker,site-host}.Dockerfile`, built from the repository root;
+- `.dockerignore`;
+- `deploy/RENDER_SETUP.md`, with the exact dashboard steps.
+
+**Code changes that make the processes deployable without widening privileges:**
+
+| Change | Effect |
+|---|---|
+| `AITHERLY_PROCESS` | Each process requires only its own credentials: the site host needs only `SITE_DATABASE_URL` (`site_login`); the worker and web need `DATABASE_URL` (`app_login`) and the KEK. |
+| `AITHERLY_ENV` | `staging` or `production`. The real-email-provider rule applies to production only. |
+| Site host | Binds `0.0.0.0:$PORT` when `PORT` is set. `/health` checks the database and returns 503 if it is unreachable. |
+| Worker | Waits for loop ticks already in progress before closing its pools on SIGTERM. |
+
+The services must not be created until A3 has run (the login roles need passwords first), because Render deploys on Blueprint creation.
+
+---
+
 ## Recommended Vercel deployment architecture
 
 ```

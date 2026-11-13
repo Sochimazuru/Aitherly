@@ -28,12 +28,19 @@ const bool = z.enum(["true", "false"]).transform((v) => v === "true");
 const schema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-    DATABASE_URL: z.string().url(),
+    /** Which process is running: decides which credentials it needs (least privilege). */
+    AITHERLY_PROCESS: z.enum(["web", "worker", "site-host", "migrate"]).default("web"),
+    /** Deployment stage. Production-only rules (real email provider) apply only to "production". */
+    AITHERLY_ENV: z.enum(["local", "staging", "production"]).default("local"),
+    /** app_login connection. Required by web, worker and migrations; never given to the site host. */
+    DATABASE_URL: z.string().url().optional(),
     DATABASE_OWNER_URL: z.string().url().optional(),
     SITE_DATABASE_URL: z.string().url().optional(),
+    /** Key-encryption key for BYOK secrets (local KMS adapter). Not used by the site host. */
     AITHERLY_LOCAL_KEK: z
       .string()
-      .refine((v) => Buffer.from(v, "base64").length === 32, "AITHERLY_LOCAL_KEK must be 32 bytes, base64"),
+      .refine((v) => Buffer.from(v, "base64").length === 32, "AITHERLY_LOCAL_KEK must be 32 bytes, base64")
+      .optional(),
     AITHERLY_DEMO_AUTH: bool.default("false"),
     /** Opt-in: allow demo sign-in in an optimised local build. Only honoured for a localhost WEB_URL. */
     AITHERLY_LOCAL_BUILD: bool.default("false"),
@@ -98,15 +105,23 @@ const schema = z
         message: "Demo authentication cannot be enabled when NODE_ENV=production (except a local build: AITHERLY_LOCAL_BUILD=true with a localhost WEB_URL).",
       });
     }
+    // Credentials per process: the site host gets only site_login; everything else needs app_login and the KEK.
+    if (v.AITHERLY_PROCESS === "site-host") {
+      if (!v.SITE_DATABASE_URL) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["SITE_DATABASE_URL"], message: "The site host needs SITE_DATABASE_URL (site_login)." });
+    } else {
+      if (!v.DATABASE_URL) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["DATABASE_URL"], message: "DATABASE_URL is required." });
+      if (!v.AITHERLY_LOCAL_KEK && v.AITHERLY_PROCESS !== "migrate") ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["AITHERLY_LOCAL_KEK"], message: "AITHERLY_LOCAL_KEK is required (32 bytes, base64)." });
+    }
     // A deployed app must verify the database server certificate (sslmode=verify-full equivalent).
-    const dbHost = (() => { try { return new URL(v.DATABASE_URL).hostname; } catch { return ""; } })();
+    const ownDb = v.AITHERLY_PROCESS === "site-host" ? v.SITE_DATABASE_URL : v.DATABASE_URL;
+    const dbHost = (() => { try { return new URL(ownDb ?? "").hostname; } catch { return ""; } })();
     if (v.NODE_ENV === "production" && dbHost && !["localhost", "127.0.0.1", "::1", "[::1]"].includes(dbHost) && !v.DATABASE_SSL_CA && !v.DATABASE_SSL_CA_FILE) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["DATABASE_SSL_CA"], message: "A remote database in production requires DATABASE_SSL_CA or DATABASE_SSL_CA_FILE (certificate-verified TLS)." });
     }
     // Authentication configuration.
     const deployed = v.NODE_ENV === "production" && !(v.AITHERLY_LOCAL_BUILD && isLocalUrl(v.WEB_URL));
-    if (deployed && !v.AUTH_SECRET) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["AUTH_SECRET"], message: "AUTH_SECRET is required in production." });
-    if (deployed && v.EMAIL_PROVIDER === "capture") ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["EMAIL_PROVIDER"], message: "A deployed app needs a real email provider (EMAIL_PROVIDER=resend) for verification and password reset." });
+    if (deployed && v.AITHERLY_PROCESS === "web" && !v.AUTH_SECRET) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["AUTH_SECRET"], message: "AUTH_SECRET is required for a deployed web app." });
+    if (v.AITHERLY_ENV === "production" && ["web", "worker"].includes(v.AITHERLY_PROCESS) && v.EMAIL_PROVIDER === "capture") ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["EMAIL_PROVIDER"], message: "Production needs a real email provider (EMAIL_PROVIDER=resend) for verification and password reset." });
     if (v.EMAIL_PROVIDER === "resend" && (!v.RESEND_API_KEY || !v.EMAIL_FROM)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["RESEND_API_KEY"], message: "EMAIL_PROVIDER=resend needs RESEND_API_KEY and EMAIL_FROM." });
     if (!!v.GOOGLE_CLIENT_ID !== !!v.GOOGLE_CLIENT_SECRET) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["GOOGLE_CLIENT_SECRET"], message: "Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither." });
     if (!!v.GITHUB_CLIENT_ID !== !!v.GITHUB_CLIENT_SECRET) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["GITHUB_CLIENT_SECRET"], message: "Set both GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET, or neither." });
@@ -200,7 +215,7 @@ export function mockPaymentsEnabled(): boolean {
 export function authSecret(): Buffer {
   const e = env();
   if (e.AUTH_SECRET) return Buffer.from(e.AUTH_SECRET, "utf8");
-  return Buffer.concat([Buffer.from("aitherly-local-auth:"), Buffer.from(e.AITHERLY_LOCAL_KEK, "base64")]);
+  return Buffer.concat([Buffer.from("aitherly-local-auth:"), localKek()]);
 }
 export function authUrl(): string { const e = env(); return (e.AUTH_URL ?? e.WEB_URL).replace(/\/$/, ""); }
 /** Test identity provider stands in for Google/GitHub only where demo auth is allowed. */
@@ -212,3 +227,10 @@ export function testIdentityProviderEnabled(provider: "google" | "github"): bool
 
 /** Tests only: drop the cached environment so changed process.env values are re-validated. */
 export function resetEnvForTests() { cached = null; }
+
+/** The local key-encryption key (32 bytes). Throws in processes that are not given one. */
+export function localKek(): Buffer {
+  const k = env().AITHERLY_LOCAL_KEK;
+  if (!k) throw new Error("AITHERLY_LOCAL_KEK is not configured for this process.");
+  return Buffer.from(k, "base64");
+}

@@ -14,6 +14,7 @@ const workerId = `${hostname()}:${process.pid}`;
 const concurrency = e.WORKER_CONCURRENCY;
 let active = 0;
 let stopping = false;
+let inflight = 0;
 
 async function pump() {
   if (stopping || active >= concurrency) return;
@@ -46,8 +47,10 @@ async function main() {
   const loop = (fn: () => Promise<unknown>, ms: number, name: string) => {
     const tick = async () => {
       if (stopping) return;
+      inflight++;
       try { await fn(); } catch (err) { console.error(`[worker] ${name}:`, (err as Error).message); }
-      setTimeout(tick, ms);
+      finally { inflight--; }
+      if (!stopping) setTimeout(tick, ms);
     };
     tick();
   };
@@ -62,7 +65,8 @@ for (const sig of ["SIGINT", "SIGTERM"] as const) {
     stopping = true;
     console.log(`[worker] ${sig}: waiting for ${active} job(s)`);
     const t0 = Date.now();
-    while (active > 0 && Date.now() - t0 < 10_000) await new Promise((r) => setTimeout(r, 100));
+    // Let running jobs and any loop tick already in progress finish before the pools close.
+    while ((active > 0 || inflight > 0) && Date.now() - t0 < 10_000) await new Promise((r) => setTimeout(r, 100));
     await closePools();
     process.exit(0);
   });

@@ -1,0 +1,93 @@
+# Aitherly on Render: staging services (Blueprint).
+# Spec: https://render.com/docs/blueprint-spec   Schema: https://render.com/schema/render.yaml.json
+#
+# - The web app runs on Vercel. Render runs the two long-lived processes Vercel cannot:
+#   the background worker and the published-pages site host (a separate origin by design).
+# - Database: the existing Supabase project "aitherly-staging" (eu-west-1). No Render
+#   Postgres is created here.
+# - Least privilege: the worker connects as app_login, the site host as site_login. Neither
+#   gets the other's credential, and neither gets the migration owner's.
+# - Secrets are sync: false. Render prompts for them once, at Blueprint creation; they are
+#   never stored in this file or in Git.
+# - Auto-deploys are off: deploy manually from the dashboard after reviewing a push.
+# - Staging only: no custom domains, no production credentials, Paystack live never enabled.
+# Setup steps: deploy/RENDER_SETUP.md
+
+previews:
+  generation: "off"
+
+projects:
+  - name: Aitherly
+    environments:
+      - name: staging
+        services:
+          - type: worker
+            name: aitherly-worker
+            runtime: docker
+            region: frankfurt
+            plan: starter
+            branch: feat/aitherly-production-transition
+            dockerfilePath: ./deploy/docker/worker.Dockerfile
+            dockerContext: .
+            autoDeployTrigger: "off"
+            maxShutdownDelaySeconds: 30
+            envVars:
+              - key: NODE_ENV
+                value: production
+              - key: AITHERLY_ENV
+                value: staging
+              - key: AITHERLY_PROCESS
+                value: worker
+              - key: AITHERLY_PROVIDER_MODE
+                value: mock
+              - key: AITHERLY_DEMO_AUTH
+                value: "false"
+              - key: WORKER_CONCURRENCY
+                value: "4"
+              - key: DATABASE_POOL_MAX
+                value: "10"
+              - key: PAYMENTS_PROVIDER
+                value: mock
+              - key: EMAIL_PROVIDER
+                value: capture
+              # Public URL of the staging web app (Vercel), used in links in notifications.
+              - key: WEB_URL
+                sync: false
+              # app_login through the Supabase SESSION pooler (port 5432), user app_login.<project-ref>.
+              # No sslmode parameter: TLS is verified with DATABASE_SSL_CA.
+              - key: DATABASE_URL
+                sync: false
+              # Supabase Root 2021 CA (PEM). Public certificate: deploy/certs/supabase-root-2021-ca.crt
+              - key: DATABASE_SSL_CA
+                sync: false
+              # Must equal the web app's value (it decrypts workspace provider keys). Never generated here.
+              - key: AITHERLY_LOCAL_KEK
+                sync: false
+
+          - type: web
+            name: aitherly-site-host
+            runtime: docker
+            region: frankfurt
+            plan: starter
+            branch: feat/aitherly-production-transition
+            dockerfilePath: ./deploy/docker/site-host.Dockerfile
+            dockerContext: .
+            autoDeployTrigger: "off"
+            healthCheckPath: /health
+            maxShutdownDelaySeconds: 30
+            envVars:
+              - key: NODE_ENV
+                value: production
+              - key: AITHERLY_ENV
+                value: staging
+              - key: AITHERLY_PROCESS
+                value: site-host
+              - key: AITHERLY_PROVIDER_MODE
+                value: mock
+              - key: SITE_DATABASE_POOL_MAX
+                value: "5"
+              # site_login through the Supabase SESSION pooler (port 5432), user site_login.<project-ref>.
+              - key: SITE_DATABASE_URL
+                sync: false
+              - key: DATABASE_SSL_CA
+                sync: false

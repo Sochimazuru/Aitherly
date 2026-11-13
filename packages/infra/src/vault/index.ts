@@ -5,7 +5,7 @@
  * Plaintext exists only inside `useSecret`. API serialisers only ever see last4.
  */
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
-import { env } from "@aitherly/config";
+import { localKek } from "@aitherly/config";
 import { withTx, type Tx } from "@aitherly/db";
 
 export interface KmsAdapter {
@@ -44,7 +44,7 @@ export class LocalKms implements KmsAdapter {
 
 let kmsInstance: KmsAdapter | null = null;
 export function kms(): KmsAdapter {
-  kmsInstance ??= new LocalKms(Buffer.from(env().AITHERLY_LOCAL_KEK, "base64"));
+  kmsInstance ??= new LocalKms(localKek());
   return kmsInstance;
 }
 export function setKms(k: KmsAdapter) { kmsInstance = k; }

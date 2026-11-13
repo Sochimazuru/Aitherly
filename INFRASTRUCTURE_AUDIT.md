@@ -432,7 +432,7 @@ The local `.env` holds 16 committed names. No provider credential of any kind is
 
 ## 15. Staging preparation executed (2026-11-13, owner approvals A1, A2, A4, A5, A6, A7)
 
-A3, the first remote migration and the application-role passwords, has **not** been run. It needs a separate confirmation.
+A3 (the first remote migration and the application-role passwords) was approved and **completed on 2026-11-13**: see §17.
 
 ### 15.1 A4: read-only catalogue results on `aitherly-staging`
 
@@ -640,7 +640,56 @@ The services must not be created until A3 has run (the login roles need password
 
 **Tested** on a disposable cluster mirroring staging: 14/14 checks; refuses to overwrite existing objects.
 
-**Result:** pending, filled in after the run from `deploy/staging/a3-result.json` and an independent read-only re-verification.
+**Result: completed successfully on 2026-11-13.** The owner ran it from 18:05:18 to 18:15:08 UTC. The migrations were applied between 18:06:52 and 18:06:56 UTC.
+
+### Script output (`deploy/staging/a3-result.json`)
+
+The result file is kept locally and not committed. It contains no secrets.
+
+- 16 migrations applied (`0001_roles_and_schemas.sql` … `0016_auth.sql`), runner exit 0.
+- `0016_auth.sql` SHA-256: `c0e090a72bc03ee21c7f827656d210593c71e5208e6bceeb24011458f1010f3a`.
+- All 15 verification checks passed:
+  - migrations recorded in order;
+  - 10 schemas and 16 roles;
+  - forced RLS and a policy on 53 tenant tables;
+  - single owner (`aitherly_owner`);
+  - login-role attributes and memberships;
+  - no ownership by or direct grants to the login roles;
+  - BYPASSRLS only on `aitherly_owner`;
+  - no Data API role privileges;
+  - migrator membership SET without INHERIT;
+  - three TLS logins.
+- **TLS logins**, all as the expected role with an encrypted and verified client connection:
+  - `app_login` on the session pooler (5432) and the transaction pooler (6543): refused without `SET LOCAL ROLE`, and fail-closed with it;
+  - `site_login` on the session pooler (5432), with `site_reader` reachable.
+
+### Independent read-only verification (Claude, 2026-11-13)
+
+Via the Management API query endpoint as `supabase_read_only_user` (`transaction_read_only = on`). **It matches the script on every item.**
+
+| Check | Result |
+|---|---|
+| `public.schema_migrations` | 16 rows, exactly `0001`…`0016` in order |
+| Schemas, roles | 10 Aitherly schemas; 16 Aitherly roles |
+| Tenant tables | 53 registered; 0 without forced RLS; 0 without a policy |
+| Ownership | Every relation in the Aitherly schemas is owned by `aitherly_owner` |
+| `app_login`, `site_login` | LOGIN, NOINHERIT, no BYPASSRLS, SUPERUSER, CREATEROLE or CREATEDB. Passwords set (`pg_roles` shows only that one exists, never its value). |
+| Memberships | `app_login`: `app_agents, app_audit, app_auth, app_billing, app_core, app_design, app_founder, app_growth, app_infra, app_runtime, app_vault`<br>`site_login`: `site_reader, site_writer` |
+| Login roles | Own 0 relations; hold 0 direct table grants |
+| BYPASSRLS among Aitherly roles | `aitherly_owner` only |
+| Data API roles | `anon`, `authenticated`, `service_role` and `PUBLIC` have 0 privileges on Aitherly tables and on `public.schema_migrations` |
+| `postgres` → `aitherly_owner` | ADMIN (from creation), plus SET without INHERIT (from the A2 preamble) |
+| Data | Reference data present (3 plans). 0 users and 0 workspaces, as expected: no seed was run. |
+| Project settings (read only, unchanged) | Data API still disabled (`db_schema: ""`); SSL enforcement on; project `ACTIVE_HEALTHY` |
+
+### Remaining database items (none blocking staging)
+
+| Item | Notes |
+|---|---|
+| Legacy `anon` / `service_role` API keys | Still enabled. Aitherly does not use them. Disabling them is a separate approval (A5 follow-up). |
+| Free plan | No point-in-time recovery or stored backups. Acceptable for staging. Production needs a separate project with PITR. |
+| Log noise | PostgREST logs schema-cache errors while the Data API is disabled. This is documented Supabase behaviour and harmless. |
+| Credentials | Login-role passwords are in the owner's password manager only. They still need entering in Vercel (`DATABASE_URL`, transaction pooler) and Render (`DATABASE_URL` for the worker, `SITE_DATABASE_URL` for the site host) when those services are created. |
 
 ---
 

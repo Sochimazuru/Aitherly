@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/ui";
 import { SOLUTIONS } from "./nav-data";
+import { SocialIcons } from "./social-links";
 
 export function SiteFooter() {
   const cols = [
@@ -15,6 +16,7 @@ export function SiteFooter() {
           <Link href="/" className="text-white" aria-label="Aitherly home"><Logo size={22} /></Link>
           <p className="text-[13px] leading-5 text-muted">One connected workspace to validate an idea, design the product, coordinate AI workers and reach your first customers.</p>
           <p className="text-[12px] text-faint">This is a local demo build. AI, payments, email and hosting are simulated.</p>
+          <SocialIcons className="-ml-2.5" />
         </div>
         {cols.map((c) => (
           <nav key={c.title} aria-label={c.title} className="flex flex-col gap-3">

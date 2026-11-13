@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Container, Eyebrow, SiteHeader } from "@/components/site/marketing";
 import { ContactForm } from "./contact-form";
+import { SocialList } from "@/components/site/social-links";
 
 export const metadata: Metadata = { title: "Contact", description: "Get in touch about Aitherly: questions, a walkthrough, pricing or partnerships." };
 
@@ -19,6 +20,10 @@ export default function ContactPage() {
               <div><dt className="font-semibold text-white">In this local build</dt><dd className="mt-1 leading-relaxed text-muted">Messages are saved to the local database only. No email is sent, to you or to anyone else.</dd></div>
               <div><dt className="font-semibold text-white">Your data</dt><dd className="mt-1 leading-relaxed text-muted">We use your details only to reply to this message.</dd></div>
             </dl>
+            <div className="flex flex-col gap-3 border-t border-white/[0.08] pt-6" data-testid="contact-social">
+              <h2 className="text-sm font-semibold text-white">Follow Aitherly</h2>
+              <SocialList />
+            </div>
           </div>
           <ContactForm />
         </Container>

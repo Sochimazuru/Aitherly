@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Band, Boundaries, ClosingCta, FeatureList, PageIntro, SiteHeader } from "@/components/site/marketing";
+import { SocialList } from "@/components/site/social-links";
 
 export const metadata: Metadata = { title: "About", description: "Why Aitherly exists and the principles it is built on." };
 
@@ -27,6 +28,10 @@ export default function AboutPage() {
           "Payments, email and external sign-in are simulated. Nothing is charged and no email is sent.",
           "Pricing shown on this site is provisional.",
         ]} />
+      </Band>
+
+      <Band eyebrow="Follow" title="Follow Aitherly as it is built.">
+        <div data-testid="about-social"><SocialList /></div>
       </Band>
 
       <ClosingCta title="Questions, ideas or feedback?" body="We read every message. The contact form stores your note locally in this build." />

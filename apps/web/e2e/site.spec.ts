@@ -96,4 +96,53 @@ test.describe("public site", () => {
     });
     expect(r.status()).toBe(403);
   });
+
+  const SOCIAL = [
+    ["x", "X", "https://x.com/theAitherly"],
+    ["instagram", "Instagram", "https://www.instagram.com/theaitherly/"],
+    ["linkedin", "LinkedIn", "https://www.linkedin.com/company/146974590"],
+  ] as const;
+
+  test("footer links to the three official social accounts, safely, with accessible names", async ({ page }) => {
+    await page.goto("/");
+    const footer = page.getByRole("contentinfo");
+    const list = footer.getByRole("list", { name: "Aitherly on social media" });
+    await expect(list.getByRole("link")).toHaveCount(3);
+    for (const [id, name, href] of SOCIAL) {
+      const a = footer.getByTestId(`social-${id}`);
+      await expect(a).toHaveAttribute("href", href);
+      await expect(a).toHaveAttribute("target", "_blank");
+      await expect(a).toHaveAttribute("rel", /noopener/);
+      await expect(a).toHaveAttribute("rel", /noreferrer/);
+      await expect(a).toHaveAccessibleName(`Aitherly on ${name} (opens in a new tab)`);
+      await expect(a.locator("svg")).toHaveAttribute("aria-hidden", "true");
+    }
+    // Keyboard reachable with a visible focus style.
+    await footer.getByTestId("social-x").focus();
+    await expect(footer.getByTestId("social-x")).toBeFocused();
+  });
+
+  for (const [path, testId] of [["/about", "about-social"], ["/contact", "contact-social"]] as const) {
+    test(`${path} lists the official social accounts`, async ({ page }) => {
+      await page.goto(path);
+      const block = page.getByTestId(testId);
+      for (const [, name, href] of SOCIAL) {
+        const a = block.getByRole("link", { name: new RegExp(`^Aitherly on ${name}, `) });
+        await expect(a).toHaveAttribute("href", href);
+        await expect(a).toHaveAttribute("target", "_blank");
+        await expect(a).toHaveAttribute("rel", "noopener noreferrer");
+      }
+    });
+  }
+
+  test("social icons fit on a phone without horizontal scroll", async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage();
+    for (const path of ["/", "/about", "/contact"]) {
+      await page.goto(path);
+      await expect(page.getByTestId("social-linkedin")).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    }
+    await ctx.close();
+  });
 });

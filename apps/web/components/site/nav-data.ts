@@ -6,3 +6,10 @@ export const SOLUTIONS = [
   { href: "/solutions/growth", label: "Growth", body: "Landing pages, waitlists, first outreach" },
 ];
 export const CTA_GRADIENT = { background: "linear-gradient(to bottom, #2B2B2B, #101010)" };
+
+/** Aitherly's official social accounts (owner-supplied). Do not add accounts that are not listed here. */
+export const SOCIAL = [
+  { id: "x", name: "X", handle: "@theAitherly", href: "https://x.com/theAitherly" },
+  { id: "instagram", name: "Instagram", handle: "@theaitherly", href: "https://www.instagram.com/theaitherly/" },
+  { id: "linkedin", name: "LinkedIn", handle: "Aitherly", href: "https://www.linkedin.com/company/146974590" },
+] as const;

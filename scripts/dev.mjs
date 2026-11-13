@@ -21,8 +21,11 @@ if (root.startsWith("/mnt/") && !existsSync(nextDir)) {
   const nm = join(target, "..", "node_modules");
   try { lstatSync(nm); } catch { symlinkSync(join(root, "apps/web/node_modules"), nm); }
 }
-const polling = root.startsWith("/mnt/") ? { WATCHPACK_POLLING: "true" } : {};
+// Polling over the Windows drive (9P) is expensive; a 3 s interval keeps it light (WSL stability).
+const polling = root.startsWith("/mnt/") ? { WATCHPACK_POLLING: "3000" } : {};
 const run = (cmd, args, cwd = root) => { const r = spawnSync(cmd, args, { stdio: "inherit", cwd }); if (r.status !== 0) process.exit(r.status ?? 1); };
+// WSL: keep a small memory/process log on the Linux disk so a VM crash leaves evidence.
+if (root.startsWith("/mnt/")) spawn("bash", [join(root, "scripts/wsl-health.sh")], { detached: true, stdio: "ignore" }).unref();
 run("node", ["scripts/local-postgres.mjs", "start"]);
 run("pnpm", ["exec", "tsx", "migrate.ts"], join(root, "db"));
 run("pnpm", ["exec", "tsx", "seed.ts"], join(root, "db"));

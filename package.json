@@ -15,7 +15,7 @@
     "db:migrate": "tsx db/migrate.ts",
     "db:seed": "tsx db/seed.ts",
     "db:reset": "tsx db/migrate.ts --reset && tsx db/seed.ts",
-    "typecheck": "turbo run typecheck",
+    "typecheck": "turbo run typecheck --concurrency=3",
     "lint": "eslint . && node scripts/check-boundaries.mjs",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",

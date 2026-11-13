@@ -3,7 +3,7 @@
 // system (Postgres needs POSIX permissions), by default ~/.local/share/aitherly/pg.
 // Usage: node scripts/local-postgres.mjs start|stop|status
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { homedir, platform } from "node:os";
 import { join, dirname } from "node:path";
@@ -37,8 +37,28 @@ export async function waitReady(url, tries = 40) {
   return false;
 }
 
+/**
+ * After an unclean stop (e.g. a WSL restart) postmaster.pid and the socket lock survive, and
+ * their PID may now belong to an unrelated process, so pg_ctl reports "running" and start fails.
+ * Only when that PID is not a postgres process are the two lock files moved aside.
+ */
+function clearStaleLocks() {
+  const pidFile = join(dataDir, "postmaster.pid");
+  if (!existsSync(pidFile)) return;
+  const pid = readFileSync(pidFile, "utf8").split("\n")[0].trim();
+  let comm = "";
+  try { comm = readFileSync(`/proc/${pid}/comm`, "utf8").trim(); } catch { /* no such process */ }
+  if (comm === "postgres") return;
+  const stamp = Date.now();
+  renameSync(pidFile, join(dirname(dataDir), `postmaster.pid.stale-${stamp}`));
+  const sockLock = join(socketDir, `.s.PGSQL.${port}.lock`);
+  if (existsSync(sockLock)) { renameSync(sockLock, join(dirname(dataDir), `socket-lock.stale-${stamp}`)); rmSync(join(socketDir, `.s.PGSQL.${port}`), { force: true }); }
+  console.log(`[db] cleared stale lock files from an unclean shutdown (PID ${pid} is ${comm || "not running"})`);
+}
+
 function isRunning() {
   if (!existsSync(join(dataDir, "PG_VERSION"))) return false;
+  if (process.platform === "linux") clearStaleLocks();
   return run("pg_ctl", ["-D", dataDir, "status"]).status === 0;
 }
 

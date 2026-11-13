@@ -607,6 +607,43 @@ The services must not be created until A3 has run (the login roles need password
 
 ---
 
+## 17. A3 execution package (approved 2026-11-13; run by the owner)
+
+### Verified immediately before the run (read-only)
+
+| Check | Result |
+|---|---|
+| Repository | `HEAD` = `c9f0bd1`, clean, `db/` identical to the rehearsed commit |
+| Supabase CLI | Authenticated and linked to `jbjhkvvuhrxdzegmdeuo` (`aitherly-staging`, eu-west-1, `ACTIVE_HEALTHY`) |
+| Database | 0 Aitherly schemas, 0 Aitherly roles, no `public.schema_migrations`, no relations in `public` |
+| Data API | Disabled (`db_schema: ""`); not changed under A3 |
+| SSL enforcement | On |
+
+**Baseline snapshot:** `deploy/staging/baseline-before-a3.json`, a catalog snapshot via the read-only query endpoint. It replaces a schema-only dump because `pg_dump` is not installed on the workstation.
+
+**Re-rehearsal at `c9f0bd1`** with the exact remote invocation (`AITHERLY_PROCESS=migrate`, role passwords skipped): 16/16 checks, 16 migrations, 105/105 integration tests.
+
+### The run
+
+**Migration checksums (SHA-256, at `c9f0bd1`):** 0001–0015 as in §15.7, plus:
+
+| File | SHA-256 |
+|---|---|
+| `0016_auth.sql` | `c0e090a72bc03ee2…` (full value recorded in `deploy/staging/a3-result.json` by the run) |
+| `db/migrate.ts` | `917e662f5bddd69b66c8192dec1d1993630ec04d46b01ebf5e4819296eceadc0` |
+
+**Execution script:** `scripts/supabase-staging-a3.mjs`, procedure in `deploy/staging/A3_RUNBOOK.md`. The owner runs it in their own terminal:
+- the `postgres` password and the two new role passwords are typed at hidden prompts;
+- only SCRAM-SHA-256 verifiers are sent, exactly like psql's `\password`;
+- the migrations run through the existing runner over the session pooler (5432) with verified TLS;
+- it stops at the first failure.
+
+**Tested** on a disposable cluster mirroring staging: 14/14 checks; refuses to overwrite existing objects.
+
+**Result:** pending, filled in after the run from `deploy/staging/a3-result.json` and an independent read-only re-verification.
+
+---
+
 ## Recommended Vercel deployment architecture
 
 ```

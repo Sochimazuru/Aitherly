@@ -68,6 +68,12 @@ try {
   check("cluster mirrors staging: postgres is NOSUPERUSER CREATEROLE CREATEDB BYPASSRLS", !attrs.rolsuper && attrs.rolcreaterole && attrs.rolcreatedb && attrs.rolbypassrls);
   await su.query("CREATE DATABASE pre_fix OWNER postgres");
   await su.end();
+  if (process.env.REHEARSAL_BOOTSTRAP_ONLY) {
+    // Used to test scripts/supabase-staging-a3.mjs: a clean Supabase-like cluster, kept running.
+    writeFileSync(join(dir, "info.json"), JSON.stringify({ dir, data, port: PORT, postgres: pw.postgres, admin: pw.admin }));
+    console.log(`[rehearsal] bootstrap only: ${join(dir, "info.json")}`);
+    process.exit(0);
+  }
 
   // ── 1. Original 0001 must fail for a non-superuser migrator ──
   const original = execFileSync("git", ["show", "902c311:db/migrations/0001_roles_and_schemas.sql"], { cwd: root, encoding: "utf8" });
@@ -81,7 +87,7 @@ try {
 
   // ── 2. All migrations with the preamble, as "postgres", into the "postgres" database ──
   const env = loadEnv();
-  const migEnv = { ...process.env, ...env, NODE_ENV: "test", DATABASE_OWNER_URL: url("postgres", pw.postgres, "postgres"),
+  const migEnv = { ...process.env, ...env, NODE_ENV: "test", AITHERLY_PROCESS: "migrate", DATABASE_OWNER_URL: url("postgres", pw.postgres, "postgres"),
     DATABASE_URL: url("app_login", pw.app, "postgres"), SITE_DATABASE_URL: url("site_login", pw.site, "postgres"), AITHERLY_MIGRATE_SKIP_ROLE_PASSWORDS: "true" };
   r = run("pnpm", ["exec", "tsx", "migrate.ts"], { cwd: join(root, "db"), env: migEnv });
   check("all migrations apply as the non-superuser migrator", r.status === 0, (r.stdout + r.stderr).trim().split("\n").slice(-1)[0]);

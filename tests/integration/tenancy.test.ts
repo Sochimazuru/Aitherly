@@ -14,7 +14,7 @@ import { boot, drain, newTenant, owner, as, type Tenant } from "./helpers";
 
 const SYSTEM_TABLES = new Set([
   "core.user", "core.session", "core.workspace", "core.tenant_table", "core.contact_message", "billing.plan", "billing.topup", "billing.price_catalog",
-  "billing.provider_event", "runtime.agent_version", "jobs.job", "infra.outbox", "audit.events",
+  "billing.provider_event", "billing.plan_price", "billing.topup_price", "billing.provider_plan", "billing.payment_environment", "runtime.agent_version", "jobs.job", "infra.outbox", "audit.events",
 ]);
 const WRITER: Record<string, ModuleRole> = {
   core: "app_core", billing: "app_billing", runtime: "app_runtime", infra: "app_infra", agents: "app_agents",
@@ -42,6 +42,12 @@ async function populate(t: Tenant) {
   await as(t, "app_runtime", (tx) => startRun(tx, { agentKey: "founder.buyer_panel", input: { size: 10, price: 12 }, projectId: t.projectId, startedBy: t.userId, via: "module", idempotencyKey: `panel-${t.workspaceId}` }));
   await as(t, "app_runtime", (tx) => startRun(tx, { agentKey: "growth.page_publisher", input: { pageId: page.id }, projectId: t.projectId, startedBy: t.userId, via: "module", idempotencyKey: `pub-${t.workspaceId}` }));
   await as(t, "app_runtime", (tx) => startRun(tx, { agentKey: "agents.team_router", input: { text: "Plan next week" }, projectId: t.projectId, startedBy: t.userId, via: "api", idempotencyKey: `router-${t.workspaceId}` }));
+  // Payments and refunds (written as app_billing, as the payments service does).
+  await as(t, "app_billing", async (tx) => {
+    const p = await tx.one<{ id: string }>(`INSERT INTO billing.payment(workspace_id, provider, mode, reference, kind, topup_key, amount_minor, currency, status)
+      VALUES (nullif(current_setting('app.workspace_id', true), '')::uuid, 'paystack', 'test', $1, 'topup', 'credits_250', 1500000, 'NGN', 'success') RETURNING id`, [`ait-t-fixture-${t.workspaceId}`]);
+    await tx.query(`INSERT INTO billing.refund(workspace_id, payment_id, amount_minor, status) VALUES (nullif(current_setting('app.workspace_id', true), '')::uuid, $1, 100, 'pending')`, [p.id]);
+  });
   await drain();
 }
 

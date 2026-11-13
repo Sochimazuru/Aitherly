@@ -16,3 +16,7 @@ test-results/
 !research/**/*.md
 .DS_Store
 .next-test
+
+# Understand Anything working data (knowledge graph is summarised in architecture/understanding/)
+.ua/intermediate/
+.ua/tmp/

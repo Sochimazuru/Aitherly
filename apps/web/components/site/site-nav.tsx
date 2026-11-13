@@ -90,8 +90,10 @@ export function SiteNav({ signedIn, overlay = false }: { signedIn: boolean; over
       {/* Mobile glass overlay + drawer */}
       <div aria-hidden="true" onClick={() => setOpen(false)}
         className={cx("fixed inset-0 z-40 bg-black/80 backdrop-blur-md transition-opacity duration-300 md:hidden", open ? "opacity-100" : "pointer-events-none opacity-0")} />
+      {/* Clipping layer: the closed drawer sits off-canvas without widening the page (crawl finding E1). */}
+      <div className="pointer-events-none fixed inset-0 z-40 overflow-hidden md:hidden">
       <div ref={panel} id="site-drawer" role="dialog" aria-modal="true" aria-label="Menu" inert={!open}
-        className={cx("fixed right-0 top-0 z-40 flex h-full w-72 flex-col bg-black/90 backdrop-blur-xl transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] md:hidden", open ? "translate-x-0" : "translate-x-full")}>
+        className={cx("pointer-events-auto absolute right-0 top-0 flex h-full w-72 flex-col bg-black/90 backdrop-blur-xl transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]", open ? "translate-x-0" : "translate-x-full")}>
         <nav aria-label="Mobile" className="flex flex-col gap-2 overflow-y-auto px-6 pt-24">
           {mobileItems.map((l, i) => {
             const style = { transitionDelay: open ? `${(i + 1) * 60}ms` : "0ms" };
@@ -111,6 +113,7 @@ export function SiteNav({ signedIn, overlay = false }: { signedIn: boolean; over
           <Link href={cta.href} style={CTA_GRADIENT} className="flex w-full items-center justify-center rounded-full py-3 text-sm font-medium text-white transition-opacity hover:opacity-90">{cta.label}</Link>
           {!signedIn && <Link href="/login" className="flex w-full items-center justify-center rounded-full bg-white/10 py-3 text-sm font-medium text-white/80">Sign in</Link>}
         </div>
+      </div>
       </div>
     </header>
   );

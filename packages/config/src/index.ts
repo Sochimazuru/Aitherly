@@ -45,6 +45,24 @@ const schema = z
     SITE_HOST_URL: z.string().url().default("http://localhost:4100"),
     SITE_HOST_PORT: z.coerce.number().int().default(4100),
     WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(32).default(6),
+
+    // ── Payments. Provider code is mode-independent; only these values change between test and live.
+    PAYMENTS_PROVIDER: z.enum(["mock", "paystack", "flutterwave"]).default("mock"),
+    PAYSTACK_MODE: z.enum(["test", "live"]).default("test"),
+    PAYSTACK_SECRET_KEY: z.string().optional(),
+    PAYSTACK_PUBLIC_KEY: z.string().optional(),
+    /** Optional. Paystack signs webhooks with the account secret key; set this only if Paystack issues a separate signing secret. */
+    PAYSTACK_WEBHOOK_SECRET: z.string().optional(),
+    PAYSTACK_CURRENCY: z.enum(["NGN", "GHS", "ZAR", "KES", "USD"]).default("NGN"),
+    /** Owner approval gate: live payments stay off until this is explicitly "true". */
+    PAYMENTS_LIVE_APPROVED: bool.default("false"),
+    /** Test-only: point the adapter at a local contract server. Ignored unless mode is test and the host is loopback. */
+    PAYSTACK_API_BASE: z.string().url().optional(),
+    FLUTTERWAVE_MODE: z.enum(["test", "live"]).default("test"),
+    FLUTTERWAVE_SECRET_KEY: z.string().optional(),
+    FLUTTERWAVE_PUBLIC_KEY: z.string().optional(),
+    FLUTTERWAVE_WEBHOOK_HASH: z.string().optional(),
+    FLUTTERWAVE_API_BASE: z.string().url().optional(),
   })
   .superRefine((v, ctx) => {
     if (v.NODE_ENV === "production" && v.AITHERLY_DEMO_AUTH && !(v.AITHERLY_LOCAL_BUILD && isLocalUrl(v.WEB_URL))) {
@@ -54,7 +72,46 @@ const schema = z
         message: "Demo authentication cannot be enabled when NODE_ENV=production (except a local build: AITHERLY_LOCAL_BUILD=true with a localhost WEB_URL).",
       });
     }
+    // Payment configuration must be internally consistent, or nothing payment-related starts.
+    for (const issue of paymentConfigIssues(v)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [issue.key], message: issue.message });
   });
+
+type PaymentEnv = { NODE_ENV: string; WEB_URL: string; PAYMENTS_PROVIDER: string; PAYSTACK_MODE: "test" | "live"; PAYSTACK_SECRET_KEY?: string; PAYSTACK_PUBLIC_KEY?: string;
+  PAYMENTS_LIVE_APPROVED: boolean; PAYSTACK_API_BASE?: string; FLUTTERWAVE_MODE: "test" | "live"; FLUTTERWAVE_SECRET_KEY?: string; FLUTTERWAVE_PUBLIC_KEY?: string;
+  FLUTTERWAVE_WEBHOOK_HASH?: string; FLUTTERWAVE_API_BASE?: string };
+
+/**
+ * Startup validation for payment credentials. Messages name variables, never values.
+ * Test mode must use test keys and live mode live keys; live additionally needs the owner's
+ * approval flag and an https public URL.
+ */
+export function paymentConfigIssues(v: PaymentEnv): { key: string; message: string }[] {
+  const out: { key: string; message: string }[] = [];
+  const prefixCheck = (key: string, val: string | undefined, want: string) => {
+    if (val && !val.startsWith(want)) out.push({ key, message: `${key} does not match the configured mode (expected a ${want}… key).` });
+  };
+  if (v.PAYMENTS_PROVIDER === "paystack") {
+    const m = v.PAYSTACK_MODE;
+    if (!v.PAYSTACK_SECRET_KEY) out.push({ key: "PAYSTACK_SECRET_KEY", message: "PAYSTACK_SECRET_KEY is required when PAYMENTS_PROVIDER=paystack." });
+    prefixCheck("PAYSTACK_SECRET_KEY", v.PAYSTACK_SECRET_KEY, `sk_${m}_`);
+    prefixCheck("PAYSTACK_PUBLIC_KEY", v.PAYSTACK_PUBLIC_KEY, `pk_${m}_`);
+    if (m === "live") {
+      if (!v.PAYMENTS_LIVE_APPROVED) out.push({ key: "PAYMENTS_LIVE_APPROVED", message: "Live Paystack mode requires PAYMENTS_LIVE_APPROVED=true (owner approval of the live cutover)." });
+      if (!v.WEB_URL.startsWith("https://") || isLocalUrl(v.WEB_URL)) out.push({ key: "WEB_URL", message: "Live payments require a public https WEB_URL." });
+      if (v.PAYSTACK_API_BASE) out.push({ key: "PAYSTACK_API_BASE", message: "PAYSTACK_API_BASE overrides are not allowed in live mode." });
+    }
+    if (v.PAYSTACK_API_BASE && !isLocalUrl(v.PAYSTACK_API_BASE)) out.push({ key: "PAYSTACK_API_BASE", message: "PAYSTACK_API_BASE may only point at a loopback test server." });
+  }
+  if (v.PAYMENTS_PROVIDER === "flutterwave") {
+    const m = v.FLUTTERWAVE_MODE;
+    if (!v.FLUTTERWAVE_SECRET_KEY) out.push({ key: "FLUTTERWAVE_SECRET_KEY", message: "FLUTTERWAVE_SECRET_KEY is required when PAYMENTS_PROVIDER=flutterwave." });
+    if (!v.FLUTTERWAVE_WEBHOOK_HASH) out.push({ key: "FLUTTERWAVE_WEBHOOK_HASH", message: "FLUTTERWAVE_WEBHOOK_HASH is required to verify Flutterwave webhooks." });
+    if (v.FLUTTERWAVE_SECRET_KEY && (m === "test") !== v.FLUTTERWAVE_SECRET_KEY.includes("_TEST-")) out.push({ key: "FLUTTERWAVE_SECRET_KEY", message: `FLUTTERWAVE_SECRET_KEY does not match FLUTTERWAVE_MODE=${m}.` });
+    if (m === "live" && !v.PAYMENTS_LIVE_APPROVED) out.push({ key: "PAYMENTS_LIVE_APPROVED", message: "Live Flutterwave mode requires PAYMENTS_LIVE_APPROVED=true." });
+    if (v.FLUTTERWAVE_API_BASE && !isLocalUrl(v.FLUTTERWAVE_API_BASE)) out.push({ key: "FLUTTERWAVE_API_BASE", message: "FLUTTERWAVE_API_BASE may only point at a loopback test server." });
+  }
+  return out;
+}
 
 export type Env = z.infer<typeof schema>;
 let cached: Env | null = null;
@@ -85,5 +142,15 @@ export function isLocalUrl(u: string): boolean {
 export function demoAuthEnabled(): boolean {
   const e = env();
   if (!e.AITHERLY_DEMO_AUTH) return false;
+  return e.NODE_ENV !== "production" || (e.AITHERLY_LOCAL_BUILD && isLocalUrl(e.WEB_URL));
+}
+
+/**
+ * The local mock checkout exists only for local development and local test builds, and never
+ * alongside a real payment provider. A deployed build cannot grant credits through it.
+ */
+export function mockPaymentsEnabled(): boolean {
+  const e = env();
+  if (e.PAYMENTS_PROVIDER !== "mock") return false;
   return e.NODE_ENV !== "production" || (e.AITHERLY_LOCAL_BUILD && isLocalUrl(e.WEB_URL));
 }

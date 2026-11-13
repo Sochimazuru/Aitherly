@@ -1,0 +1,29 @@
+# Understand-Anything ignore rules (gitignore syntax).
+# Applied on top of built-in defaults; --exclude on the CLI takes priority.
+
+# Requested via --exclude (kept here so incremental runs stay consistent)
+Product_lunch_vids/
+research/
+docs/screenshots/
+test-results/
+node_modules/
+
+# Vendored Claude skill docs — not part of the product
+.claude/
+
+# Generated diagram renders (the .mmd sources are kept)
+architecture/review/diagrams/*.png
+architecture/review/diagrams/*.svg
+
+# Review evidence artifacts
+architecture/review/evidence/
+
+# Lockfiles / generated
+pnpm-lock.yaml
+apps/web/next-env.d.ts
+
+# Optional: uncomment to drop tests from the graph
+# **/*.test.ts
+# **/*.spec.ts
+# tests/
+# apps/web/e2e/

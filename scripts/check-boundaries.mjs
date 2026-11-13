@@ -23,7 +23,7 @@ for (const f of files) {
       if (["@aitherly/db", "@aitherly/core", "@aitherly/infra", "@aitherly/platform", "pg", "@aitherly/config"].includes(imp) || /^@aitherly\/module-[a-z]+$/.test(imp)) errors.push(`${rel}: client component imports server package ${imp}`);
     }
   }
-  if (/sk-[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{30,}/.test(src) && !/\.test\.|e2e|mock|gateway|settings-client|vault/.test(rel)) errors.push(`${rel}: looks like an API key in source`);
+  if (/sk-[A-Za-z0-9]{20,}|sk_(test|live)_[A-Za-z0-9]{20,}|pk_(test|live)_[A-Za-z0-9]{20,}|FLWSECK|AIza[0-9A-Za-z_-]{30,}/.test(src) && !/\.test\.|e2e|mock|gateway|settings-client|vault/.test(rel)) errors.push(`${rel}: looks like an API key in source`);
 }
 for (const name of ["VisionPeek", "Prospo"]) {
   for (const f of files) if (readFileSync(f, "utf8").includes(name)) errors.push(`${relative(root, f)}: source product name "${name}" must not appear in Aitherly code (brief §11)`);

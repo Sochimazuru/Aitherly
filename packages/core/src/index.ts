@@ -7,3 +7,7 @@ export * from "./tenancy";
 export * as billing from "./billing";
 export type { Reservation, Plan, PaymentProvider, ProviderEvent } from "./billing";
 export { MockPaymentProvider } from "./billing";
+export * as payments from "./payments/service";
+export type { PaymentGateway, VerifiedPayment, NormalizedEvent, PaymentMode } from "./payments/types";
+export { PaystackGateway } from "./payments/paystack";
+export { FlutterwaveGateway } from "./payments/flutterwave";

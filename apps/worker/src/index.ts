@@ -5,7 +5,7 @@
 import { hostname } from "node:os";
 import { env } from "@aitherly/config";
 import { closePools, withTx } from "@aitherly/db";
-import { billing } from "@aitherly/core";
+import { billing, payments } from "@aitherly/core";
 import { claimJobs, executeRunJob, sweep, dispatchOutbox } from "@aitherly/infra";
 import { ensurePlatform } from "@aitherly/platform";
 
@@ -31,11 +31,14 @@ async function sweepers() {
   if (s.requeued || s.failed || s.reclaimedJobs || s.orphans || s.woken) console.log("[worker] recovery", s);
   const wss = await withTx({ role: "app_billing" }, (tx) => tx.many<{ workspace_id: string }>("SELECT * FROM billing.workspaces_with_expired_grants(50)"));
   for (const w of wss) await withTx({ role: "app_billing", workspaceId: w.workspace_id }, (tx) => billing.expireGrants(tx));
+  // Paid periods that ended without renewal, and failed renewals past their grace period.
+  const ended = await payments.sweepSubscriptions();
+  if (ended) console.log(`[worker] ${ended} subscription(s) moved to Starter`);
 }
 
 async function main() {
   await ensurePlatform();
-  console.log(`[worker] ${workerId} ready (concurrency ${concurrency}, providers: mock only)`);
+  console.log(`[worker] ${workerId} ready (concurrency ${concurrency}, payments: ${e.PAYMENTS_PROVIDER}${e.PAYMENTS_PROVIDER === "paystack" ? ` (${e.PAYSTACK_MODE})` : ""})`);
   const loop = (fn: () => Promise<unknown>, ms: number, name: string) => {
     const tick = async () => {
       if (stopping) return;

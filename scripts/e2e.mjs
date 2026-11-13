@@ -3,7 +3,7 @@
 // (port 4101) and the production test build (port 3100), runs Playwright, then stops
 // everything it started. Requires `pnpm --filter @aitherly/web build:test` first and
 // Postgres running (`pnpm db:start`, or `pnpm dev`).
-// Usage: node scripts/e2e.mjs [playwright args…]   |   node scripts/e2e.mjs --screenshots
+// Usage: node scripts/e2e.mjs [playwright args…]   |   --screenshots   |   --crawl (route health crawl)
 import { spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { join } from "node:path";
@@ -56,7 +56,10 @@ try {
   console.log("[e2e] isolated stack ready: web :3100, site host :4101, database aitherly_e2e");
   // 3. Playwright against the isolated stack, or (--screenshots) the docs/screenshots set from the fresh seed.
   const shots = process.argv.includes("--screenshots");
-  const r = shots
+  const crawl = process.argv.includes("--crawl");
+  const r = crawl
+    ? spawnSync("node", ["scripts/crawl.mjs"], { cwd: root, env, stdio: "inherit" })
+    : shots
     ? spawnSync("node", ["scripts/screenshots.mjs"], { cwd: root, env, stdio: "inherit" })
     : spawnSync("pnpm", ["exec", "playwright", "test", ...process.argv.slice(2)], { cwd: root, env, stdio: "inherit" });
   process.exitCode = r.status ?? 1;

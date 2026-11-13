@@ -91,7 +91,9 @@ export class PaystackGateway implements PaymentGateway {
 
   /** Constant-time HMAC-SHA512 check over the exact raw body. */
   verifyWebhook(rawBody: string, headers: Headers) {
-    const sig = headers.get("x-paystack-signature");
+    // Documented header: x-paystack-signature. "Paystack-Signature" is accepted as an alias; the
+    // HMAC check is identical, so accepting it does not weaken verification.
+    const sig = headers.get("x-paystack-signature") ?? headers.get("paystack-signature");
     if (!sig || !/^[a-f0-9]{128}$/i.test(sig)) return false;
     const expected = createHmac("sha512", this.#signingKey).update(rawBody, "utf8").digest();
     const given = Buffer.from(sig, "hex");

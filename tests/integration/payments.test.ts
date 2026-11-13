@@ -100,6 +100,9 @@ describe("checkout and verification", () => {
     const ev = fake.chargeSuccess(ref);
     expect((await payments.handleWebhook("paystack", ev.raw, new Headers())).status).toBe(401);
     expect((await payments.handleWebhook("paystack", ev.raw, new Headers({ "x-paystack-signature": fake.sign(ev.raw, "sk_test_wrong") }))).status).toBe(401);
+    // The alias header is verified the same way: a valid signature passes, a forged one does not.
+    expect((await payments.handleWebhook("paystack", ev.raw, new Headers({ "Paystack-Signature": fake.sign(ev.raw) }))).status).toBe(200);
+    expect((await payments.handleWebhook("paystack", ev.raw, new Headers({ "Paystack-Signature": fake.sign(ev.raw, "sk_test_wrong") }))).status).toBe(401);
     const tampered = ev.raw.replace('"amount":3000000', '"amount":1');
     expect((await payments.handleWebhook("paystack", tampered, ev.headers)).status).toBe(401);
   });

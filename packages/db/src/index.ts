@@ -9,6 +9,7 @@
  *   reserves credits (app_billing), inserts the run (app_runtime) and records audit
  *   (app_audit) atomically (transaction T1).
  */
+import { readFileSync } from "node:fs";
 import pg from "pg";
 import { env } from "@aitherly/config";
 
@@ -30,6 +31,21 @@ export function isUuid(v: unknown): v is string {
 pg.types.setTypeParser(1700, (v) => (v === null ? null : Number(v)));
 pg.types.setTypeParser(20, (v) => (v === null ? null : Number(v)));
 
+/**
+ * Connection settings for a URL. With a CA configured, TLS is mandatory and verified like
+ * libpq's sslmode=verify-full: the chain must lead to that CA and the certificate must match
+ * the host name. SSL parameters in the URL are removed so they cannot override this (node-pg
+ * lets URL parameters win over the ssl option).
+ */
+export function pgConfig(url: string): pg.ClientConfig {
+  const e = env();
+  const pem = e.DATABASE_SSL_CA?.replace(/\\n/g, "\n") ?? (e.DATABASE_SSL_CA_FILE ? readFileSync(e.DATABASE_SSL_CA_FILE, "utf8") : null);
+  if (!pem) return { connectionString: url };
+  const u = new URL(url);
+  for (const k of ["ssl", "sslmode", "sslrootcert", "sslcert", "sslkey", "uselibpqcompat"]) u.searchParams.delete(k);
+  return { connectionString: u.toString(), ssl: { ca: pem, rejectUnauthorized: true, servername: u.hostname } };
+}
+
 const g = globalThis as unknown as { __aitherlyPools?: Map<string, pg.Pool> };
 g.__aitherlyPools ??= new Map();
 
@@ -39,7 +55,7 @@ export function pool(kind: "app" | "site" = "app"): pg.Pool {
   if (!url) throw new Error(`No connection string for the ${kind} pool`);
   let p = g.__aitherlyPools!.get(kind);
   if (!p) {
-    p = new pg.Pool({ connectionString: url, max: kind === "app" ? 24 : 6, idleTimeoutMillis: 20_000 });
+    p = new pg.Pool({ ...pgConfig(url), max: kind === "app" ? e.DATABASE_POOL_MAX : e.SITE_DATABASE_POOL_MAX, idleTimeoutMillis: 20_000 });
     p.on("error", (err) => console.error(`[db] idle client error (${kind}):`, err.message));
     g.__aitherlyPools!.set(kind, p);
   }

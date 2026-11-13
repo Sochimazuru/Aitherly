@@ -9,7 +9,9 @@ export async function boot() { await ensurePlatform(); }
 
 /** Superuser client for assertions and test-only manipulation (never used by the app). */
 export async function owner<T>(fn: (c: pg.Client) => Promise<T>): Promise<T> {
-  const c = new pg.Client(process.env.DATABASE_OWNER_URL);
+  // TEST_ASSERT_URL: a superuser for test-only manipulation when migrations run as a
+  // non-superuser (managed-Postgres rehearsal). Defaults to the migration owner.
+  const c = new pg.Client(process.env.TEST_ASSERT_URL || process.env.DATABASE_OWNER_URL);
   await c.connect();
   try { return await fn(c); } finally { await c.end(); }
 }

@@ -1,6 +1,7 @@
 -- 0001 Roles, schemas and tenancy helpers.
--- Runs as a superuser (local Postgres "postgres" role). Every object created after
--- `SET ROLE aitherly_owner` is owned by aitherly_owner, which never logs in.
+-- Runs as a superuser locally, or as a non-superuser with CREATEROLE + BYPASSRLS on managed
+-- Postgres (Supabase's "postgres" role). Every object created after `SET ROLE aitherly_owner`
+-- is owned by aitherly_owner, which never logs in.
 -- Accepted decisions: ADR-003 (schema per module), ADR-006 (server-side access, RLS),
 -- ADR-017 (runtime schema, single owner per table), ADR-018 (workspace_id everywhere).
 
@@ -35,6 +36,17 @@ GRANT app_core, app_billing, app_audit, app_runtime, app_infra, app_vault,
 GRANT site_reader, site_writer TO site_login;
 
 DO $$ BEGIN EXECUTE format('GRANT CREATE ON DATABASE %I TO aitherly_owner', current_database()); END $$;
+
+-- Managed Postgres (Supabase): PostgreSQL 16+ gives the creator of a role ADMIN but not SET
+-- membership unless createrole_self_grant is configured, so `SET ROLE aitherly_owner` below
+-- would fail for a non-superuser migrator. Grant SET only (INHERIT FALSE): the migrator can
+-- switch to the owner explicitly but never silently gains its privileges. Superusers skip this.
+DO $$ BEGIN
+  IF NOT (SELECT rolsuper FROM pg_roles WHERE rolname = current_user)
+     AND NOT pg_has_role(current_user, 'aitherly_owner', 'SET') THEN
+    EXECUTE format('GRANT aitherly_owner TO %I WITH INHERIT FALSE, SET TRUE', current_user);
+  END IF;
+END $$;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 SET ROLE aitherly_owner;

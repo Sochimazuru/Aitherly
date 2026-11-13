@@ -20,3 +20,42 @@ test-results/
 # Understand Anything working data (knowledge graph is summarised in architecture/understanding/)
 .ua/intermediate/
 .ua/tmp/
+.node_modules.broken/
+
+# Supabase CLI link metadata (contains a pooler connection string)
+supabase/.temp/
+supabase/.branches/
+supabase/.env
+supabase/**/.env*
+
+# Hosting
+.vercel/
+
+# Database dumps, backups and local data
+*.dump
+*.sql.gz
+*.backup
+backup*.sql
+*.pgdump
+.pgdata/
+pgdata/
+
+# Keys, certificates and credentials. Public CA certificates needed for verified TLS are
+# allow-listed explicitly below; nothing private may be committed.
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.crt
+*.cer
+id_rsa*
+id_ed25519*
+!deploy/certs/supabase-root-2021-ca.crt
+
+# Logs
+*.log
+logs/
+
+# Owner media (reference videos, voice inspiration): large and third-party; never pushed
+Product_lunch_vids/

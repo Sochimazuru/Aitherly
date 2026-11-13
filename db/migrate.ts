@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import pg from "pg";
 import { env, repoRoot } from "@aitherly/config";
+import { pgConfig } from "@aitherly/db";
 
 const SCHEMAS = ["growth", "founder", "design", "agents", "infra", "jobs", "runtime", "audit", "billing", "core"];
 
@@ -12,7 +13,7 @@ export async function migrate(opts: { reset?: boolean; quiet?: boolean } = {}) {
   const e = env();
   if (!e.DATABASE_OWNER_URL) throw new Error("DATABASE_OWNER_URL is required for migrations");
   const log = (m: string) => { if (!opts.quiet) console.log(m); };
-  const client = new pg.Client(e.DATABASE_OWNER_URL);
+  const client = new pg.Client(pgConfig(e.DATABASE_OWNER_URL));
   await client.connect();
   try {
     if (opts.reset) {
@@ -23,6 +24,16 @@ export async function migrate(opts: { reset?: boolean; quiet?: boolean } = {}) {
     }
     await client.query(`CREATE TABLE IF NOT EXISTS public.schema_migrations (
       name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`);
+    // Managed Postgres (Supabase) grants anon/authenticated/service_role ALL on new tables in
+    // public by default, which would expose this table through the Data API. Revoke it.
+    await client.query(`DO $$ DECLARE r text; BEGIN
+      FOREACH r IN ARRAY ARRAY['anon','authenticated','service_role'] LOOP
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
+          EXECUTE format('REVOKE ALL ON public.schema_migrations FROM %I', r);
+        END IF;
+      END LOOP;
+      REVOKE ALL ON public.schema_migrations FROM PUBLIC;
+    END $$`);
     const dir = join(repoRoot(), "db", "migrations");
     const files = readdirSync(dir).filter((f) => /^\d{4}_.+\.sql$/.test(f)).sort();
     const done = new Set((await client.query("SELECT name FROM public.schema_migrations")).rows.map((r) => r.name));
@@ -47,7 +58,9 @@ export async function migrate(opts: { reset?: boolean; quiet?: boolean } = {}) {
       const url = name === "app_login" ? e.DATABASE_URL : e.SITE_DATABASE_URL;
       return url ? decodeURIComponent(new URL(url).password) : null;
     };
-    for (const role of ["app_login", "site_login"]) {
+    // Remote environments set login passwords separately (owner approval, secret manager).
+    if (process.env.AITHERLY_MIGRATE_SKIP_ROLE_PASSWORDS === "true") { log("[migrate] login role passwords not changed (AITHERLY_MIGRATE_SKIP_ROLE_PASSWORDS)"); }
+    else for (const role of ["app_login", "site_login"]) {
       const p = pw(role);
       if (p) await client.query(`ALTER ROLE ${role} PASSWORD ${client.escapeLiteral(p)}`);
     }

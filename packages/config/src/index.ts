@@ -46,6 +46,15 @@ const schema = z
     SITE_HOST_PORT: z.coerce.number().int().default(4100),
     WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(32).default(6),
 
+    // ── Database TLS and pooling (managed Postgres). Local development uses neither.
+    /** PEM of the CA that signs the database server certificate (e.g. Supabase Root 2021 CA). "\n" escapes allowed. */
+    DATABASE_SSL_CA: z.string().optional(),
+    /** Alternative to DATABASE_SSL_CA: path to the PEM file. */
+    DATABASE_SSL_CA_FILE: z.string().optional(),
+    /** Connections per process. Serverless web instances: ~3 against a transaction pooler. */
+    DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(24),
+    SITE_DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(50).default(6),
+
     // ── Payments. Provider code is mode-independent; only these values change between test and live.
     PAYMENTS_PROVIDER: z.enum(["mock", "paystack", "flutterwave"]).default("mock"),
     PAYSTACK_MODE: z.enum(["test", "live"]).default("test"),
@@ -71,6 +80,11 @@ const schema = z
         path: ["AITHERLY_DEMO_AUTH"],
         message: "Demo authentication cannot be enabled when NODE_ENV=production (except a local build: AITHERLY_LOCAL_BUILD=true with a localhost WEB_URL).",
       });
+    }
+    // A deployed app must verify the database server certificate (sslmode=verify-full equivalent).
+    const dbHost = (() => { try { return new URL(v.DATABASE_URL).hostname; } catch { return ""; } })();
+    if (v.NODE_ENV === "production" && dbHost && !["localhost", "127.0.0.1", "::1", "[::1]"].includes(dbHost) && !v.DATABASE_SSL_CA && !v.DATABASE_SSL_CA_FILE) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["DATABASE_SSL_CA"], message: "A remote database in production requires DATABASE_SSL_CA or DATABASE_SSL_CA_FILE (certificate-verified TLS)." });
     }
     // Payment configuration must be internally consistent, or nothing payment-related starts.
     for (const issue of paymentConfigIssues(v)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [issue.key], message: issue.message });

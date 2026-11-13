@@ -5,14 +5,15 @@
 
 **Branch state at audit time:**
 - Branch `feat/aitherly-production-transition`, created from `feat/aitherly-v1-demo` at commit `7ba31ea`.
-- The branch has uncommitted work from the production-transition task. That work is listed in §0 and evaluated together with the committed code.
+- The production-transition work listed in §0 was uncommitted when this audit was first written. It has since been committed as `902c311`.
+- §14 was added on the same day: a read-only review of the linked Supabase staging project.
 - Environment variables are reported by **name only**.
 
 ---
 
-## 0. Uncommitted work included in this audit
+## 0. Production-transition work included in this audit
 
-All of this is on disk and uncommitted:
+Uncommitted when the audit was first written; now committed in `902c311`:
 
 | Item | Status |
 |---|---|
@@ -226,12 +227,10 @@ The local `.env` holds 16 committed names. No provider credential of any kind is
    - The `KmsAdapter` port exists.
    - Production BYOK (bring-your-own-key) encryption needs a managed KMS, or at minimum a dedicated secret.
 4. **Production build script:** `build` sets `AITHERLY_LOCAL_BUILD=true`. Demo auth still stays off for a non-loopback `WEB_URL`, but the flag must not be set on deployed builds. Add a `build:prod` script.
-5. **Supabase role model must be verified in a staging project:**
-   - Migration `0001` runs `CREATE ROLE aitherly_owner NOLOGIN BYPASSRLS`, then `SET ROLE aitherly_owner`, and creates the `LOGIN` roles `app_login` and `site_login` (local superuser).
-   - On Supabase, `postgres` is **not** a superuser. Supabase's current docs show `postgres` creating a `bypassrls` role (`create role backup_reader login password '…' bypassrls;`), but older community reports say it fails. Test it.
-   - In PostgreSQL 16 and later, the creator of a role may also need an explicit `GRANT aitherly_owner TO postgres` before `SET ROLE` works.
-   - `GRANT CREATE ON DATABASE` and `CREATE EXTENSION pgcrypto` are expected to work. `pgcrypto` is pre-installed in the `extensions` schema.
-   - The login roles need passwords, set outside Git.
+5. **Supabase role model:** largely resolved by the staging review (§14).
+   - `BYPASSRLS` role creation is allowed, because Supabase's `postgres` role itself has `BYPASSRLS`.
+   - **`SET ROLE aitherly_owner` will fail** unless `postgres` is first granted membership with `SET`.
+   - A one-statement preamble is needed before migration `0001`. See §14.4.
 6. **Supabase Data API exposure:**
    - Supabase grants `anon` and `authenticated` access to new tables in `public` by default, which would expose `public.schema_migrations` through PostgREST.
    - Either disable the Data API or remove `public` from its exposed schemas, revoke those grants, and keep all Aitherly schemas unexposed (R11).
@@ -261,6 +260,327 @@ The local `.env` holds 16 committed names. No provider credential of any kind is
 - Sanitised generated HTML, a strict CSP on published pages and a separate origin for the site host.
 - An insert-only audit log.
 - BYOK keys that never silently fall back to the platform key.
+
+---
+
+## 14. Supabase staging review (2026-11-13, read-only)
+
+### 14.0 How this was checked
+
+**Method:**
+- Local Supabase CLI link files.
+- One read-only CLI call (`projects list`).
+- Read-only Supabase Management API `GET` calls. The token was read from `~/.supabase/access-token` straight into the request header and never printed.
+- Supabase's Postgres image source (`supabase/postgres`, commit `16f8970`, 2026-11-12).
+- Supabase documentation.
+
+**What was not done:**
+- No SQL was executed against the remote database.
+- No remote roles or settings were changed.
+- No migration was run.
+
+### 14.1 CLI, link and project
+
+| Check | Result |
+|---|---|
+| CLI | Used through `npx` (cached `supabase` 2.121.0, not on `PATH`). The link metadata was written by CLI 3.1.0. Update the CLI before running any database command. |
+| Authenticated | **Yes.** `~/.supabase/access-token` is present (permissions `600`), and `projects list` succeeded. |
+| Linked project | **Yes.** `supabase/.temp/project-ref` = `jbjhkvvuhrxdzegmdeuo`, name **`aitherly-staging`**, `linked: true`. It is the only project in the organisation. |
+| Repository files | The CLI created `supabase/.temp/`, which is **not git-ignored** yet. Its `pooler-url` holds a connection string with a username but no password. Add `supabase/.temp/` to `.gitignore` before any commit. |
+| Status | `ACTIVE_HEALTHY`, created 2026-11-13 10:48 UTC. |
+| Region | **`eu-west-1` (Ireland).** Choose the Vercel function region and the worker host region to match, for example Vercel `dub1`. |
+| Postgres | **17.11.0.019** (engine 17, GA channel). This matches local development (Postgres 17). |
+| Plan | **Free.** No point-in-time recovery, no stored backups yet (WAL-G enabled, 0 backups) and a small compute size. Free projects pause after inactivity. Acceptable for staging, not for production. |
+
+### 14.2 Connection options
+
+| Endpoint | Host and port | Mode | Use for |
+|---|---|---|---|
+| Direct | `db.<ref>.supabase.co:5432` | No pooler. IPv6 only unless the IPv4 add-on is enabled. | Not usable from WSL or most container hosts without IPv6. |
+| Shared pooler, session mode | `aws-0-eu-west-1.pooler.supabase.com:5432` (the CLI's `pooler-url`) | Session | **Migrations** (`DATABASE_OWNER_URL`), the **worker**, the **site host** |
+| Shared pooler, transaction mode | `aws-0-eu-west-1.pooler.supabase.com:6543` (Management API: `pool_mode: transaction`) | Transaction | **Vercel web functions** (`DATABASE_URL`) |
+
+**Usernames on the shared pooler:** `<role>.<project-ref>`, for example `app_login.jbjhkvvuhrxdzegmdeuo`. Custom roles need no registration: the pooler looks up the role's credentials in Postgres when connecting. Supabase sets `password_encryption = scram-sha-256`, which the pooler requires.
+
+**Transaction-mode compatibility (confirmed by code review):**
+- `withTx` sets the tenant context with transaction-local `set_config(…, true)` and switches role with `SET LOCAL ROLE`. Both reset at `COMMIT`, which is exactly what transaction pooling needs.
+- `pg` uses unnamed statements; no `name:` prepared statements exist in the code.
+- No `LISTEN/NOTIFY`, advisory session locks or temporary tables are used.
+
+**Pool sizing (code change needed later; the size is hard-coded today):**
+- `packages/db` creates `max: 24` (app) and `max: 6` (site).
+- Under Vercel, each function instance would open up to 24 connections to the pooler. Make `max` configurable: about 3 per web instance, 10–20 for the worker.
+- The pooler's client limit depends on the compute size. Supabase manages it on Free.
+
+**SSL:**
+- The project's **SSL enforcement is off** (`ssl-enforcement: database=false`).
+- The installed `pg-connection-string` 2.14.1 treats `sslmode=require` as **full verification** (`verify-full`). Connections therefore need Supabase's CA certificate, through `sslrootcert=<path>` in the connection string or code.
+- Recommended:
+  - turn on SSL enforcement (approval A6);
+  - use `sslmode=verify-full` with the Supabase CA bundled into each service;
+  - never use `sslmode=no-verify`.
+
+**Network restrictions:** none (`0.0.0.0/0` and `::/0`). Vercel has no fixed outbound IPs on standard plans, so an IP allow-list is only practical for the worker or migration hosts. Strong role passwords and SSL are the primary controls.
+
+### 14.3 Data API exposure
+
+| Setting | Current value |
+|---|---|
+| Exposed schemas | `public, graphql_public` (default) |
+| `db_extra_search_path` | `public, extensions` |
+| API keys present | legacy `anon` and `service_role`, new `publishable` and `secret` |
+| Default privileges | Supabase's image runs `alter default privileges in schema public grant all on tables to postgres, anon, authenticated, service_role` (init script `00000000000000-initial-schema.sql`, lines 40–42), and the same for `graphql_public`. |
+
+**Risk:**
+- Aitherly's migration runner creates `public.schema_migrations` as `postgres`. Under these default privileges, `anon` (the publishable key) would get `ALL` on that table through the REST and GraphQL APIs: it could read, insert and delete migration records.
+- All other Aitherly objects live in non-exposed schemas and grant nothing to `anon`, `authenticated` or `service_role`.
+- `service_role` has `BYPASSRLS`, but without table grants it still cannot read Aitherly schemas.
+- Supabase now offers new projects the option of not exposing tables automatically (since 2026-04-28). This project's setting could not be confirmed read-only.
+
+**Recommended restriction:**
+1. **Disable the Data API** in the dashboard (Project Settings → Data API → Enable Data API: off). Aitherly uses no Supabase client library, REST or GraphQL.
+   - Supabase documents that the database stays fully usable directly and through the pooler.
+   - PostgREST keeps running with a placeholder schema (`pg_pgrst_no_exposed_schemas`) and exposes nothing.
+2. **Also revoke the grants**, so a later re-enable cannot expose anything. Run as part of the first migration step, after approval:
+   ```sql
+   REVOKE ALL ON public.schema_migrations FROM anon, authenticated, service_role;
+   ```
+   As defence in depth, also turn off "Automatically expose new tables" if the option is shown.
+3. **Disable the legacy JWT `anon` and `service_role` keys** once nothing uses them. Aitherly never needs either key.
+4. **Verify** with an unauthenticated request:
+   - `GET https://<ref>.supabase.co/rest/v1/schema_migrations` with the publishable key returns an error, not rows;
+   - the GraphQL endpoint returns no Aitherly types.
+
+### 14.4 Migration compatibility
+
+| Migration feature | Supabase behaviour | Verdict |
+|---|---|---|
+| `CREATE ROLE aitherly_owner NOLOGIN BYPASSRLS` (0001) | `postgres` is `NOSUPERUSER CREATEDB CREATEROLE LOGIN REPLICATION BYPASSRLS` (`10000000000000_demote-postgres.sql`). In PostgreSQL 17, a `CREATEROLE` role may grant `BYPASSRLS` only if it has it itself, and it does. | **Compatible.** |
+| `CREATE ROLE` for the 12 module roles (`NOBYPASSRLS`), plus `app_login` and `site_login` (`LOGIN NOINHERIT`) | Allowed with `CREATEROLE`. No name collides with `supautils.reserved_roles` (anon\*, authenticated\*, service_role\*, authenticator\*, supabase_\*, dashboard_user, pgbouncer). | **Compatible.** The login roles are created **without passwords**. Passwords must be set before the services can connect (approval A3). |
+| `GRANT app_core, … TO app_login` | The creator holds `ADMIN OPTION` on roles it creates, so it may grant membership. | **Compatible.** |
+| **`SET ROLE aitherly_owner`** (start of every migration 0001–0015) | PostgreSQL 16 and later give the creator `ADMIN` but **no `SET` and no `INHERIT`** on a role it creates, unless `createrole_self_grant` is set. Supabase does not set it (not present in the image configuration). | **Incompatible as written.** It needs a preamble right after the role creation (see the next row). |
+| Preamble to add | `GRANT aitherly_owner TO postgres WITH INHERIT FALSE, SET TRUE;` (allowed through `postgres`'s `ADMIN OPTION`). `INHERIT FALSE` keeps `postgres` from silently gaining the owner's privileges. | A small Supabase-specific change to `0001` or a new `0000` file. It needs approval A2 because it changes a migration. |
+| `GRANT CREATE ON DATABASE <current_database()> TO aitherly_owner` | Needs `postgres` to own the `postgres` database or hold `CREATE … WITH GRANT OPTION`. The image grants database privileges to other roles as the superuser. Ownership by `postgres` is not proven read-only. | **Verify in preflight** (P4). Fallback without loosening anything: create the 10 schemas as `postgres`, then `ALTER SCHEMA … OWNER TO aitherly_owner`. That works once the `SET` membership exists. |
+| `CREATE EXTENSION IF NOT EXISTS pgcrypto` | Already installed in the `extensions` schema, so this is a no-op. Aitherly calls only `gen_random_uuid()`, which is built into Postgres 13 and later. | **Compatible.** pgcrypto is not actually needed. |
+| Object ownership | Every Aitherly object is owned by `aitherly_owner`, a `NOLOGIN` role with `BYPASSRLS`, used by the narrow `SECURITY DEFINER` functions. `postgres` can administer the role but does not inherit its privileges. | **Compatible, and desirable.** |
+| Forced RLS on tenant tables, fail-closed policy | Standard Postgres. Supabase does not interfere with schemas it does not manage. | **Compatible.** |
+| Schema names (`core`, `billing`, `audit`, `runtime`, `jobs`, `infra`, `agents`, `design`, `founder`, `growth`) | No clash with Supabase schemas (`auth`, `storage`, `realtime`, `extensions`, `graphql`, `graphql_public`, `vault`, `pgbouncer`, `supabase_functions`, `supabase_migrations`, `net`, `cron`). | **Compatible.** |
+| `public.schema_migrations` | No clash: the Supabase CLI uses `supabase_migrations.schema_migrations`. Exposure risk covered in §14.3. | **Compatible**, once the grants are revoked. |
+| Database name | Local development uses `aitherly`; Supabase's database is `postgres`. The app takes any `DATABASE_URL`. Supabase backups and the pooler expect the `postgres` database. | **Use `postgres`.** Do not create a separate `aitherly` database on Supabase. |
+| Reference data (0008) and demo personas (0014) | Plans, top-ups and the price catalogue are inserted. 0014 updates five seed emails, which matches nothing on an empty database. | **Compatible.** Do not run `db/seed.ts` on staging unless demo data is wanted there. |
+| Migration transport | Each file runs in its own `BEGIN … COMMIT` over one client connection, as multi-statement simple-protocol SQL. | Run it through the **session pooler (5432)** as `postgres.<ref>`. Never through the transaction pooler. |
+| Scripts that must never target Supabase | `db:reset` (drops schemas), `tests/integration/global-setup.ts` and `scripts/e2e.mjs` (`DROP DATABASE`), and `pg_terminate_backend` calls in the test runners. | Keep `DATABASE_OWNER_URL` for Supabase **out of `.env`**. Pass it only to the migration command, in a separate environment file. |
+
+### 14.5 Staging migration execution plan
+
+**Preflight (all read-only, or local only):**
+- **P1.** Update the Supabase CLI to 3.x. Add `supabase/.temp/` to `.gitignore`.
+- **P2.** Rehearse locally against a **throwaway** Postgres 17 cluster that copies Supabase's `postgres` role: create it as `NOSUPERUSER CREATEDB CREATEROLE LOGIN REPLICATION BYPASSRLS`, run the preamble and all 15 migrations as that role, then run the tenancy test suite against it. This proves the `SET ROLE` preamble and the database-grant fallback without touching Supabase. It needs approval A1, because it creates and removes a local scratch cluster.
+- **P3.** Confirm the migration set and its checksums: the 15 files at commit `902c311`, plus the preamble.
+- **P4.** Run read-only catalogue queries on staging (approval A4):
+  - `SELECT rolname, rolbypassrls, rolcreaterole FROM pg_roles WHERE rolname = current_user`;
+  - `SELECT datdba::regrole FROM pg_database WHERE datname = current_database()`;
+  - `SELECT has_database_privilege('postgres', current_database(), 'CREATE WITH GRANT OPTION')`;
+  - `SHOW createrole_self_grant`;
+  - check that none of the Aitherly role or schema names exists yet.
+- **P5.** Record the Data API state, then disable it (approval A5).
+- **P6.** Take a baseline. The project is empty, so restoring means deleting and recreating the staging project; no data is at risk. Download a `pg_dump --schema-only` before migrating for the record.
+
+**Execution (approval A2/A3):**
+- **E1.** Apply the preamble and migrations with `DATABASE_OWNER_URL=postgresql://postgres.<ref>:<password>@aws-0-eu-west-1.pooler.supabase.com:5432/postgres?sslmode=verify-full&sslrootcert=<ca>`. Supply it inline for this one command only; never write it to `.env`.
+- **E2.** Set strong, generated passwords for `app_login` and `site_login` (`ALTER ROLE … PASSWORD`). Store them only in the secret managers of Vercel and the worker host.
+- **E3.** Revoke the `public.schema_migrations` grants (§14.3 step 2).
+
+**Security tests after migration (all read-only on staging):**
+- **S1.** The catalogue gate: every table in a tenant schema is registered or an explicit system table. Every tenant table has forced RLS, the fail-closed policy and the immutability trigger. `app_login` and `site_login` own no table grants. These are the same queries as `tests/integration/tenancy.test.ts`, run as read-only `SELECT`s.
+- **S2.** As `app_login`, with no workspace context, `SELECT` from each tenant table returns 0 rows (fail closed).
+- **S3.** `anon` and `authenticated` hold no privileges on any Aitherly schema. The REST and GraphQL probes from §14.3 return no data.
+- **S4.** `service_role` has no grants on Aitherly schemas.
+- **S5.** A transaction-pooler connection as `app_login` can run `SET LOCAL ROLE app_core` and `set_config('app.workspace_id', …, true)`, and the settings are gone in the next transaction.
+- **S6.** A connection with `sslmode=verify-full` succeeds and one with a wrong CA fails. After SSL enforcement is on, a non-SSL connection is refused.
+
+**Functional smoke test (after the web app is pointed at staging; later approval):**
+- the route crawl;
+- one sign-up through the real authentication once it is built;
+- the Paystack **test-mode** lifecycle.
+
+**Rollback considerations:**
+- **Empty staging, before any data:** delete and recreate the project, or drop the 10 Aitherly schemas, `public.schema_migrations` and the 15 Aitherly roles. Do this only on staging, and only with explicit approval.
+- **After staging holds data:**
+  - Migrations are forward-only and additive.
+  - A bad migration is fixed with a new forward migration.
+  - Each migration file runs in one transaction, so a failing file leaves the database at the previous version. Role creation in `0001` is idempotent (`IF NOT EXISTS`).
+- **Production (later, separate project):**
+  - a paid plan with point-in-time recovery;
+  - a backup marker before every migration;
+  - the same preflight.
+
+### 14.6 Approvals needed before the first staging migration
+
+| # | Approval | Why |
+|---|---|---|
+| **A1** | Run a throwaway local Postgres 17 cluster for the rehearsal (P2), then remove it. | Proves the role preamble without touching Supabase. |
+| **A2** | Add the Supabase role preamble (`GRANT aitherly_owner TO postgres WITH INHERIT FALSE, SET TRUE`) as a new migration file, plus the schema-ownership fallback if P4 shows `postgres` cannot grant `CREATE` on the database. | Changes the migration set. Without it, every migration fails at `SET ROLE`. |
+| **A3** | Run the 15 migrations on `aitherly-staging` as `postgres` through the session pooler, then set passwords for `app_login` and `site_login`. | First remote write. Creates roles and schemas. |
+| **A4** | Run the read-only catalogue queries (P4) on staging. | Executes SQL remotely, read-only. |
+| **A5** | Disable the Data API on staging, revoke the `public.schema_migrations` grants, and later disable the legacy `anon` and `service_role` keys. | Changes Supabase services and grants. |
+| **A6** | Turn on SSL enforcement on staging. | Changes a Supabase setting. Existing clients must already use SSL. |
+| **A7** | Decide where the staging database password lives: your password manager plus the secret managers of Vercel and the worker host, never `.env` in this folder. | Credential handling. |
+| A8 (later) | Paid plan with point-in-time recovery for production, and a separate production project. | Cost. |
+
+---
+
+## 15. Staging preparation executed (2026-11-13, owner approvals A1, A2, A4, A5, A6, A7)
+
+A3, the first remote migration and the application-role passwords, has **not** been run. It needs a separate confirmation.
+
+### 15.1 A4: read-only catalogue results on `aitherly-staging`
+
+**How it ran:** through the Management API query endpoint with `read_only: true`. It runs as `supabase_read_only_user` with `transaction_read_only = on`, and no database password is involved.
+
+| Check | Result |
+|---|---|
+| `postgres` attributes | `NOSUPERUSER CREATEROLE CREATEDB LOGIN REPLICATION BYPASSRLS INHERIT` (matches the image source) |
+| `postgres` database | Owned by **`postgres`**, which holds `CREATE WITH GRANT OPTION`. `GRANT CREATE ON DATABASE … TO aitherly_owner` therefore works, and **the schema-ownership fallback is not needed.** |
+| `createrole_self_grant` | `''` (default). Confirms the `SET ROLE` incompatibility. |
+| `ssl` / `max_connections` / `password_encryption` | `on` / `60` / `scram-sha-256` |
+| Aitherly roles and schemas | **None exist.** The project is clean. |
+| Extensions | `pgcrypto` 1.3 in `extensions`. `supabase_vault` 0.3.2 in `vault`, which doesn't clash. **`pg_graphql` is not installed**, so the GraphQL endpoint answers "pg_graphql extension is not enabled". |
+| Default privileges | For `postgres` in `public`: `ALL` on tables, sequences and functions to `anon`, `authenticated` and `service_role`. The same for `supabase_admin` in `public` and `graphql_public`. This confirms the `schema_migrations` exposure risk. |
+| `public` tables | None. |
+| `postgres` memberships | `ADMIN`, `INHERIT` and `SET` on `anon`, `authenticated`, `authenticator`, `service_role`, `pg_read_all_data`, `pg_signal_backend`, `pg_monitor` and `pg_create_subscription`. |
+
+### 15.2 A2: compatibility changes
+
+These are narrow and keep every guarantee: forced RLS, module roles, `NOINHERIT` login roles, the single owner, and workspace isolation.
+
+1. **`0001_roles_and_schemas.sql`:** after the role and database grants, a guarded block runs `GRANT aitherly_owner TO <migrator> WITH INHERIT FALSE, SET TRUE`.
+   - It runs only when the migrator is not a superuser and lacks `SET`, so local superuser runs are unaffected.
+   - `INHERIT FALSE` means the migrator can switch to the owner explicitly, but never silently gains the owner's privileges.
+   - The file was edited rather than a new one added, because the first `SET ROLE` is inside 0001 itself. The migration runner tracks files by name, so databases that already applied 0001 are unaffected; they are all local superuser databases.
+2. **`db/migrate.ts`:**
+   - After creating `public.schema_migrations`, it revokes all privileges on it from `anon`, `authenticated` and `service_role` (when those roles exist) and from `PUBLIC`.
+   - `AITHERLY_MIGRATE_SKIP_ROLE_PASSWORDS=true` stops the runner from setting login-role passwords, so a remote migration does not also write credentials (A3).
+3. **`packages/db`:**
+   - `pgConfig(url)` provides certificate-verified TLS, equivalent to libpq's `verify-full`, when `DATABASE_SSL_CA` or `DATABASE_SSL_CA_FILE` is set. It strips SSL parameters from the URL, because node-pg lets URL parameters override the `ssl` option.
+   - The migration runner and seed use it too.
+   - The pool size is now set by `DATABASE_POOL_MAX` and `SITE_DATABASE_POOL_MAX`.
+4. **`packages/config`:** production refuses to start against a non-loopback database without a CA.
+
+### 15.3 A1: disposable rehearsal (`scripts/supabase-rehearsal.mjs`)
+
+**The rehearsal cluster:**
+- a disposable Postgres 17 cluster on port 54331, under `~/.cache/aitherly/rehearsal-*`;
+- a superuser `supabase_admin` and a **non-superuser `postgres` with the exact staging attributes**, owning the `postgres` database;
+- `anon`, `authenticated` and `service_role` with Supabase's default privileges on `public`;
+- `pgcrypto` in `extensions`.
+
+**Result: 16/16 checks passed. Run twice; the second run followed a lint-only edit.**
+
+| Check | Result |
+|---|---|
+| The rehearsal cluster reproduces staging (`createrole_self_grant` unset; role attributes) | PASS |
+| The **original** 0001 (commit `902c311`) fails for this migrator, as expected | PASS (`permission denied to set role "aitherly_owner"`) |
+| All 15 migrations apply as the non-superuser migrator; login-role passwords not set | PASS |
+| Every Aitherly relation is owned by `aitherly_owner`; the migrator holds `SET` but not `INHERIT` | PASS |
+| Only `aitherly_owner` has `BYPASSRLS` among Aitherly roles | PASS |
+| Forced RLS on all 53 registered tenant tables | PASS |
+| `anon`, `authenticated`, `service_role` and `PUBLIC` hold no table privileges on any Aitherly table or on `public.schema_migrations`, and no `USAGE` on any Aitherly schema | PASS |
+| Login roles own no direct table grants. `app_login` is refused without `SET LOCAL ROLE`, and a module role with no workspace context sees 0 rows | PASS |
+| **Full integration suite (81 tests) passes against a database migrated by the non-superuser migrator** | PASS |
+| Cluster stopped and its data directory deleted | Done |
+
+The local suite was also re-run after the changes: typecheck clean (14/14), lint and boundary checks clean, **134/134 unit and integration tests pass.**
+
+### 15.4 A5: Data API (staging)
+
+- **Before:** exposed schemas `public, graphql_public`. With the publishable key and the legacy `anon` key, `/rest/v1/<table>` returned `PGRST205` (table not found), because no tables existed yet. The REST root required a secret key.
+- **Change:** Management API `PATCH /v1/projects/{ref}/postgrest {"db_schema":"pg_pgrst_no_exposed_schemas"}`, Supabase's documented "Data API disabled" state. The API now reports `db_schema: ""`.
+- **After (re-probed twice, one minute apart):**
+  - every REST and GraphQL data request with the publishable or legacy `anon` key returns **HTTP 503 `PGRST002`**, so no schema is served;
+  - the REST root still requires a secret key.
+  - PostgREST keeps running and logs schema-cache errors, a documented side effect. Supabase's workaround for the log noise (an empty schema plus an `authenticator` setting) is a database write and was **not** applied.
+- **`public.schema_migrations` revoke:** the table does not exist on staging yet. The revoke runs automatically in the migration runner on the first migration (A3), and the A3 report will verify it.
+- **Legacy keys:** **not disabled.** Dependency check: no Aitherly code, configuration or environment variable references any Supabase API key (`anon`, `service_role`, publishable or secret). Only Supabase's own services could use them. Disable them after A3, once no dashboard integrations rely on them.
+
+### 15.5 A6: TLS
+
+**CA certificate:** Supabase Root 2021 CA, downloaded from Supabase's official distribution bucket and committed as a public certificate at `deploy/certs/supabase-root-2021-ca.crt`.
+
+| Property | Value |
+|---|---|
+| SHA-256 fingerprint | `80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA` |
+| Valid until | 2031-04-26 |
+
+**Chain verification** (`openssl`, no credentials): the pooler presents `*.pooler.supabase.com` → Supabase Intermediate 2021 CA → Supabase Root 2021 CA. It verifies against the committed CA (`0 ok`), and a wrong hostname is rejected (`62 hostname mismatch`). The direct host is not reachable from this machine, which has no IPv6.
+
+**Driver tests through `pgConfig()`** (no credentials; the probe user does not exist):
+
+| Connection | Result |
+|---|---|
+| Correct CA | Reaches authentication (`EAUTHQUERY user not found`), so TLS is verified |
+| Wrong CA | Refused at TLS (`SELF_SIGNED_CERT_IN_CHAIN`) |
+
+**SSL enforcement on staging:** **enabled**, after the tests above and with no application clients connected (`appliedSuccessfully: true`). Re-tested on both pooler ports (5432 and 6543):
+
+| Connection | Result |
+|---|---|
+| Plain (non-TLS) | Refused (`ESSLREQUIRED`) |
+| Verified TLS | Reaches authentication |
+
+**Distribution:** each environment sets `DATABASE_SSL_CA` (the PEM as one line with `\n` escapes) or `DATABASE_SSL_CA_FILE`:
+- Vercel (web), staging and production;
+- the worker host;
+- the site host;
+- the one-off migration command.
+
+Connection strings carry **no** `sslmode` parameter; `pgConfig()` enforces verification. A credentialed end-to-end connection test is part of A3, because it needs the role passwords.
+
+### 15.6 A7: credentials
+
+- No database password, owner connection string, access token or API key has been written to the project, `.env`, git, logs or chat.
+- The Management API token is read from `~/.supabase/access-token`, the CLI's own store, straight into request headers.
+- **Before A3**, the owner must:
+  1. generate passwords for `app_login` and `site_login`;
+  2. store them, together with the `postgres` password, in a password manager;
+  3. enter them only in the secret managers of Vercel and the worker host.
+
+### 15.7 A3 execution plan, ready for confirmation
+
+| Step | Command or action | Writes |
+|---|---|---|
+| 1 | Confirm migration checksums (below) equal the reviewed commit | none |
+| 2 | Re-run the A4 queries: no Aitherly objects exist | none |
+| 3 | `cd db && DATABASE_OWNER_URL=postgresql://postgres.jbjhkvvuhrxdzegmdeuo:<from password manager>@aws-0-eu-west-1.pooler.supabase.com:5432/postgres DATABASE_SSL_CA_FILE=../deploy/certs/supabase-root-2021-ca.crt AITHERLY_MIGRATE_SKIP_ROLE_PASSWORDS=true pnpm exec tsx migrate.ts`<br>Typed by the owner in their own terminal (`! …`), so the password never enters the chat. A placeholder `DATABASE_URL` for the `app_login` user is also exported: the environment schema requires it, but it is not used for connecting. | Roles, schemas, objects, reference data |
+| 4 | The owner sets the `app_login` and `site_login` passwords with `ALTER ROLE … PASSWORD` in the Supabase SQL editor (values from the password manager) | Credentials |
+| 5 | Read-only verification queries S1–S4 and the Data API probes | none |
+| 6 | Credentialed TLS connection tests as `app_login.<ref>` on ports 6543 and 5432 (S5 and S6) | none |
+| 7 | Disable the legacy keys once nothing depends on them (separate approval) | settings |
+
+**Checksums of the files to be applied (SHA-256):**
+
+| File | SHA-256 |
+|---|---|
+| 0001 | `47ab942669280a6a26b85f55e9fa00ae930a8ea35c779c45c29d8d4f32852120` |
+| 0002 | `56123f6d27b40076aa22fc5f087838b07264561d7a61a9dd40d3f15d3381f161` |
+| 0003 | `edd2c21b27ec16753f73032ef419a09934c63d5d39805e977e264c8e1c529e0b` |
+| 0004 | `63e407b5719350d0651a25e66d2f8abf7fae053f572e02c9869fd3fdc0d90607` |
+| 0005 | `a84b1a2f2f583818604cc00456ce82554d4f9cc5d4248a247e313a6e2cddb327` |
+| 0006 | `2a66fa6f007d72b5b3e017c06363ea035a32c01529850362c46fd9d632ebc4c8` |
+| 0007 | `926b6ae67c99a02c40f9c6fe6c57da9ef1c8d52fdfc5ce8f3a9b8dd3f49afcce` |
+| 0008 | `2eb7a10babeba2deae4670edbad35d9379d43b7bba0caee6854e55d727217cdd` |
+| 0009 | `627a0e350e62e5108d81c171d7274dd41efc45a2b7cffa9fd5a3256c70936600` |
+| 0010 | `c7156ae3f429fbd059db2c874a6a89e74524a4943aad5afcdd4f67154e93264d` |
+| 0011 | `cc8cf4ba3a9fff6b388660b94cd60c4a824f2760b2cdc095cd21d0006930b4ab` |
+| 0012 | `c09dbdfcfae8232f6573e17e7cfcc6ac9734bf1ec37aa0e9a0e6d81906fa507e` |
+| 0013 | `a7834af632c9d4d1e0f17f7ae0e40f74bd27527bf8a5a3f4f6acb6e70fb06792` |
+| 0014 | `794f400b8614c35396712b47b1c100e2ae26949e98d8006a966de20ea436c9c1` |
+| 0015 | `69397b0905685c9c4852b86fb3104e3a0d7d5715cd2542419a131b858935c7f7` |
+| `db/migrate.ts` | `917e662f5bddd69b66c8192dec1d1993630ec04d46b01ebf5e4819296eceadc0` |
+
+These are the final contents, including the `pgConfig` change. Re-check them at step 1 against the pushed commit.
+
+**Rollback for A3:** staging is empty. If anything fails, a migration file's own transaction rolls back that file. A partial run leaves earlier files applied; resume after the fix. Removing everything (dropping the 10 schemas, `public.schema_migrations` and the 15 Aitherly roles) needs a separate approval.
 
 ---
 
@@ -378,6 +698,14 @@ Values go in the Vercel and container-host secret managers. Names marked † are
 ---
 
 **Sources consulted for Supabase role behaviour:**
+- [supabase/postgres image source](https://github.com/supabase/postgres) (commit `16f8970`): `migrations/db/migrations/10000000000000_demote-postgres.sql`, `migrations/db/init-scripts/00000000000000-initial-schema.sql`, `ansible/files/postgresql_config/supautils.conf.j2`
+- [Supabase: Securing your API (hardening the Data API)](https://supabase.com/docs/guides/database/hardening-data-api)
+- [Supabase blog: Hardening Supabase](https://supabase.com/blog/hardening-supabase)
+- [Supabase: schema "pg_pgrst_no_exposed_schemas" does not exist](https://supabase.com/docs/guides/troubleshooting/schema-pg_pgrst_no_exposed_schemas-does-not-exist)
+- [Supabase changelog: tables not exposed to the Data and GraphQL API automatically](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically.md)
+- [Supabase: Tenant or user not found when connecting through the shared pooler](https://supabase.com/docs/guides/troubleshooting/tenant-or-user-not-found)
+- [Supabase: Supavisor error after password rotation](https://supabase.com/docs/guides/troubleshooting/supavisor-error-password-authentication-failed-after-password-rotation)
+- [Supabase: Postgres roles](https://supabase.com/docs/guides/database/postgres/roles)
 - [Supabase: Roles, superuser access and unsupported operations](https://supabase.com/docs/guides/database/postgres/roles-superuser)
 - [Supabase: pg_dump fails with "query would be affected by row-level security policy"](https://supabase.com/docs/guides/troubleshooting/pg_dump-fails-with-query-would-be-affected-by-row-level-security-policy-1d5783.md)
 - [Supabase blog: Postgres roles and privileges](https://supabase.com/blog/postgres-roles-and-privileges)

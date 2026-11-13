@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import type { NextConfig } from "next";
 
 const securityHeaders = [
@@ -17,6 +18,12 @@ const config: NextConfig = {
     "@aitherly/module-agents", "@aitherly/module-design", "@aitherly/module-founder", "@aitherly/module-growth",
   ],
   serverExternalPackages: ["pg", "linkedom", "sanitize-html", "@node-rs/argon2"],
+  // Monorepo: trace server files from the repository root, and keep the files read at runtime
+  // (embedded Geist font for design exports, workspace marker used to find the repo root).
+  outputFileTracingRoot: join(__dirname, "../.."),
+  outputFileTracingIncludes: {
+    "/**": ["../../pnpm-workspace.yaml", "../../node_modules/.pnpm/geist@*/node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2"],
+  },
   devIndicators: false,
   // Lint and typecheck run as their own steps (pnpm lint, pnpm typecheck).
   eslint: { ignoreDuringBuilds: true },

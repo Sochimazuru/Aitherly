@@ -1,5 +1,16 @@
 # Production readiness
 
+> **Status update, 2026-11-13 (staging transition).** The items below were written for the local demo. Since then:
+> - **Real authentication:** email/password, Google and GitHub (`AUTH_PROVIDER_SETUP.md`).
+> - **Paystack and Flutterwave:** adapters implemented, test mode only, live gated by `PAYMENTS_LIVE_APPROVED`.
+> - **Supabase staging:** hardened (Data API off, SSL enforced, verified TLS, role-model fix). The A3 migration is ready to run (`deploy/staging/A3_RUNBOOK.md`).
+> - **Hosting prepared:** Vercel for web (`VERCEL_DEPLOYMENT.md`) and Render for the worker and site host (`RENDER_DEPLOYMENT.md`).
+> - **Environment matrix:** `ENVIRONMENT_SETUP.md`.
+> - **Order of remaining work:** `DEPLOYMENT_CHECKLIST.md`.
+>
+> Still open for production: real AI providers, a managed KMS for BYOK keys, a transactional email provider, legal pages, a production Supabase project with PITR, monitoring, and the domains.
+
+
 Status on 2026-11-12: **a local demo, not a production system.** Nothing is deployed. No real AI provider, payment provider, email service, identity provider or public host is connected, and none can be connected by accident: each one sits behind a port whose only implementation is a local mock, and every mock refuses or no-ops on real traffic.
 
 This document records what is real, what is simulated, and exactly what has to change to go live.

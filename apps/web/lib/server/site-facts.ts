@@ -4,8 +4,29 @@
  * configuration, so statements about providers and modes are true in every environment.
  */
 import "server-only";
-import { env } from "@aitherly/config";
-import { COMPANY, LEGAL_VERSIONS, legal } from "@aitherly/core";
+import { COMPANY, LEGAL_VERSIONS } from "@aitherly/core";
+
+/**
+ * Only non-secret flags, read straight from the process environment with the same defaults as
+ * the validated config. Statically rendered pages (footer, cookie policy, FAQ) use these at build
+ * time, so a build never needs database or provider credentials.
+ */
+function env() {
+  const v = (k: string) => process.env[k] || undefined;
+  const pick = <T extends string>(k: string, allowed: readonly T[], d: T): T => (allowed.includes(v(k) as T) ? (v(k) as T) : d);
+  return {
+    AITHERLY_ENV: pick("AITHERLY_ENV", ["local", "staging", "production"] as const, "local"),
+    AITHERLY_PROVIDER_MODE: pick("AITHERLY_PROVIDER_MODE", ["mock", "live"] as const, "mock"),
+    EMAIL_PROVIDER: pick("EMAIL_PROVIDER", ["capture", "resend"] as const, "capture"),
+    PAYMENTS_PROVIDER: pick("PAYMENTS_PROVIDER", ["mock", "paystack", "flutterwave"] as const, "mock"),
+    PAYSTACK_MODE: pick("PAYSTACK_MODE", ["test", "live"] as const, "test"),
+    FLUTTERWAVE_MODE: pick("FLUTTERWAVE_MODE", ["test", "live"] as const, "test"),
+    PAYMENTS_LIVE_APPROVED: v("PAYMENTS_LIVE_APPROVED") === "true",
+    GOOGLE_CLIENT_ID: v("GOOGLE_CLIENT_ID"), GITHUB_CLIENT_ID: v("GITHUB_CLIENT_ID"),
+    SUPPORT_EMAIL: v("SUPPORT_EMAIL"), PRIVACY_EMAIL: v("PRIVACY_EMAIL"), BILLING_EMAIL: v("BILLING_EMAIL"), CONTACT_INBOX: v("CONTACT_INBOX"),
+    SITE_HOST_URL: v("SITE_HOST_URL") ?? "http://localhost:4100",
+  };
+}
 
 export { COMPANY, LEGAL_VERSIONS };
 
@@ -13,8 +34,8 @@ export { COMPANY, LEGAL_VERSIONS };
 export const EFFECTIVE = "14 November 2026";
 
 export function contacts() {
-  const i = legal.inboxes();
-  return { support: i.support, privacy: i.privacy, billing: i.billing };
+  const e = env();
+  return { support: e.SUPPORT_EMAIL ?? null, privacy: e.PRIVACY_EMAIL ?? e.SUPPORT_EMAIL ?? null, billing: e.BILLING_EMAIL ?? e.SUPPORT_EMAIL ?? null };
 }
 
 export interface Processor { name: string; purpose: string; data: string; location: string; active: boolean; note?: string }

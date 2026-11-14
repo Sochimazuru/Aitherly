@@ -44,10 +44,28 @@ const schema = z
     AITHERLY_DEMO_AUTH: bool.default("false"),
     /** Opt-in: allow demo sign-in in an optimised local build. Only honoured for a localhost WEB_URL. */
     AITHERLY_LOCAL_BUILD: bool.default("false"),
-    AITHERLY_PROVIDER_MODE: z.literal("mock", {
-      errorMap: () => ({ message: "Only AITHERLY_PROVIDER_MODE=mock exists in this build. No real provider is connected." }),
+    /** mock = deterministic offline responders (local, tests, demo). live = real provider calls (Anthropic). */
+    AITHERLY_PROVIDER_MODE: z.enum(["mock", "live"], {
+      errorMap: () => ({ message: "AITHERLY_PROVIDER_MODE must be mock or live." }),
     }),
     MOCK_STREAM_DELAY_MS: z.coerce.number().int().min(0).max(500).default(14),
+
+    // ── Real AI (server-side only; nothing here is NEXT_PUBLIC_). Used when AITHERLY_PROVIDER_MODE=live.
+    /** Platform Anthropic key. A secret: hosting secret managers only. */
+    ANTHROPIC_API_KEY: z.string().optional(),
+    /** Model per tier. Defaults: fast Haiku 5.5, standard Sonnet 5.5, deep (premium) Opus 5.5. */
+    AI_MODEL_FAST: z.string().regex(/^claude-[a-z0-9-]+$/).default("claude-haiku-5-5"),
+    AI_MODEL_STANDARD: z.string().regex(/^claude-[a-z0-9-]+$/).default("claude-sonnet-5-5"),
+    AI_MODEL_DEEP: z.string().regex(/^claude-[a-z0-9-]+$/).default("claude-opus-5-5"),
+    /** Per-request timeout (the SDK retries 408/409/429/5xx and connection errors twice). */
+    AI_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(600_000).default(120_000),
+    /** Concurrent provider calls per process. */
+    AI_MAX_CONCURRENCY: z.coerce.number().int().min(1).max(64).default(4),
+    /** Daily platform-key spend caps in USD (UTC day). Calls are refused once reached. */
+    AI_WORKSPACE_DAILY_USD: z.coerce.number().min(0).max(10_000).default(5),
+    AI_PLATFORM_DAILY_USD: z.coerce.number().min(0).max(100_000).default(50),
+    /** Test-only: loopback stand-in for the Anthropic API. */
+    ANTHROPIC_API_BASE: z.string().url().optional(),
     WEB_URL: z.string().url().default("http://localhost:3000"),
     SITE_HOST_URL: z.string().url().default("http://localhost:4100"),
     SITE_HOST_PORT: z.coerce.number().int().default(4100),
@@ -129,7 +147,10 @@ const schema = z
     if (!!v.GOOGLE_CLIENT_ID !== !!v.GOOGLE_CLIENT_SECRET) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["GOOGLE_CLIENT_SECRET"], message: "Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither." });
     if (!!v.GITHUB_CLIENT_ID !== !!v.GITHUB_CLIENT_SECRET) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["GITHUB_CLIENT_SECRET"], message: "Set both GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET, or neither." });
     if (v.EMAIL_FROM && !/^(?:[^<>@\s][^<>@]*<)?[^<>@\s]+@[^<>@\s]+\.[a-z]{2,}>?$/i.test(v.EMAIL_FROM.trim())) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["EMAIL_FROM"], message: 'EMAIL_FROM must be an address or "Name <address>".' });
-    for (const k of ["GOOGLE_ISSUER_OVERRIDE", "GITHUB_BASE_OVERRIDE", "RESEND_API_BASE"] as const) {
+    // Real AI: the processes that run models need the platform key in live mode; production must not run on mock output.
+    if (v.AITHERLY_PROVIDER_MODE === "live" && ["web", "worker"].includes(v.AITHERLY_PROCESS) && !v.ANTHROPIC_API_KEY) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["ANTHROPIC_API_KEY"], message: "AITHERLY_PROVIDER_MODE=live needs ANTHROPIC_API_KEY." });
+    if (v.AITHERLY_ENV === "production" && ["web", "worker"].includes(v.AITHERLY_PROCESS) && v.AITHERLY_PROVIDER_MODE !== "live") ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["AITHERLY_PROVIDER_MODE"], message: "Production must use real AI (AITHERLY_PROVIDER_MODE=live), never mock output." });
+    for (const k of ["GOOGLE_ISSUER_OVERRIDE", "GITHUB_BASE_OVERRIDE", "RESEND_API_BASE", "ANTHROPIC_API_BASE"] as const) {
       if (v[k] && (deployed || !isLocalUrl(v[k]!))) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [k], message: `${k} may only point at a loopback test server outside production.` });
     }
     // Payment configuration must be internally consistent, or nothing payment-related starts.

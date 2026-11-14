@@ -47,7 +47,14 @@ export interface RunInfo {
 export interface ChildResult { runId: string; status: RunStatus; output: any; error: any; input: any }
 
 export interface ModelCall { task: string; input: Record<string, unknown>; tier?: ModelTier; stream?: boolean; label?: string }
-export interface ModelResult { text: string; data: any; provider: string; model: string; keySource: "platform" | "byok"; tokensIn: number; tokensOut: number; mock: true }
+export interface ModelResult {
+  text: string; data: any; provider: string; model: string; keySource: "platform" | "byok";
+  tokensIn: number; tokensOut: number; cacheReadTokens?: number; cacheWriteTokens?: number;
+  /** Provider request id, for support tickets. Never the prompt. */
+  requestId?: string | null;
+  /** true when produced by an offline mock responder (no provider call, no cost). */
+  mock: boolean;
+}
 
 export interface RunContext<I = any> {
   run: RunInfo & { input: I };

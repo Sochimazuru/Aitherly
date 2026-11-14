@@ -1,7 +1,9 @@
 /** Deterministic MOCK responses for Growth drafting tasks. */
 import { registerMockResponder } from "@aitherly/infra";
+import { registerGrowthSpecs } from "./prompts";
 
 export function registerGrowthResponders() {
+  registerGrowthSpecs();
   registerMockResponder("growth.outreach", (input: { name: string; tagline: string; customer: string; problem: string; audience: string; channel: string; count: number; pageUrl?: string | null }, { seed }) => {
     const openers = [
       `I am building ${input.name} for ${input.audience.toLowerCase()}`,

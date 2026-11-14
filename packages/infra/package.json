@@ -16,9 +16,10 @@
     "@aitherly/contracts": "workspace:*",
     "@aitherly/core": "workspace:*",
     "@aitherly/db": "workspace:*",
+    "@anthropic-ai/sdk": "1.2.0",
+    "geist": "1.5.1",
     "sanitize-html": "2.17.0",
-    "zod": "3.25.76",
-    "geist": "1.5.1"
+    "zod": "3.25.76"
   },
   "devDependencies": {
     "@types/sanitize-html": "2.16.0"

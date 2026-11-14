@@ -5,6 +5,7 @@
  * Registered with the model gateway at boot; used only while providers are mocked.
  */
 import { registerMockResponder } from "@aitherly/infra";
+import { registerFounderSpecs } from "../prompts";
 
 export interface BriefLike { problem?: string; customer?: string; solution?: string; market?: string; business_model?: string; differentiation?: string }
 export interface VentureCtx { name: string; tagline?: string; brief: BriefLike; price?: number | null; unit?: string | null; assumptions?: { category: string; statement: string; provenance: string }[] }
@@ -47,6 +48,7 @@ export const LENSES = {
 export type LensKey = keyof typeof LENSES;
 
 export function registerFounderResponders() {
+  registerFounderSpecs();
   registerMockResponder("founder.market_analysis", (input: VentureCtx, { seed }) => {
     const b = ctxBits(input);
     const trends = [

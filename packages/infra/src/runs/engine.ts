@@ -15,11 +15,12 @@
 import { isTerminal, type RunStatus, type WorkspaceRole } from "@aitherly/contracts";
 import { AppError, recordAudit, billing, notify, maybeWarnLowCredits, notFound } from "@aitherly/core";
 import { withTx, type Tx, type ModuleRole, isUuid } from "@aitherly/db";
-import { complete, type ProviderId } from "../gateway";
+import { complete, plannedModel, providerMode, type ProviderId } from "../gateway";
+import { env } from "@aitherly/config";
 import { redactSecrets } from "../vault";
 import { getAgent, getTool } from "./registry";
 import {
-  type AgentDefinition, type ChildResult, type ModelCall, type ModelResult, type RunContext, type RunInfo, type ToolContext, type ToolPermission,
+  type AgentDefinition, type ChildResult, type ModelCall, type ModelResult, type ModelTier, type RunContext, type RunInfo, type ToolContext, type ToolPermission,
   ApprovalRejected, BudgetExceeded, ProviderError, RunCancelled, Suspend,
 } from "./sdk";
 
@@ -412,10 +413,25 @@ class Ctx implements RunContext {
         [this.run.id, seq, JSON.stringify(res.output ?? null), credits, res.tokensIn ?? 0, res.tokensOut ?? 0, res.provider ?? null, res.keySource ?? null]);
       await tx.query("UPDATE runtime.run SET lease_until = now() + make_interval(secs => $2) WHERE id = $1", [this.run.id, LEASE_SECONDS]);
       if (kind === "model") {
+        const o = res.output as unknown as ModelResult;
+        // Cost is priced in SQL from the effective-dated price row in force now (mock and BYOK
+        // calls cost the platform nothing). Written once per step, so a replay never bills twice.
         await tx.as("app_infra", () => tx.query(
-          `INSERT INTO infra.usage_event(workspace_id, run_id, step_seq, provider, model, key_source, tokens_in, tokens_out, credits, mock)
-           VALUES (nullif(current_setting('app.workspace_id', true), '')::uuid, $1, $2, $3, $4, $5, $6, $7, $8, true)`,
-          [this.run.id, seq, res.provider ?? "mock", (res.output as any)?.model ?? "mock", res.keySource ?? "platform", res.tokensIn ?? 0, res.tokensOut ?? 0, credits]));
+          `INSERT INTO infra.usage_event(workspace_id, run_id, step_seq, provider, model, key_source, tokens_in, tokens_out, credits, mock,
+             task, feature, user_id, cache_read_tokens, cache_write_tokens, request_id, price_id, cost_usd_micros)
+           SELECT nullif(current_setting('app.workspace_id', true), '')::uuid, $1::uuid, $2::int, $3::text, $4::text, $5::text, $6::int, $7::int, $8::int, $9::boolean, $10::text, $11::text, $12::uuid, $13::int, $14::int, $15::text, p.id,
+             CASE WHEN $9::boolean OR $5::text <> 'platform' OR p.id IS NULL THEN 0 ELSE round(
+               CASE WHEN p.long_context_threshold IS NOT NULL AND ($6::int + $13::int + $14::int) > p.long_context_threshold
+                 THEN $6::int * p.long_input_usd_per_mtok + $7::int * p.long_output_usd_per_mtok
+                 ELSE $6::int * p.input_usd_per_mtok + $7::int * p.output_usd_per_mtok END
+               + $14::int * p.cache_write_usd_per_mtok + $13::int * p.cache_read_usd_per_mtok)::bigint END
+           FROM (SELECT 1) one LEFT JOIN LATERAL (
+             SELECT * FROM infra.model_price WHERE provider = 'anthropic' AND model = $4::text AND effective_from <= now()
+             ORDER BY effective_from DESC LIMIT 1) p ON NOT $9::boolean
+           WHERE NOT EXISTS (SELECT 1 FROM infra.usage_event WHERE run_id = $1::uuid AND step_seq = $2::int)`,
+          [this.run.id, seq, o?.provider ?? res.provider ?? "mock", o?.model ?? "mock", o?.keySource ?? res.keySource ?? "platform",
+           o?.tokensIn ?? 0, o?.tokensOut ?? 0, credits, o?.mock ?? true, (o as any)?.task ?? null, this.agent.module,
+           this.principal.userId, o?.cacheReadTokens ?? 0, o?.cacheWriteTokens ?? 0, o?.requestId ?? null]));
       }
       await event(tx, this.run.id, "step", { seq, name, kind, credits });
     });
@@ -428,11 +444,29 @@ class Ctx implements RunContext {
     return this.runStep(name, opts?.kind ?? "compute", 0, async () => ({ output: await fn() }));
   }
 
+  /** Live platform calls only: a priced model and room under the daily spend caps. */
+  private async spendGuard(tier: ModelTier) {
+    if (providerMode() !== "live" || this.provider.provider !== "platform") return;
+    const { model } = plannedModel("platform", tier);
+    const e = env();
+    await this.tx("app_runtime", async (tx) => {
+      const priced = await tx.maybe("SELECT 1 FROM infra.model_price WHERE provider = 'anthropic' AND model = $1 AND effective_from <= now()", [model]);
+      if (!priced) throw new ProviderError("Anthropic", `No price is configured for ${model}, so it cannot be used yet.`);
+      const ws = await tx.one<{ s: string }>(
+        `SELECT coalesce(sum(cost_usd_micros), 0)::text AS s FROM infra.usage_event
+         WHERE at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AND key_source = 'platform' AND NOT mock`);
+      if (Number(ws.s) >= e.AI_WORKSPACE_DAILY_USD * 1e6) throw new ProviderError("Anthropic", "This workspace reached today's AI spending limit. It resets at midnight UTC.");
+      const all = await tx.one<{ s: string }>("SELECT infra.platform_ai_spend_since(date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')::text AS s");
+      if (Number(all.s) >= e.AI_PLATFORM_DAILY_USD * 1e6) throw new ProviderError("Anthropic", "Aitherly reached today's AI capacity. Please try again later.");
+    });
+  }
+
   async model(call: ModelCall): Promise<ModelResult> {
     const tier = call.tier ?? this.agent.modelTier;
     const byok = this.provider.provider !== "platform";
     const price = byok ? 0 : TIER_CREDITS[tier];
     const out = await this.runStep(call.label ?? `model:${call.task}`, "model", price, async (seq) => {
+      await this.spendGuard(tier);
       let pending = "";
       let last = Date.now();
       const flush = async () => {
@@ -445,7 +479,7 @@ class Ctx implements RunContext {
         onDelta: call.stream ? async (d) => { pending += d; if (Date.now() - last > 90) { last = Date.now(); await flush(); } } : undefined,
       });
       await flush();
-      return { output: r, credits: price, tokensIn: r.tokensIn, tokensOut: r.tokensOut, provider: r.provider, keySource: r.keySource };
+      return { output: { ...r, task: call.task }, credits: price, tokensIn: r.tokensIn, tokensOut: r.tokensOut, provider: r.provider, keySource: r.keySource };
     });
     return out;
   }

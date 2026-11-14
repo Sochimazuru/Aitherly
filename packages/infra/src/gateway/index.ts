@@ -1,8 +1,10 @@
 /**
- * Model gateway (ADR-009). Provider adapters for OpenAI, Anthropic and Gemini exist as
- * ports, but in this build every adapter is a MOCK: none contains an HTTP client and no
- * external endpoint can be called. Mock output is deterministic and domain-specific:
- * modules register "mock responders" per task next to their prompts.
+ * Model gateway (ADR-009). Two modes, chosen by AITHERLY_PROVIDER_MODE:
+ *  - mock: deterministic, domain-specific responders registered per task (local, tests, demo).
+ *    No HTTP client is involved and nothing is charged.
+ *  - live: real provider calls through adapters (Anthropic first; ./anthropic.ts) using the
+ *    task specs modules register next to their responders (./tasks.ts).
+ * Features call complete() only; adding a provider means adding an adapter, not editing features.
  *
  * BYOK: when a workspace selects its own provider key, calls go through the vault.
  * If that key fails, the call fails with provider_error. There is NO fallback to the
@@ -13,6 +15,12 @@ import { env } from "@aitherly/config";
 import type { ModelResult, ModelTier } from "../runs/sdk";
 import { ProviderError } from "../runs/sdk";
 import { useSecret } from "../vault";
+import { getTaskSpec } from "./tasks";
+import { runAnthropic, verifyAnthropicKey, ANTHROPIC_LABEL, modelForTier } from "./anthropic";
+import { limit } from "./limiter";
+
+export { registerTaskSpec, getTaskSpec, registeredTaskSpecs, dataMessage, aiz, DATA_RULES, type TaskSpec } from "./tasks";
+export { modelForTier } from "./anthropic";
 
 export type ProviderId = "openai" | "anthropic" | "gemini";
 
@@ -25,10 +33,10 @@ export function registerMockResponder(task: string, r: MockResponder) { g.__aith
 export function hasResponder(task: string) { return g.__aitherlyResponders!.has(task); }
 
 export const PROVIDER_LABEL: Record<ProviderId | "platform", string> = {
-  platform: "Aitherly platform (mock)",
-  openai: "OpenAI adapter (mock)",
-  anthropic: "Anthropic adapter (mock)",
-  gemini: "Gemini adapter (mock)",
+  platform: "Aitherly platform",
+  openai: "OpenAI",
+  anthropic: "Anthropic",
+  gemini: "Gemini",
 };
 export const DEFAULT_MODEL: Record<ProviderId | "platform", string> = {
   platform: "aitherly-mock-1", openai: "openai-mock-model", anthropic: "anthropic-mock-model", gemini: "gemini-mock-model",
@@ -89,15 +97,46 @@ async function runMock(req: GatewayRequest, providerLabel: string): Promise<Mode
   };
 }
 
+export function providerMode(): "mock" | "live" { return env().AITHERLY_PROVIDER_MODE; }
+
+/** Which provider and model a call would use (for pricing checks before the call). */
+export function plannedModel(provider: ProviderId | "platform", tier: ModelTier): { provider: string; model: string } {
+  if (providerMode() === "mock") return { provider: "mock", model: DEFAULT_MODEL[provider] };
+  return { provider: "anthropic", model: modelForTier(tier) };
+}
+
+/** Checks a workspace key. Live mode: a real authenticated call for Anthropic. */
+export async function verifyProviderKey(provider: ProviderId, key: string): Promise<{ ok: boolean; error?: string }> {
+  const shape = mockVerifyKey(provider, key);
+  if (!shape.ok || providerMode() === "mock") return shape;
+  if (provider !== "anthropic") return { ok: false, error: "Only Anthropic keys can be used with real AI at the moment." };
+  return verifyAnthropicKey(key);
+}
+
 export async function complete(req: GatewayRequest): Promise<ModelResult> {
-  if (env().AITHERLY_PROVIDER_MODE !== "mock") throw new Error("Only mock providers exist in this build");
-  if (req.provider === "platform") return runMock(req, PROVIDER_LABEL.platform);
-  if (!req.secretId) throw new ProviderError(PROVIDER_LABEL[req.provider], "No key stored for the selected provider");
-  return useSecret(req.workspaceId, req.secretId, async (key) => {
-    const check = mockVerifyKey(req.provider as ProviderId, key);
-    if (!check.ok || /revoked|fail/i.test(key)) {
-      throw new ProviderError(PROVIDER_LABEL[req.provider], `${PROVIDER_LABEL[req.provider]} rejected the workspace key (401). The run was not retried with the platform key.`);
-    }
-    return runMock(req, PROVIDER_LABEL[req.provider]);
-  });
+  if (providerMode() === "mock") {
+    if (req.provider === "platform") return runMock(req, PROVIDER_LABEL.platform);
+    if (!req.secretId) throw new ProviderError(PROVIDER_LABEL[req.provider], "No key stored for the selected provider");
+    return useSecret(req.workspaceId, req.secretId, async (key) => {
+      const check = mockVerifyKey(req.provider as ProviderId, key);
+      if (!check.ok || /revoked|fail/i.test(key)) {
+        throw new ProviderError(PROVIDER_LABEL[req.provider], `${PROVIDER_LABEL[req.provider]} rejected the workspace key (401). The run was not retried with the platform key.`);
+      }
+      return runMock(req, PROVIDER_LABEL[req.provider]);
+    });
+  }
+
+  // live
+  const spec = getTaskSpec(req.task);
+  if (!spec) throw new ProviderError(ANTHROPIC_LABEL, `No model task is defined for ${req.task}`);
+  const call = { spec, input: req.input, tier: req.tier, onDelta: req.onDelta, signal: req.signal };
+  if (req.provider === "platform") {
+    const key = env().ANTHROPIC_API_KEY;
+    if (!key) throw new ProviderError(ANTHROPIC_LABEL, "Real AI is not configured on this server.");
+    return limit(() => runAnthropic({ ...call, apiKey: key, keySource: "platform" }));
+  }
+  if (req.provider !== "anthropic") throw new ProviderError(PROVIDER_LABEL[req.provider], `${req.provider} keys cannot be used with real AI yet. Switch the workspace to Anthropic or the platform.`);
+  if (!req.secretId) throw new ProviderError(ANTHROPIC_LABEL, "No key stored for the selected provider");
+  // BYOK: the workspace key only. If it fails, the call fails: no fallback to the platform key.
+  return useSecret(req.workspaceId, req.secretId, (key) => limit(() => runAnthropic({ ...call, apiKey: key, keySource: "byok" })));
 }

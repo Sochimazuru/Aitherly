@@ -69,9 +69,10 @@ export const MemberRoleBody = z.object({ role: z.enum(["admin", "member", "viewe
 export const InvitationBody = z.object({ email: z.string().email().max(200), role: z.enum(["admin", "member", "viewer"]) });
 export const WorkspaceSettingsBody = z.object({ name: z.string().trim().min(1).max(80) });
 export const ProfileBody = z.object({ displayName: z.string().trim().min(1).max(80), title: z.string().trim().max(80).default("") });
+/** acceptTerms: the buyer ticked the Terms (incl. billing and refund terms) at checkout; recorded as consent. */
 export const CheckoutBody = z.union([
-  z.object({ plan: z.string().min(2).max(40) }),
-  z.object({ topup: z.string().min(2).max(40) }),
+  z.object({ plan: z.string().min(2).max(40), acceptTerms: z.literal(true, { errorMap: () => ({ message: "Please accept the Terms of Service, including the billing and refund terms." }) }) }),
+  z.object({ topup: z.string().min(2).max(40), acceptTerms: z.literal(true, { errorMap: () => ({ message: "Please accept the Terms of Service, including the billing and refund terms." }) }) }),
 ]);
 
 // ── Design: EditOp and the design-frame/1 protocol ─────────────────────────────

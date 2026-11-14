@@ -135,7 +135,7 @@ export function AuthPanel({ initialMode, initialEmail, providers, error, errorMe
         {mode === "signin" ? <>New to Aitherly? <button type="button" className="font-medium text-ink underline-offset-4 hover:underline" onClick={() => switchTo("signup")}>Create an account</button></>
           : <>Already have an account? <button type="button" className="font-medium text-ink underline-offset-4 hover:underline" onClick={() => switchTo("signin")}>Sign in</button></>}
       </p>
-      {mode === "signup" && <p className="text-center text-[12px] leading-5 text-faint">By continuing with Google or GitHub you also agree to the Terms of Service and Privacy Policy.</p>}
+      {(mode === "signup" || mode === "signin") && <p className="text-center text-[12px] leading-5 text-faint" data-testid="oauth-consent">If continuing with Google or GitHub creates a new account, you agree to the <Link href="/legal/terms" className="underline underline-offset-4" target="_blank">Terms of Service</Link> and confirm you have read the <Link href="/legal/privacy" className="underline underline-offset-4" target="_blank">Privacy Policy</Link>.</p>}
     </div>
   );
 }

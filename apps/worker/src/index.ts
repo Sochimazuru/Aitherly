@@ -5,7 +5,7 @@
 import { hostname } from "node:os";
 import { env } from "@aitherly/config";
 import { closePools, withTx } from "@aitherly/db";
-import { billing, deliverOutbox, payments } from "@aitherly/core";
+import { billing, deliverOutbox, payments, legal } from "@aitherly/core";
 import { claimJobs, executeRunJob, sweep, dispatchOutbox } from "@aitherly/infra";
 import { ensurePlatform } from "@aitherly/platform";
 
@@ -39,6 +39,9 @@ async function sweepers() {
   const sent = await deliverOutbox((fn) => withTx({ role: "app_auth" }, fn));
   if (sent) console.log(`[worker] ${sent} account email(s) sent`);
   await withTx({ role: "app_auth" }, (tx) => tx.query("SELECT core.prune_auth_attempts()"));
+  // Account deletion requests older than the grace period are completed (data erased or anonymised).
+  const purged = await withTx({ role: "app_auth" }, (tx) => legal.purgeDeletedAccounts(tx));
+  if (purged) console.log(`[worker] ${purged} account deletion(s) completed`);
 }
 
 async function main() {

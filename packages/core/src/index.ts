@@ -15,3 +15,5 @@ export * as auth from "./auth/service";
 export { PROVIDERS as OAUTH_PROVIDERS, PROVIDER_LABEL as OAUTH_PROVIDER_LABEL, providerStatus, issueTestIdpCode, redirectUri, type OAuthProviderId, type TestIdpCode } from "./auth/oauth";
 export { deliverOutbox, render as renderAccountEmail } from "./auth/mailer";
 export { passwordProblem } from "./auth/primitives";
+export * as legal from "./legal";
+export { LEGAL_VERSIONS, COMPANY } from "./legal";

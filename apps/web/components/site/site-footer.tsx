@@ -2,12 +2,14 @@ import Link from "next/link";
 import { Logo } from "@/components/ui";
 import { SOLUTIONS } from "./nav-data";
 import { SocialIcons } from "./social-links";
+import { deploymentStatus, COMPANY } from "@/lib/server/site-facts";
 
 export function SiteFooter() {
+  const status = deploymentStatus();
   const cols = [
     { title: "Product", links: [{ href: "/product", label: "Overview" }, { href: "/how-it-works", label: "How it works" }, { href: "/pricing", label: "Pricing" }] },
     { title: "Solutions", links: SOLUTIONS.map((s) => ({ href: s.href, label: s.label })) },
-    { title: "Company", links: [{ href: "/about", label: "About" }, { href: "/contact", label: "Contact" }, { href: "/login", label: "Sign in" }] },
+    { title: "Company", links: [{ href: "/about", label: "About" }, { href: "/contact", label: "Contact" }, { href: "/login", label: "Sign in" }, { href: "/legal/privacy", label: "Privacy" }, { href: "/legal/terms", label: "Terms" }] },
   ];
   return (
     <footer className="border-t border-white/[0.06] bg-paper">
@@ -15,7 +17,7 @@ export function SiteFooter() {
         <div className="flex max-w-xs flex-col gap-4">
           <Link href="/" className="text-white" aria-label="Aitherly home"><Logo size={22} /></Link>
           <p className="text-[13px] leading-5 text-muted">One connected workspace to validate an idea, design the product, coordinate AI workers and reach your first customers.</p>
-          <p className="text-[12px] text-faint">This is a local demo build. AI, payments, email and hosting are simulated.</p>
+          {status.line && <p className="text-[12px] text-faint">{status.line}</p>}
           <SocialIcons className="-ml-2.5" />
         </div>
         {cols.map((c) => (
@@ -26,7 +28,7 @@ export function SiteFooter() {
         ))}
       </div>
       <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] px-5 py-5 text-[12px] text-faint sm:px-8 lg:px-12">
-        <span>Aitherly · local demo</span><span>Every claim in the product is labelled: verified, assumption, simulated, AI generated or calculated.</span>
+        <span>© {new Date().getFullYear()} Aitherly · {COMPANY.identity}{status.stage !== "production" ? ` · ${status.stage}` : ""}</span><span>Every claim in the product is labelled: verified, assumption, simulated, AI generated or calculated.</span>
       </div>
     </footer>
   );

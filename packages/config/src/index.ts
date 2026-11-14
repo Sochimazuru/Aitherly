@@ -100,6 +100,14 @@ const schema = z
     /** Test-only: loopback stand-in for the Resend API. */
     RESEND_API_BASE: z.string().url().optional(),
 
+    // ── Business inboxes (Zoho Mail) for support, privacy and billing requests. Never invented:
+    // unset means requests go through the contact form, which stores them for the team.
+    SUPPORT_EMAIL: z.string().email().optional(),
+    PRIVACY_EMAIL: z.string().email().optional(),
+    BILLING_EMAIL: z.string().email().optional(),
+    /** Where contact-form notifications go (reply-to is the visitor). Defaults to SUPPORT_EMAIL. */
+    CONTACT_INBOX: z.string().email().optional(),
+
     // ── Payments. Provider code is mode-independent; only these values change between test and live.
     PAYMENTS_PROVIDER: z.enum(["mock", "paystack", "flutterwave"]).default("mock"),
     PAYSTACK_MODE: z.enum(["test", "live"]).default("test"),

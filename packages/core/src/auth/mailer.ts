@@ -75,15 +75,15 @@ export async function deliverOutbox(withTxFn: <T>(fn: (tx: Tx) => Promise<T>) =>
   let sent = 0;
   for (let i = 0; i < limit; i++) {
     const outcome = await withTxFn((tx) => tx.as("app_auth", async () => {
-      const m = await tx.maybe<{ id: string; to_email: string; subject: string; text_body: string; html_body: string }>(
-        "SELECT id, to_email, subject, text_body, html_body FROM core.email_outbox WHERE status = 'queued' ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED");
+      const m = await tx.maybe<{ id: string; to_email: string; subject: string; text_body: string; html_body: string; reply_to: string | null }>(
+        "SELECT id, to_email, subject, text_body, html_body, reply_to FROM core.email_outbox WHERE status = 'queued' ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED");
       if (!m) return "empty" as const;
       let status: "sent" | "queued" | "failed" = "queued", providerId: string | null = null, error: string | null = null;
       try {
         const res = await fetch(endpoint, {
           method: "POST", signal: AbortSignal.timeout(15_000),
           headers: { Authorization: `Bearer ${e.RESEND_API_KEY}`, "Content-Type": "application/json", "Idempotency-Key": m.id },
-          body: JSON.stringify({ from: e.EMAIL_FROM, to: [m.to_email], subject: m.subject, text: m.text_body, html: m.html_body }),
+          body: JSON.stringify({ from: e.EMAIL_FROM, to: [m.to_email], subject: m.subject, text: m.text_body, html: m.html_body, ...(m.reply_to ? { reply_to: m.reply_to } : {}) }),
         });
         const j = (await res.json().catch(() => ({}))) as { id?: string };
         if (res.ok) { status = "sent"; providerId = j.id ?? null; }

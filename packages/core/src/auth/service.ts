@@ -17,6 +17,7 @@ import {
   passwordProblem, seal, sha256, throttle, unseal, verifyPassword,
 } from "./primitives";
 import { link, sendAccountEmail } from "./mailer";
+import { recordConsent } from "../legal";
 import { adapter, newChecks, PROVIDER_LABEL, type AuthChecks, type ExternalIdentity, type OAuthProviderId } from "./oauth";
 
 export interface RequestMeta { ip?: string | null; userAgent?: string | null }
@@ -82,6 +83,7 @@ export async function register(input: { email: string; password: string; name: s
     }
     const userId = await createUser(tx, { email, name, verified: false });
     await tx.query("INSERT INTO core.password_credential(user_id, hash) VALUES ($1, $2)", [userId, hash]);
+    await recordConsent(tx, { userId, documents: ["terms", "privacy"], context: "signup", ip: meta.ip, userAgent: meta.userAgent });
     const raw = await issueToken(tx, { purpose: "verify_email", userId, email });
     await sendAccountEmail(tx, email, { kind: "verify_email", name, link: link("/verify", { token: raw }) });
     await accountAudit(tx, userId, "auth.registered", { method: "password" });
@@ -393,6 +395,8 @@ export async function oauthCallback(provider: OAuthProviderId, callbackUrl: URL,
       const id = await createUser(tx, { email: ext.email!, name: ext.name ?? ext.email!.split("@")[0], verified: true });
       await tx.query("INSERT INTO core.identity(user_id, provider, subject, email, email_verified, display_name, last_used_at) VALUES ($1,$2,$3,$4,true,$5, now())",
         [id, provider, ext.subject, ext.email, ext.name]);
+      // Signing up with a provider is shown next to the Terms and Privacy notice ("By continuing ... you agree").
+      await recordConsent(tx, { userId: id, documents: ["terms", "privacy"], context: "oauth_signup", ip: meta.ip, userAgent: meta.userAgent });
       await accountAudit(tx, id, "auth.registered", { method: provider });
       return id;
     });
@@ -430,6 +434,7 @@ export async function confirmOAuthSignup(raw: string, meta: RequestMeta): Promis
     if (await userByEmail(tx, t.email)) throw new AppError("conflict", "That email address already has an Aitherly account. Sign in with it instead.");
     const id = await createUser(tx, { email: t.email, name: d.name ?? t.email.split("@")[0], verified: true });
     await tx.query("INSERT INTO core.identity(user_id, provider, subject, email, email_verified, display_name, last_used_at) VALUES ($1,$2,$3,NULL,false,$4, now())", [id, d.provider, d.subject, d.name]);
+    await recordConsent(tx, { userId: id, documents: ["terms", "privacy"], context: "oauth_signup", ip: meta.ip, userAgent: meta.userAgent });
     await accountAudit(tx, id, "auth.registered", { method: d.provider, email_confirmed_separately: true });
     return id;
   });

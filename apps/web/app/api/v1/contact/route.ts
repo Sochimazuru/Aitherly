@@ -1,11 +1,11 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { AppError } from "@aitherly/core";
+import { AppError, legal } from "@aitherly/core";
 import { withTx } from "@aitherly/db";
 import { ensurePlatform } from "@aitherly/platform";
 import { errorResponse, json, originOk } from "@/lib/server/api";
 
-const TOPICS = ["general", "demo", "pricing", "partnership", "support", "press"] as const;
+const TOPICS = ["general", "demo", "pricing", "partnership", "support", "press", "privacy", "billing"] as const;
 const Body = z.object({
   name: z.string().trim().min(1).max(120),
   email: z.string().trim().email().max(254),
@@ -27,7 +27,7 @@ function burstLimited(key: string) {
   return recent.length > 5;
 }
 
-/** Public contact form. Stores the message locally; no email is sent in this build. */
+/** Public contact form. Stores the message and routes a copy to the business inbox for its topic when one is configured. */
 export async function POST(req: NextRequest) {
   try {
     await ensurePlatform();
@@ -35,11 +35,14 @@ export async function POST(req: NextRequest) {
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
     if (burstLimited(ip)) return json({ error: { code: "rate_limited", message: "Too many messages. Try again in a few minutes." } }, 429);
     const b = Body.parse(await req.json());
-    const r = await withTx({ role: "app_core" }, (tx) =>
-      tx.one<{ r: string }>("SELECT core.submit_contact($1,$2,$3,$4,$5,$6) AS r", [b.name, b.email, b.company, b.topic, b.message, b.consent]));
-    if (r.r === "rate_limited") return json({ error: { code: "rate_limited", message: "Too many messages from this address. Try again later." } }, 429);
-    if (r.r !== "ok") return json({ error: { code: "validation_failed", message: "Some fields are invalid" } }, 422);
-    return json({ ok: true, stored: "local", emailSent: false }, 201);
+    // Stored, and (when a business inbox is configured) a notification is queued in the same transaction.
+    const out = await withTx({ role: "app_core" }, async (tx) => {
+      const r = await tx.one<{ r: string }>("SELECT core.submit_contact($1,$2,$3,$4,$5,$6) AS r", [b.name, b.email, b.company, b.topic, b.message, b.consent]);
+      return { r: r.r, routed: r.r === "ok" ? await legal.routeContactMessage(tx, b) : false };
+    });
+    if (out.r === "rate_limited") return json({ error: { code: "rate_limited", message: "Too many messages from this address. Try again later." } }, 429);
+    if (out.r !== "ok") return json({ error: { code: "validation_failed", message: "Some fields are invalid" } }, 422);
+    return json({ ok: true, stored: true, routed: out.routed }, 201);
   } catch (e) {
     return errorResponse(e);
   }

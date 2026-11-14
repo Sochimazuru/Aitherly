@@ -4,6 +4,8 @@ import { usageSummary } from "@aitherly/infra";
 import { Badge, Card, CardHeader, Credits, KeyValue, PageHeader, Section, cx, timeAgo } from "@/components/ui";
 import { requireWorkspace, wsTx } from "@/lib/server/auth";
 import { Checkout } from "./checkout-buttons";
+import { paymentsNote } from "@/lib/server/site-facts";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "Usage and billing" };
 
@@ -67,12 +69,12 @@ export default async function Billing({ params }: { params: Promise<{ ws: string
           </table>
         </div>
       </Section>
-      <Section title="Plans and top-ups" description="Demo configuration. Checkout opens a local confirmation page and nothing is charged.">
+      <Section title="Plans and top-ups" description={paymentsNote()}>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {d.plans.map((p) => (
             <Card key={p.key} className={cx("flex flex-col gap-3 p-4", p.key === d.plan.key && "border-spruce")}>
               <div className="flex items-center justify-between"><span className="title-card">{p.name}</span>{p.key === d.plan.key && <Badge tone="spruce">Current</Badge>}</div>
-              <div><span className="text-2xl font-semibold">{usd(p.price_cents)}</span>{p.price_cents > 0 && <span className="caption"> a month (demo)</span>}</div>
+              <div><span className="text-2xl font-semibold">{usd(p.price_cents)}</span>{p.price_cents > 0 && <span className="caption"> a month</span>}</div>
               <ul className="flex flex-col gap-1 text-[13px] text-ink-2"><li>{p.monthly_credits.toLocaleString("en-US")} credits a month</li><li>Panels up to {p.quotas.panel_size_max} personas</li><li>{p.quotas.published_pages} published page{p.quotas.published_pages === 1 ? "" : "s"}</li><li>{p.byok ? "Bring your own model key" : "Platform model only"}</li></ul>
               {canManage && p.key !== d.plan.key && <Checkout ws={ws} item={{ plan: p.key }} label={`Switch to ${p.name}`} />}
             </Card>
@@ -81,12 +83,13 @@ export default async function Billing({ params }: { params: Promise<{ ws: string
         <div className="flex flex-wrap gap-3">
           {d.topups.map((t: any) => (
             <Card key={t.key} className="flex items-center gap-4 p-3">
-              <div className="flex flex-col"><span className="text-[13px] font-medium">{t.name}</span><span className="caption">{usd(t.price_cents)} demo · {t.expires_days ? `expires after ${t.expires_days} days` : "never expires"}</span></div>
+              <div className="flex flex-col"><span className="text-[13px] font-medium">{t.name}</span><span className="caption">{usd(t.price_cents)} · {t.expires_days ? `expires after ${t.expires_days} days` : "never expires"}</span></div>
               {canManage && <Checkout ws={ws} item={{ topup: t.key }} label="Buy" small />}
             </Card>
           ))}
         </div>
         {!canManage && <p className="caption">Only owners can change the plan or buy credits.</p>}
+        <p className="caption">Billing is governed by the <Link className="underline underline-offset-4" href="/legal/terms#billing">Terms of Service</Link>. Payment data is handled as described in the <Link className="underline underline-offset-4" href="/legal/privacy">Privacy Policy</Link>.</p>
       </Section>
     </div>
   );

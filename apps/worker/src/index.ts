@@ -42,6 +42,8 @@ async function sweepers() {
   // Account deletion requests older than the grace period are completed (data erased or anonymised).
   const purged = await withTx({ role: "app_auth" }, (tx) => legal.purgeDeletedAccounts(tx));
   if (purged) console.log(`[worker] ${purged} account deletion(s) completed`);
+  // Analytics retention: raw product events older than 13 months.
+  await withTx({ role: "app_core" }, (tx) => tx.query("SELECT infra.prune_product_events()"));
 }
 
 async function main() {

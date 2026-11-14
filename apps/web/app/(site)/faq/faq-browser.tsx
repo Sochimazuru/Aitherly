@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useReducedMotion } from "motion/react";
 import type { FaqCategory, FaqItem } from "@/lib/faq";
+import { trackFaqSearch } from "@/components/analytics";
 
 const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}\s]/gu, " ");
 
@@ -16,6 +17,12 @@ export function FaqBrowser({ categories, compact = false }: { categories: FaqCat
   const matches = (i: FaqItem) => !terms.length || terms.every((t) => norm(`${i.q} ${i.a.join(" ")}`).includes(t));
   const shown = categories.map((c) => ({ ...c, items: c.items.filter(matches) })).filter((c) => c.items.length);
   const count = shown.reduce((n, c) => n + c.items.length, 0);
+  // Anonymous signal of whether search finds answers: the result count only, never the query text.
+  useEffect(() => {
+    if (!terms.length) return;
+    const t = setTimeout(() => trackFaqSearch(count), 1200);
+    return () => clearTimeout(t);
+  }, [query]);
 
   const reveal = (id: string) => {
     setOpen((s) => new Set(s).add(id));

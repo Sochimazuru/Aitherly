@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { AppError, legal } from "@aitherly/core";
+import { AppError, legal, trackEvent } from "@aitherly/core";
 import { withTx } from "@aitherly/db";
 import { ensurePlatform } from "@aitherly/platform";
 import { errorResponse, json, originOk } from "@/lib/server/api";
@@ -38,6 +38,7 @@ export async function POST(req: NextRequest) {
     // Stored, and (when a business inbox is configured) a notification is queued in the same transaction.
     const out = await withTx({ role: "app_core" }, async (tx) => {
       const r = await tx.one<{ r: string }>("SELECT core.submit_contact($1,$2,$3,$4,$5,$6) AS r", [b.name, b.email, b.company, b.topic, b.message, b.consent]);
+      if (r.r === "ok") await trackEvent(tx, { name: "contact_submitted", props: { topic: b.topic } });
       return { r: r.r, routed: r.r === "ok" ? await legal.routeContactMessage(tx, b) : false };
     });
     if (out.r === "rate_limited") return json({ error: { code: "rate_limited", message: "Too many messages from this address. Try again later." } }, 429);

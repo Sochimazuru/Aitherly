@@ -18,6 +18,7 @@ import {
 } from "./primitives";
 import { link, sendAccountEmail } from "./mailer";
 import { recordConsent } from "../legal";
+import { trackEvent } from "../admin";
 import { adapter, newChecks, PROVIDER_LABEL, type AuthChecks, type ExternalIdentity, type OAuthProviderId } from "./oauth";
 
 export interface RequestMeta { ip?: string | null; userAgent?: string | null }
@@ -84,6 +85,7 @@ export async function register(input: { email: string; password: string; name: s
     const userId = await createUser(tx, { email, name, verified: false });
     await tx.query("INSERT INTO core.password_credential(user_id, hash) VALUES ($1, $2)", [userId, hash]);
     await recordConsent(tx, { userId, documents: ["terms", "privacy"], context: "signup", ip: meta.ip, userAgent: meta.userAgent });
+    await trackEvent(tx, { name: "signup_completed", userId, props: { method: "password" } });
     const raw = await issueToken(tx, { purpose: "verify_email", userId, email });
     await sendAccountEmail(tx, email, { kind: "verify_email", name, link: link("/verify", { token: raw }) });
     await accountAudit(tx, userId, "auth.registered", { method: "password" });
@@ -397,6 +399,7 @@ export async function oauthCallback(provider: OAuthProviderId, callbackUrl: URL,
         [id, provider, ext.subject, ext.email, ext.name]);
       // Signing up with a provider is shown next to the Terms and Privacy notice ("By continuing ... you agree").
       await recordConsent(tx, { userId: id, documents: ["terms", "privacy"], context: "oauth_signup", ip: meta.ip, userAgent: meta.userAgent });
+      await trackEvent(tx, { name: "signup_completed", userId: id, props: { method: provider } });
       await accountAudit(tx, id, "auth.registered", { method: provider });
       return id;
     });
@@ -435,6 +438,7 @@ export async function confirmOAuthSignup(raw: string, meta: RequestMeta): Promis
     const id = await createUser(tx, { email: t.email, name: d.name ?? t.email.split("@")[0], verified: true });
     await tx.query("INSERT INTO core.identity(user_id, provider, subject, email, email_verified, display_name, last_used_at) VALUES ($1,$2,$3,NULL,false,$4, now())", [id, d.provider, d.subject, d.name]);
     await recordConsent(tx, { userId: id, documents: ["terms", "privacy"], context: "oauth_signup", ip: meta.ip, userAgent: meta.userAgent });
+    await trackEvent(tx, { name: "signup_completed", userId: id, props: { method: d.provider } });
     await accountAudit(tx, id, "auth.registered", { method: d.provider, email_confirmed_separately: true });
     return id;
   });
@@ -461,6 +465,7 @@ export async function acceptInvitation(token: string, raw: string): Promise<stri
   if (!s) throw new AppError("unauthenticated", "Sign in to continue");
   const r = await authTx((tx) => tx.one<{ r: string }>("SELECT core.accept_invitation($1, $2) AS r", [hashToken(raw ?? ""), s.user_id]), s.user_id);
   if (r.r.startsWith("error:")) throw new AppError(r.r === "error:email_mismatch" ? "forbidden" : "validation_failed", INVITE_ERRORS[r.r.slice(6)] ?? INVITE_ERRORS.invalid);
+  await authTx((tx) => trackEvent(tx, { name: "invitation_accepted", userId: s.user_id }), s.user_id);
   return r.r;
 }
 
@@ -474,7 +479,12 @@ export async function setTourState(token: string, input: { status: TourStatus; s
   const s = await sessionByToken(token);
   if (!s) throw new AppError("unauthenticated", "Sign in to continue");
   const step = Math.max(0, Math.min(50, Math.floor(input.step)));
-  await authTx((tx) => tx.query(`UPDATE core."user" SET tour_status = $2, tour_step = $3, tour_updated_at = now() WHERE id = $1`, [s.user_id, input.status, step]), s.user_id);
+  await authTx(async (tx) => {
+    const prev = await tx.one<{ tour_status: TourStatus; tour_step: number }>(`SELECT tour_status, tour_step FROM core."user" WHERE id = $1`, [s.user_id]);
+    await tx.query(`UPDATE core."user" SET tour_status = $2, tour_step = $3, tour_updated_at = now() WHERE id = $1`, [s.user_id, input.status, step]);
+    const name = input.status === "completed" ? "tour_completed" : input.status === "skipped" ? "tour_skipped" : input.status === "in_progress" && step === 0 && prev.tour_status !== "in_progress" ? "tour_started" : null;
+    if (name && prev.tour_status !== input.status) await trackEvent(tx, { name, userId: s.user_id, props: { step } });
+  }, s.user_id);
   return { status: input.status, step };
 }
 

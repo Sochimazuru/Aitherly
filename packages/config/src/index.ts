@@ -103,6 +103,10 @@ const schema = z
     // ── Business inboxes (Zoho Mail) for support, privacy and billing requests. Never invented:
     // unset means requests go through the contact form, which stores them for the team.
     SUPPORT_EMAIL: z.string().email().optional(),
+    /** Comma-separated emails allowed into /admin (verified, non-demo accounts only). Empty: nobody. */
+    ADMIN_EMAILS: z.string().optional(),
+    /** Net revenue per credit in USD used for contribution-margin reporting (lowest credit price less payment fees). */
+    AI_CREDIT_NET_USD: z.coerce.number().min(0.001).max(10).default(0.0375),
     PRIVACY_EMAIL: z.string().email().optional(),
     BILLING_EMAIL: z.string().email().optional(),
     /** Where contact-form notifications go (reply-to is the visitor). Defaults to SUPPORT_EMAIL. */

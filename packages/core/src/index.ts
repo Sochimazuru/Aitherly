@@ -16,4 +16,5 @@ export { PROVIDERS as OAUTH_PROVIDERS, PROVIDER_LABEL as OAUTH_PROVIDER_LABEL, p
 export { deliverOutbox, render as renderAccountEmail, sendAccountEmail, link as authLink } from "./auth/mailer";
 export { passwordProblem } from "./auth/primitives";
 export * as legal from "./legal";
+export { requireAdmin, adminTx, admin, contributionMargin, trackEvent, EVENT_NAMES, adminEmails } from "./admin";
 export { LEGAL_VERSIONS, COMPANY } from "./legal";

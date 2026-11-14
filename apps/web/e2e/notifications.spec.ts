@@ -1,4 +1,4 @@
-/** Notification centre: badge, filters, read/unread, dismiss, mark all, preferences (email simulated). */
+/** Notification centre: badge, filters, read/unread, dismiss, mark all, preferences. */
 import { test, expect } from "@playwright/test";
 import { apiCall } from "./helpers";
 
@@ -6,9 +6,11 @@ test.describe.configure({ mode: "serial" });
 
 test("notification centre works end to end for a new account", async ({ page }) => {
   // A fresh account so counts are predictable.
-  await page.goto("/login?mode=new");
+  // Demo account (development sign-in), created from the demo panel on the sign-in page.
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Create a new demo account" }).click();
   await page.getByLabel("Your name").fill("Nia Notify");
-  await page.getByLabel("Email").fill(`notify-${Date.now()}@example.com`);
+  await page.getByLabel("Demo email").fill(`notify-${Date.now()}@example.com`);
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL(/\/app/);
   const ws = (await page.context().cookies()).find((c) => c.name === "aitherly_ws")!.value;
@@ -25,7 +27,7 @@ test("notification centre works end to end for a new account", async ({ page }) 
 
   await page.goto("/app/notifications");
   const list = page.getByTestId("notification-list");
-  await expect(list.getByText("Invitation created")).toBeVisible();
+  await expect(list.getByText("Invitation sent")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Filter by category" })).toBeVisible();
   const badge = page.getByRole("link", { name: /^Notifications/ }).first();
   await expect(badge).toContainText(/\d/);
@@ -37,7 +39,7 @@ test("notification centre works end to end for a new account", async ({ page }) 
   await page.getByRole("link", { name: /^All/ }).click();
 
   // Mark one read, then unread again.
-  const item = page.getByTestId("notification-list").locator("li").filter({ hasText: "Invitation created" });
+  const item = page.getByTestId("notification-list").locator("li").filter({ hasText: "Invitation sent" });
   await expect(item).toHaveAttribute("data-unread", "true");
   await item.getByRole("button", { name: /Mark .* as read/ }).click();
   await expect(item).toHaveAttribute("data-unread", "false");
@@ -48,7 +50,7 @@ test("notification centre works end to end for a new account", async ({ page }) 
   await item.getByRole("button", { name: /Dismiss/ }).click();
   await expect(page.getByText("Notification dismissed")).toBeVisible();
   await page.reload();
-  await expect(page.getByTestId("notification-list").getByText("Invitation created")).toHaveCount(0);
+  await expect(page.getByTestId("notification-list").getByText("Invitation sent")).toHaveCount(0);
 
   // Mark all read clears the unread count and the badge.
   await page.getByRole("button", { name: "Mark all read" }).click();
@@ -59,10 +61,10 @@ test("notification centre works end to end for a new account", async ({ page }) 
   await page.getByTestId("notification-list").locator("li").first().getByRole("link").click();
   await page.waitForURL(/\/app\/(runs|projects)\//);
 
-  // Preferences: email is stored but simulated; approvals cannot be muted in-app.
+  // Preferences: the email choice is stored (notification emails are not sent yet); approvals cannot be muted in-app.
   await page.goto("/app/settings#notifications");
-  await expect(page.getByText(/Email is simulated/)).toBeVisible();
-  await page.getByRole("switch", { name: "Team by email (simulated)" }).click();
+  await expect(page.getByText(/Notification emails are not sent yet/)).toBeVisible();
+  await page.getByRole("switch", { name: "Team by email" }).click();
   await expect(page.getByText("Notification preferences updated")).toBeVisible();
   await expect(page.getByRole("switch", { name: "Approvals in app" })).toBeDisabled();
   const prefs = (await apiCall(page, `/api/v1/w/${ws}/notifications/preferences`)).body;

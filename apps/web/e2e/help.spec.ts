@@ -69,9 +69,10 @@ test.describe("legal pages", () => {
 
 async function startTour(page: Page) {
   // Demo personas predate the tour, so it is started from Help (the replay path); new accounts get it automatically.
-  const replay = page.getByTestId("replay-tour");
-  if (!(await replay.isVisible())) await page.getByRole("button", { name: "Open menu" }).click();
-  await page.getByTestId("replay-tour").click();
+  // The control exists in the desktop sidebar and in the mobile menu; use whichever is on screen.
+  const replay = page.locator('[data-testid="replay-tour"]:visible');
+  if (!(await replay.count())) await page.getByRole("button", { name: "Open menu" }).click();
+  await page.locator('[data-testid="replay-tour"]:visible').click();
   await expect(page.getByTestId("product-tour")).toBeVisible();
 }
 const saved = (page: Page) => page.evaluate(async () => (await fetch("/api/v1/tour", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ status: "skipped", step: 0 }) })).status);

@@ -75,7 +75,7 @@ test.describe("public site", () => {
     await ctx.close();
   });
 
-  test("contact form validates, stores locally and sends no email", async ({ page }) => {
+  test("contact form validates and stores the message", async ({ page }) => {
     await page.goto("/contact");
     await page.getByRole("button", { name: "Send message" }).click();
     await expect(page.getByText("Enter your name.")).toBeVisible();
@@ -86,7 +86,7 @@ test.describe("public site", () => {
     await page.getByLabel("Message", { exact: true }).fill("I would like to see a walkthrough of the agents module.");
     await page.getByLabel(/I agree that Aitherly may store/).check();
     await page.getByRole("button", { name: "Send message" }).click();
-    await expect(page.getByTestId("contact-sent")).toContainText("no email was sent");
+    await expect(page.getByTestId("contact-sent")).toContainText("Your message has reached our team");
   });
 
   test("contact API refuses cross-site posts", async ({ request }) => {

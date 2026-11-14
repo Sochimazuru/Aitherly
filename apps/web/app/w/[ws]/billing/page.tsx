@@ -6,6 +6,7 @@ import { requireWorkspace, wsTx } from "@/lib/server/auth";
 import { Checkout } from "./checkout-buttons";
 import { paymentsNote } from "@/lib/server/site-facts";
 import Link from "next/link";
+import { paymentsBadge } from "@/lib/server/site-facts";
 
 export const metadata: Metadata = { title: "Usage and billing" };
 
@@ -27,7 +28,7 @@ export default async function Billing({ params }: { params: Promise<{ ws: string
   return (
     <div className="flex flex-col gap-8">
       <PageHeader title="Usage and billing" description="Credits are held when a run starts, settled for the work it actually did, and the rest is released. Platform failures that produce nothing are fully refunded."
-        actions={<Badge tone="ember">Demo pricing · no payment provider is connected</Badge>} />
+        actions={paymentsBadge() ? <Badge tone="ember">{paymentsBadge()}</Badge> : undefined} />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="p-4"><KeyValue label="Available now" value={<Credits value={d.bal.available} />} hint="Unexpired grants minus holds" /></Card>
         <Card className="p-4"><KeyValue label="Held by running work" value={<Credits value={d.bal.held} />} hint={`${d.holds.length} open reservation${d.holds.length === 1 ? "" : "s"}`} /></Card>
@@ -46,7 +47,7 @@ export default async function Billing({ params }: { params: Promise<{ ws: string
           <ul className="divide-y divide-line">{d.grants.map((g: any) => (
             <li key={g.id} className="flex items-center gap-3 px-4 py-2.5 text-[13px]">
               <Badge tone={g.bucket === "topup" ? "slate" : g.bucket === "monthly" ? "spruce" : "neutral"}>{g.bucket}</Badge>
-              <span className="flex-1 text-ink-2">{g.source === "allowance" ? "Plan allowance" : g.source.startsWith("mock") ? "Mock checkout" : g.source === "seed" ? "Welcome top-up (demo)" : g.source}</span>
+              <span className="flex-1 text-ink-2">{g.source === "allowance" ? "Plan allowance" : g.source.startsWith("mock") ? "Test checkout" : g.source === "seed" ? "Welcome credits" : g.source}</span>
               <span className="mono">{g.remaining}<span className="text-faint">/{g.amount}</span></span>
               <span className="caption w-28 text-right">{g.expires_at ? `expires ${new Date(g.expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : "no expiry"}</span>
             </li>))}</ul>

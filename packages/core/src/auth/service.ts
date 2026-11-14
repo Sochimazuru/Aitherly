@@ -441,4 +441,27 @@ export async function confirmOAuthSignup(raw: string, meta: RequestMeta): Promis
   return openSession(userId, "email_link", meta, true);
 }
 
+/** Invitation landing page: what the invitation is for (never the token or other secrets). */
+export async function previewInvitation(raw: string) {
+  if (!raw || raw.length > 100) return null;
+  return authTx((tx) => tx.maybe<{ workspace_name: string; role: string; email: string; inviter: string; status: string; expired: boolean }>(
+    "SELECT * FROM core.invitation_preview($1)", [hashToken(raw)]));
+}
+
+const INVITE_ERRORS: Record<string, string> = {
+  invalid: "This invitation is no longer valid. Ask for a new one.",
+  expired: "This invitation has expired. Ask for a new one.",
+  email_mismatch: "This invitation was sent to a different email address. Sign in with that address to accept it.",
+  unverified: "Confirm your email address first, then accept the invitation.",
+};
+
+/** Accepts an invitation for the signed-in user whose verified email matches it. Returns the workspace slug. */
+export async function acceptInvitation(token: string, raw: string): Promise<string> {
+  const s = await sessionByToken(token);
+  if (!s) throw new AppError("unauthenticated", "Sign in to continue");
+  const r = await authTx((tx) => tx.one<{ r: string }>("SELECT core.accept_invitation($1, $2) AS r", [hashToken(raw ?? ""), s.user_id]), s.user_id);
+  if (r.r.startsWith("error:")) throw new AppError(r.r === "error:email_mismatch" ? "forbidden" : "validation_failed", INVITE_ERRORS[r.r.slice(6)] ?? INVITE_ERRORS.invalid);
+  return r.r;
+}
+
 export type { ExternalIdentity };

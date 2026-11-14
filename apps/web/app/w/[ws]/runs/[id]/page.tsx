@@ -32,7 +32,7 @@ export default async function RunPage({ params }: { params: Promise<{ ws: string
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Card className="p-4"><KeyValue label="Credits held" value={<Credits value={run.credits_held} />} hint="Reserved at start (T1)" /></Card>
         <Card className="p-4"><KeyValue label="Credits charged" value={<Credits value={run.credits_consumed} />} hint={run.status === "failed" && run.credits_consumed === 0 ? "Fully refunded" : live ? "Settles when it ends" : `${run.credits_held - run.credits_consumed} released`} /></Card>
-        <Card className="p-4"><KeyValue label="Key source" value={run.key_source === "byok" ? "Workspace key" : "Platform"} hint="Mock provider in this build" /></Card>
+        <Card className="p-4"><KeyValue label="Key source" value={run.key_source === "byok" ? "Workspace key" : "Platform"} hint={run.key_source === "byok" ? "Billed by your provider" : "Billed in credits"} /></Card>
         <Card className="p-4"><KeyValue label="Duration" value={<span className="mono">{duration}</span>} hint={`Attempt ${run.attempt}`} /></Card>
         <Card className="p-4"><KeyValue label="Strategy" value={agent?.strategy ?? "–"} hint={`${run.started_via} start`} /></Card>
       </div>

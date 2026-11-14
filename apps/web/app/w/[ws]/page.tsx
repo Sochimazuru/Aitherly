@@ -5,6 +5,7 @@ import { ArrowRight, Stamp, ChatCircleDots, Calculator, Megaphone, UsersThree, L
 import { Badge, ButtonLink, Card, CardHeader, EmptyState, Meter, PageHeader, Section, StatusPill, cx, timeAgo } from "@/components/ui";
 import { requireWorkspace } from "@/lib/server/auth";
 import { dashboardData, STAGES } from "@/lib/server/insights";
+import { serviceFacts } from "@/lib/server/site-facts";
 
 export const metadata: Metadata = { title: "Overview" };
 
@@ -90,7 +91,7 @@ export default async function Dashboard({ params }: { params: Promise<{ ws: stri
 
         <div className="flex flex-col gap-6">
           <Card>
-            <CardHeader title="Credits" meta={`${d.plan.name} plan · demo pricing, nothing is charged`} actions={<Link href={`${base}/billing`} className="text-[12px] text-muted hover:text-ink">Details</Link>} />
+            <CardHeader title="Credits" meta={`${d.plan.name} plan`} actions={<Link href={`${base}/billing`} className="text-[12px] text-muted hover:text-ink">Details</Link>} />
             <div className="flex flex-col gap-4 p-4">
               <div className="flex items-end justify-between">
                 <div className="flex flex-col"><span className="caption">Available</span><span className="mono text-2xl font-semibold tracking-tight">{d.bal.available.toLocaleString("en-US")}</span></div>
@@ -118,7 +119,7 @@ export default async function Dashboard({ params }: { params: Promise<{ ws: stri
               </ul>
             ) : <div className="p-4"><EmptyState compact title="No runs yet" description="Agent runs appear here with live status." /></div>}
           </Card>
-          <p className="caption px-1">Model output in this build comes from deterministic mock providers. It is marked AI generated wherever it appears.</p>
+          {!serviceFacts().aiLive && <p className="caption px-1">AI results in this environment come from offline test responders, not a live model. They are marked AI generated wherever they appear.</p>}
         </div>
       </div>
     </div>

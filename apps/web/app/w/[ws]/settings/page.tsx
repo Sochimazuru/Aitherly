@@ -7,6 +7,7 @@ import { requireWorkspace, wsTx } from "@/lib/server/auth";
 import { ProfileForm } from "../profile/profile-form";
 import { NotificationPrefs } from "./notification-prefs";
 import { WorkspaceName, Members, Invitations, Providers } from "./settings-client";
+import { serviceFacts, paymentsBadge } from "@/lib/server/site-facts";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -15,14 +16,16 @@ const SECTIONS = [
   ["usage", "Usage and plan"], ["ai", "AI provider configuration"], ["security", "Security"], ["integrations", "Integrations"],
 ] as const;
 
-const INTEGRATIONS = [
-  { name: "Email delivery", body: "Invitations and notification emails. A mock adapter records messages; nothing is sent." },
-  { name: "Payments", body: "Plans and credit top-ups. A mock checkout confirms locally; nothing is charged." },
-  { name: "Identity provider", body: "Single sign-on and verified email. Demo sign-in is used in this local build." },
-  { name: "Public hosting", body: "Publishing landing pages to a real domain. Pages are served by the local site host." },
-  { name: "AI model providers", body: "Platform and bring-your-own keys. Simulated providers answer every request." },
-  { name: "Analytics", body: "Page and waitlist analytics. Not connected." },
-];
+function integrations() {
+  const f = serviceFacts();
+  return [
+    { name: "AI models", on: f.aiLive, body: f.aiLive ? "Anthropic Claude models power every AI task. Add your own Anthropic key under AI provider configuration." : "Offline test responders answer AI tasks in this environment." },
+    { name: "Account email", on: f.emailLive, body: f.emailLive ? "Verification, password reset, invitations and security emails are delivered by Resend." : "Account emails are captured locally in this environment." },
+    { name: "Payments", on: f.payments !== "simulated", body: f.payments === "live" ? "Plans and top-ups are paid through Paystack." : f.payments === "test" ? "Paystack in test mode: no real card is charged." : "Checkout is simulated in this environment." },
+    { name: "Sign in with Google and GitHub", on: f.oauth.google || f.oauth.github, body: [f.oauth.google && "Google", f.oauth.github && "GitHub"].filter(Boolean).join(" and ") ? `${[f.oauth.google && "Google", f.oauth.github && "GitHub"].filter(Boolean).join(" and ")} sign-in is available. Connect methods in Security.` : "Provider sign-in is not configured in this environment." },
+    { name: "Published pages", on: true, body: `Landing pages are served at ${f.siteHost}. Custom domains are not supported yet.` },
+  ];
+}
 
 const ACTION_GROUPS: { label: string; actions: string[] }[] = [
   { label: "View the workspace", actions: ["workspace.read"] },
@@ -95,7 +98,7 @@ export default async function Settings({ params }: { params: Promise<{ ws: strin
 
           <div id="team" className="flex scroll-mt-6 flex-col gap-4">
             <Members ws={ws} me={principal.userId} canManage={can(principal, "members.manage")} members={members.map((m: any) => ({ id: m.user_id, name: m.display_name, email: m.email, title: m.title, role: m.role, since: m.created_at }))} />
-            {can(principal, "members.invite") && <Invitations ws={ws} initial={d.invitations.map((i: any) => ({ id: i.id, email: i.email, role: i.role, created_at: i.created_at }))} />}
+            {can(principal, "members.invite") && <Invitations ws={ws} emailLive={serviceFacts().emailLive} initial={d.invitations.map((i: any) => ({ id: i.id, email: i.email, role: i.role, created_at: i.created_at }))} />}
             <Card className="overflow-x-auto">
               <CardHeader title="What each role can do" meta="Enforced on the server and in the database" />
               <table className="w-full min-w-[520px] text-[13px]">
@@ -118,7 +121,7 @@ export default async function Settings({ params }: { params: Promise<{ ws: strin
           </div>
 
           <div id="usage" className="scroll-mt-6">
-            <Section title="Usage and plan" description="Provisional demo pricing. No payment provider is connected.">
+            <Section title="Usage and plan" description={paymentsBadge() ?? "Your plan, credit balance and recent usage."}>
               <Card className="flex flex-col gap-4 p-4">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <KeyValue label="Plan" value={b.plan.name} hint={`${b.plan.monthly_credits} credits each month`} />
@@ -132,7 +135,7 @@ export default async function Settings({ params }: { params: Promise<{ ws: strin
           </div>
 
           <div id="ai" className="scroll-mt-6">
-            <Providers ws={ws} active={w.settings?.aiProvider ?? "platform"} labels={PROVIDER_LABEL} planAllows={b.plan.byok} planName={b.plan.name} canManage={can(principal, "ai.manage")}
+            <Providers ws={ws} aiLive={serviceFacts().aiLive} active={w.settings?.aiProvider ?? "platform"} labels={PROVIDER_LABEL} planAllows={b.plan.byok} planName={b.plan.name} canManage={can(principal, "ai.manage")}
               keys={d.keys.map((k: any) => ({ provider: k.provider, last4: k.last4, status: k.status, model: k.default_model, verified_at: k.verified_at }))} />
           </div>
 
@@ -172,11 +175,11 @@ export default async function Settings({ params }: { params: Promise<{ ws: strin
           </div>
 
           <div id="integrations" className="scroll-mt-6">
-            <Section title="Integrations" description="External services are deliberately not connected in this local build.">
+            <Section title="Integrations" description="The services this workspace uses.">
               <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {INTEGRATIONS.map((i) => (
+                {integrations().map((i) => (
                   <li key={i.name} className="card flex flex-col gap-2 p-4">
-                    <div className="flex items-center justify-between gap-2"><span className="text-sm font-medium text-ink">{i.name}</span><Badge tone="neutral">Not connected</Badge></div>
+                    <div className="flex items-center justify-between gap-2"><span className="text-sm font-medium text-ink">{i.name}</span><Badge tone={i.on ? "spruce" : "neutral"}>{i.on ? "Connected" : "Off"}</Badge></div>
                     <p className="text-[13px] text-muted">{i.body}</p>
                   </li>
                 ))}

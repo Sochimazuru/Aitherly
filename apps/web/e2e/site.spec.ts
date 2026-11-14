@@ -21,13 +21,13 @@ test.describe("public site", () => {
       expect(res?.status()).toBe(200);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(h1);
       expect(await page.getByRole("heading", { level: 1 }).count()).toBe(1);
-      await expect(page.getByRole("contentinfo")).toContainText("local demo");
+      await expect(page.getByRole("contentinfo")).toContainText("CLASSY-TEK LTD (RC 1002758), Nigeria");
     });
   }
 
   test("pricing is read from the database and marked provisional", async ({ page }) => {
     await page.goto("/pricing");
-    await expect(page.getByRole("note")).toContainText("Provisional demo pricing");
+    await expect(page.getByRole("note")).toContainText("Pre-launch pricing");
     for (const name of ["Starter", "Builder", "Studio"]) await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
     await expect(page.getByText("$24", { exact: true })).toBeVisible();
   });

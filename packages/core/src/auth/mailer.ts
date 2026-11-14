@@ -15,7 +15,8 @@ export type AccountTemplate =
   | { kind: "change_email_confirm"; name: string; link: string; newEmail: string }
   | { kind: "oauth_signup_confirm"; link: string; provider: string }
   | { kind: "account_exists"; name: string; signInLink: string; resetLink: string }
-  | { kind: "security_notice"; name: string; event: string; detail: string };
+  | { kind: "security_notice"; name: string; event: string; detail: string }
+  | { kind: "workspace_invitation"; inviter: string; workspace: string; role: string; link: string };
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const PROVIDER = (p: string) => (p === "google" ? "Google" : p === "github" ? "GitHub" : p);
@@ -35,6 +36,8 @@ export function render(t: AccountTemplate): { subject: string; text: string; cta
       return { subject: "Confirm your email to finish signing up", text: `Hello,\n\nYou are creating an Aitherly account with ${PROVIDER(t.provider)}. Confirm this email address to finish. The link works once and expires in 1 hour.\n\nIf this was not you, ignore this email: no account is created.`, cta: { label: "Confirm and continue", href: t.link } };
     case "account_exists":
       return { subject: "You already have an Aitherly account", text: `${hi}\n\nSomeone tried to create an Aitherly account with this email address, which already has one. Nothing was changed and no accounts were joined.\n\nSign in: ${t.signInLink}\nForgot your password: ${t.resetLink}\n\nIf this was not you, you can ignore this email.` };
+    case "workspace_invitation":
+      return { subject: `${t.inviter} invited you to ${t.workspace} on Aitherly`, text: `Hello,\n\n${t.inviter} invited you to join the workspace "${t.workspace}" on Aitherly as ${t.role}. Sign in or create an account with this email address, then accept the invitation. The link expires in 14 days.\n\nIf you were not expecting this, you can ignore this email.`, cta: { label: "Accept invitation", href: t.link } };
     case "security_notice":
       return { subject: `Security notice: ${t.event}`, text: `${hi}\n\n${t.detail}\n\nIf this was you, no action is needed. If not, reset your password and review your sign-in methods in Settings, Security.` };
   }

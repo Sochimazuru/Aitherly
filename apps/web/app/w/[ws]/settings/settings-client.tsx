@@ -56,7 +56,7 @@ export function Members({ ws, me, members, canManage }: { ws: string; me: string
   );
 }
 
-export function Invitations({ ws, initial }: { ws: string; initial: { id: string; email: string; role: string; created_at: string }[] }) {
+export function Invitations({ ws, initial, emailLive }: { ws: string; emailLive: boolean; initial: { id: string; email: string; role: string; created_at: string }[] }) {
   const [list, setList] = useState(initial);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("member");
@@ -64,14 +64,14 @@ export function Invitations({ ws, initial }: { ws: string; initial: { id: string
   const toast = useToast();
   async function invite() {
     setBusy(true);
-    try { const r = await api<{ invitation: any }>(`/api/v1/w/${ws}/invitations`, { body: { email, role } }); setList([r.invitation, ...list]); setEmail(""); toast({ tone: "success", text: `Invitation recorded for ${r.invitation.email}. Email is mocked, so nothing was sent.` }); }
+    try { const r = await api<{ invitation: any }>(`/api/v1/w/${ws}/invitations`, { body: { email, role } }); setList([r.invitation, ...list]); setEmail(""); toast({ tone: "success", text: emailLive ? `Invitation sent to ${r.invitation.email}.` : `Invitation created for ${r.invitation.email}. In this environment the email is captured locally.` }); }
     catch (e) { toast({ tone: "error", text: (e as Error).message }); } finally { setBusy(false); }
   }
   async function revoke(id: string) {
     try { await api(`/api/v1/w/${ws}/invitations/${id}`, { method: "DELETE" }); setList(list.filter((i) => i.id !== id)); } catch (e) { toast({ tone: "error", text: (e as Error).message }); }
   }
   return (
-    <Section title="Invitations" description="Invitation emails go through the mock email adapter in this build: they are recorded but never delivered.">
+    <Section title="Invitations" description="Invite people by email. They join after signing in with that address and accepting; invitations expire after 14 days.">
       <Card className="flex flex-col gap-3 p-4">
         <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); invite(); }}>
           <Field label="Email" className="min-w-[220px] flex-1"><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required maxLength={200} placeholder="name@example.com" /></Field>
@@ -90,7 +90,7 @@ const PROVIDERS = [
   { id: "gemini", hint: "Starts with AIza" },
 ] as const;
 
-export function Providers({ ws, active, labels, keys, planAllows, planName, canManage }: { ws: string; active: string; labels: Record<string, string>; keys: { provider: string; last4: string; status: string; model: string; verified_at: string | null }[]; planAllows: boolean; planName: string; canManage: boolean }) {
+export function Providers({ ws, active, labels, keys, planAllows, planName, canManage, aiLive }: { ws: string; aiLive: boolean; active: string; labels: Record<string, string>; keys: { provider: string; last4: string; status: string; model: string; verified_at: string | null }[]; planAllows: boolean; planName: string; canManage: boolean }) {
   const toast = useToast();
   const router = useRouter();
   const [values, setValues] = useState<Record<string, string>>({});
@@ -111,7 +111,7 @@ export function Providers({ ws, active, labels, keys, planAllows, planName, canM
     try { await api(`/api/v1/w/${ws}/ai/providers/${p}`, { method: "DELETE" }); toast({ tone: "success", text: "Key revoked" }); router.refresh(); } catch (e) { toast({ tone: "error", text: (e as Error).message }); }
   }
   return (
-    <Section title="AI providers" description="Every provider adapter is a mock in this build: no request leaves this machine. Keys are envelope encrypted and never shown again.">
+    <Section title="AI providers" description={aiLive ? "Run AI tasks on the Aitherly platform or on your own Anthropic key. Keys are encrypted before storage and never shown again." : "AI tasks use offline test responders in this environment. Keys are encrypted before storage and never shown again."}>
       <div className="flex items-start gap-3 rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px] text-ink-2">
         <ShieldWarning size={18} className="mt-0.5 shrink-0 text-ember" />
         <p><span className="font-medium text-ink">No silent fallback.</span> When your own key is selected and it fails, the run fails with a provider error and is refunded. Aitherly never retries with the platform key behind your back. Runs on your key cost 0 credits.</p>

@@ -61,3 +61,23 @@ export function deploymentStatus(): { stage: "local" | "staging" | "production";
   if (e.AITHERLY_ENV === "staging") return { stage: "staging", line: "Staging preview for testing. Not open to the public yet.", items: ["This is a pre-launch staging environment.", ai, paymentsNote(), mail, "Pricing shown on this site is provisional."] };
   return { stage: "production", line: "", items: [ai, "Prices are shown before you pay, and you can cancel a plan at any time."] };
 }
+
+/** What is switched on in this deployment, for in-app wording that must stay true. */
+export function serviceFacts() {
+  const e = env();
+  const payMode = e.PAYMENTS_PROVIDER === "mock" ? "simulated" : ((e.PAYMENTS_PROVIDER === "paystack" ? e.PAYSTACK_MODE : e.FLUTTERWAVE_MODE) === "live" && e.PAYMENTS_LIVE_APPROVED ? "live" : "test");
+  return {
+    stage: e.AITHERLY_ENV,
+    aiLive: e.AITHERLY_PROVIDER_MODE === "live",
+    emailLive: e.EMAIL_PROVIDER === "resend",
+    payments: payMode as "simulated" | "test" | "live",
+    oauth: { google: !!e.GOOGLE_CLIENT_ID, github: !!e.GITHUB_CLIENT_ID },
+    siteHost: e.SITE_HOST_URL,
+  };
+}
+
+/** Short badge text for billing views; null when payments are live (nothing to qualify). */
+export function paymentsBadge(): string | null {
+  const p = serviceFacts().payments;
+  return p === "simulated" ? "Simulated payments · nothing is charged" : p === "test" ? "Test mode · no real card is charged" : null;
+}

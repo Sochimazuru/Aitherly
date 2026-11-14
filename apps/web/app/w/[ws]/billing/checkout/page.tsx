@@ -4,7 +4,7 @@ import { Badge, Card, PageHeader } from "@/components/ui";
 import { requireWorkspace, wsTx } from "@/lib/server/auth";
 import { ConfirmCheckout } from "./confirm";
 
-export const metadata: Metadata = { title: "Demo checkout" };
+export const metadata: Metadata = { title: "Test checkout" };
 
 /** Stand-in for a payment provider's hosted checkout. Nothing is charged. */
 export default async function DemoCheckout({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ session?: string; plan?: string; topup?: string }> }) {
@@ -18,10 +18,10 @@ export default async function DemoCheckout({ params, searchParams }: { params: P
   const what = plan ? `${plan.name} plan` : topup ? topup.name : null;
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-6">
-      <PageHeader eyebrow="Mock payment provider" title="Demo checkout" description="This page stands in for a real provider. Confirming sends a signed mock webhook to Aitherly, which grants credits once even if the webhook is delivered twice." />
+      <PageHeader eyebrow="Test checkout" title="Confirm your test purchase" description="Payments are simulated in this environment: confirming grants the credits without charging anything." />
       <Card className="flex flex-col gap-4 p-5">
         <div className="flex items-center justify-between"><span className="title-card">{what ?? "Unknown item"}</span><Badge tone="ember">Not charged</Badge></div>
-        <p className="text-[13px] text-ink-2">{plan ? `${plan.monthly_credits.toLocaleString("en-US")} credits a month. Shown price $${(plan.price_cents / 100).toFixed(0)} is demo configuration.` : topup ? `${topup.credits} credits${topup.expires_days ? `, expiring after ${topup.expires_days} days` : ""}.` : "This checkout link is not valid."}</p>
+        <p className="text-[13px] text-ink-2">{plan ? `${plan.monthly_credits.toLocaleString("en-US")} credits a month. Price $${(plan.price_cents / 100).toFixed(0)} a month.` : topup ? `${topup.credits} credits${topup.expires_days ? `, expiring after ${topup.expires_days} days` : ""}.` : "This checkout link is not valid."}</p>
         <p className="mono text-[11.5px] text-faint">session {sp.session}</p>
         {what && sp.session && <ConfirmCheckout ws={ws} session={sp.session} plan={sp.plan} topup={sp.topup} />}
       </Card>

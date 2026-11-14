@@ -107,7 +107,7 @@ export function Boundaries({ title = "What it will not do", items }: { title?: s
   );
 }
 
-export async function ClosingCta({ title = "Start with the idea you already have.", body = "The local demo runs on your machine with simulated AI, so you can explore every module before any real provider is connected." }: { title?: string; body?: string }) {
+export async function ClosingCta({ title = "Start with the idea you already have.", body = "Create your venture workspace and move from idea to validated plan, product design and first customers in one place." }: { title?: string; body?: string }) {
   const signedIn = !!(await getUser());
   return (
     <section className="border-t border-white/[0.06]">

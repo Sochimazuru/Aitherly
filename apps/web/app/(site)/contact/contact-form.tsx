@@ -44,7 +44,7 @@ export function ContactForm({ initialTopic = "general" }: { initialTopic?: strin
     <div role="status" className="flex flex-col items-start gap-4 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-8" data-testid="contact-sent">
       <CheckCircle size={28} className="text-[#6fb59a]" weight="fill" />
       <h2 className="text-xl font-semibold text-white">Message received.</h2>
-      <p className="text-sm leading-relaxed text-muted">Thanks for writing. In this local build your message is stored in the local database; no email was sent.</p>
+      <p className="text-sm leading-relaxed text-muted">Thanks for writing. Your message has reached our team, and we will reply to the email address you gave.</p>
       <button type="button" onClick={() => setState("idle")} className="mt-2 rounded-full border border-white/15 px-5 py-2.5 text-sm font-medium text-white hover:bg-white/[0.06]">Send another message</button>
     </div>
   );

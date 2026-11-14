@@ -129,7 +129,7 @@ export default async function Home() {
       <section className="mx-auto flex max-w-[1320px] flex-col items-start gap-6 px-5 py-24 sm:px-8 lg:flex-row lg:items-end lg:justify-between lg:py-28">
         <div className="flex max-w-xl flex-col gap-4">
           <h2 className="text-3xl font-semibold leading-[1.15] tracking-tight text-white sm:text-4xl">Start with the idea you already have.</h2>
-          <p className="text-base leading-relaxed text-muted">The local demo runs entirely on your machine with simulated AI, so you can explore every module before any real provider is connected.</p>
+          <p className="text-base leading-relaxed text-muted">Create your venture workspace and move from idea to validated plan, product design and first customers, with every result labelled by where it came from.</p>
         </div>
         <div className="flex flex-wrap gap-3">
           <Link href={signedIn ? "/app" : "/login?mode=new"} className="rounded-full bg-white px-6 py-3 text-sm font-medium text-black transition-opacity hover:opacity-90">{signedIn ? "Open your workspace" : "Start building"}</Link>

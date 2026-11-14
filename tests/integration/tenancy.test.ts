@@ -15,6 +15,8 @@ import { boot, drain, newTenant, owner, as, type Tenant } from "./helpers";
 const SYSTEM_TABLES = new Set([
   "core.user", "core.session", "core.workspace", "core.tenant_table", "core.contact_message", "billing.plan", "billing.topup", "billing.price_catalog",
   "billing.provider_event", "core.identity", "core.password_credential", "core.auth_token", "core.auth_attempt", "core.email_outbox", "billing.plan_price", "billing.topup_price", "billing.provider_plan", "billing.payment_environment", "runtime.agent_version", "jobs.job", "infra.outbox", "audit.events",
+  // Global by design: consent evidence per user (RLS on, no policies; definer writes only) and provider price reference data.
+  "core.consent_record", "infra.model_price",
 ]);
 const WRITER: Record<string, ModuleRole> = {
   core: "app_core", billing: "app_billing", runtime: "app_runtime", infra: "app_infra", agents: "app_agents",

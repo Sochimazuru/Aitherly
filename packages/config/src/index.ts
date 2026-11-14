@@ -41,6 +41,11 @@ const schema = z
       .string()
       .refine((v) => Buffer.from(v, "base64").length === 32, "AITHERLY_LOCAL_KEK must be 32 bytes, base64")
       .optional(),
+    /** Previous KEKs (comma-separated base64) kept only to decrypt secrets wrapped before a rotation. */
+    AITHERLY_LOCAL_KEK_PREVIOUS: z
+      .string()
+      .refine((v) => v.split(",").every((k) => Buffer.from(k.trim(), "base64").length === 32), "AITHERLY_LOCAL_KEK_PREVIOUS must be 32-byte base64 keys, comma-separated")
+      .optional(),
     AITHERLY_DEMO_AUTH: bool.default("false"),
     /** Opt-in: allow demo sign-in in an optimised local build. Only honoured for a localhost WEB_URL. */
     AITHERLY_LOCAL_BUILD: bool.default("false"),
@@ -266,6 +271,9 @@ export function testIdentityProviderEnabled(provider: "google" | "github"): bool
 export function resetEnvForTests() { cached = null; }
 
 /** The local key-encryption key (32 bytes). Throws in processes that are not given one. */
+export function previousKeks(): Buffer[] {
+  return (env().AITHERLY_LOCAL_KEK_PREVIOUS ?? "").split(",").map((k) => k.trim()).filter(Boolean).map((k) => Buffer.from(k, "base64"));
+}
 export function localKek(): Buffer {
   const k = env().AITHERLY_LOCAL_KEK;
   if (!k) throw new Error("AITHERLY_LOCAL_KEK is not configured for this process.");

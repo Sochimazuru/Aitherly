@@ -6,6 +6,11 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  // Restrictive directives that do not depend on script nonces (scripts stay governed by Next's defaults).
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'" },
+  // HTTPS only, for two years, in production builds (local http://localhost must keep working).
+  ...(process.env.NODE_ENV === "production" && !/localhost|127\.0\.0\.1/.test(process.env.WEB_URL ?? "")
+    ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }] : []),
 ];
 
 const config: NextConfig = {

@@ -77,7 +77,10 @@ const schema = z
     /** capture = store in core.email_outbox only (local and test); resend = deliver via Resend. */
     EMAIL_PROVIDER: z.enum(["capture", "resend"]).default("capture"),
     RESEND_API_KEY: z.string().optional(),
+    /** Sender, on the verified Resend domain, e.g. "Aitherly <no-reply@mail.theaitherly.com>". */
     EMAIL_FROM: z.string().optional(),
+    /** Test-only: loopback stand-in for the Resend API. */
+    RESEND_API_BASE: z.string().url().optional(),
 
     // ── Payments. Provider code is mode-independent; only these values change between test and live.
     PAYMENTS_PROVIDER: z.enum(["mock", "paystack", "flutterwave"]).default("mock"),
@@ -125,7 +128,8 @@ const schema = z
     if (v.EMAIL_PROVIDER === "resend" && (!v.RESEND_API_KEY || !v.EMAIL_FROM)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["RESEND_API_KEY"], message: "EMAIL_PROVIDER=resend needs RESEND_API_KEY and EMAIL_FROM." });
     if (!!v.GOOGLE_CLIENT_ID !== !!v.GOOGLE_CLIENT_SECRET) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["GOOGLE_CLIENT_SECRET"], message: "Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither." });
     if (!!v.GITHUB_CLIENT_ID !== !!v.GITHUB_CLIENT_SECRET) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["GITHUB_CLIENT_SECRET"], message: "Set both GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET, or neither." });
-    for (const k of ["GOOGLE_ISSUER_OVERRIDE", "GITHUB_BASE_OVERRIDE"] as const) {
+    if (v.EMAIL_FROM && !/^(?:[^<>@\s][^<>@]*<)?[^<>@\s]+@[^<>@\s]+\.[a-z]{2,}>?$/i.test(v.EMAIL_FROM.trim())) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["EMAIL_FROM"], message: 'EMAIL_FROM must be an address or "Name <address>".' });
+    for (const k of ["GOOGLE_ISSUER_OVERRIDE", "GITHUB_BASE_OVERRIDE", "RESEND_API_BASE"] as const) {
       if (v[k] && (deployed || !isLocalUrl(v[k]!))) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [k], message: `${k} may only point at a loopback test server outside production.` });
     }
     // Payment configuration must be internally consistent, or nothing payment-related starts.

@@ -42,6 +42,9 @@ Render deploys every service as soon as a Blueprint is created. The services can
    | `DATABASE_SSL_CA` | both | The full PEM text of `deploy/certs/supabase-root-2021-ca.crt` (a public certificate, SHA-256 `80:70:25:AD…:CA:FA`). Paste it with its line breaks. A single line with `\n` escapes also works. |
    | `AITHERLY_LOCAL_KEK` | worker | 32 random bytes, base64 encoded. It must be **identical** to the staging web app's value on Vercel, because the worker decrypts workspace provider keys the web app stored. Generate it once, for example with `openssl rand -base64 32` in your own terminal, and put the same value in both places. |
    | `WEB_URL` | worker | The staging web app's public URL on Vercel, for example `https://aitherly-staging.vercel.app`. |
+   | `RESEND_API_KEY` | worker | The Resend API key for the verified sending domain `mail.theaitherly.com`. A secret: only in Render (and Vercel), never in Git. |
+   | `EMAIL_FROM` | worker | The sender on the verified domain, for example `Aitherly <no-reply@mail.theaitherly.com>`. It must be a plain address or `Name <address>`, otherwise the worker refuses to start. |
+
 
 3. **Check the cost.** Both services use the `starter` instance type, a paid plan; background workers have no free plan. Check current prices on Render's pricing page before applying.
 
@@ -63,6 +66,27 @@ Render deploys every service as soon as a Blueprint is created. The services can
    - `aitherly-worker` → **Logs** shows `[worker] … ready (concurrency 4, payments: mock)` and no configuration errors.
    - Open `https://aitherly-site-host.onrender.com/health` in a browser (the exact subdomain is shown on the service page).
 10. Leave auto-deploy off. Deploy later changes with **Manual Deploy** → **Deploy latest commit** on each service.
+
+## Account email (staging)
+
+The staging worker delivers account email through **Resend**. `render.yaml` sets `EMAIL_PROVIDER=resend` for `aitherly-worker` only; the site host sends no email.
+
+**How it works:**
+- The web app (Vercel, also `EMAIL_PROVIDER=resend`) writes each message to `core.email_outbox` as `queued`, in the same transaction as the action that caused it.
+- The worker's sweep (every 10 s) sends queued messages through Resend's API with the outbox id as the `Idempotency-Key`.
+- Each message is claimed and sent inside its own database transaction (row lock held until the result is recorded), so two workers or overlapping sweeps never send the same message twice.
+
+**Outcomes:**
+
+| Resend response | Result |
+|---|---|
+| 2xx | `sent`, with the Resend message id stored |
+| 408, 429, 5xx, timeout, network error | Stays `queued` with the error recorded; retried on the next sweep with the same idempotency key |
+| Any other 4xx (for example an invalid sender) | `failed`, not retried |
+
+**Required on the worker:** `EMAIL_PROVIDER=resend` (set by the Blueprint), `RESEND_API_KEY` and `EMAIL_FROM` (secrets, `sync: false`). With `EMAIL_PROVIDER=resend`, the worker refuses to start without both.
+
+**Existing service:** Render ignores `sync: false` variables when it syncs an existing Blueprint, so values already saved in the worker's Environment page are kept. If the worker still shows `EMAIL_PROVIDER=capture`, a Blueprint sync changes it to `resend`. Changing it by hand on the Environment page is equivalent. Either way the change takes effect on the next deploy.
 
 ## Validation performed
 

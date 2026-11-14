@@ -3,7 +3,7 @@ import { billing, can } from "@aitherly/core";
 import { usageSummary } from "@aitherly/infra";
 import { Badge, Card, CardHeader, Credits, KeyValue, PageHeader, Section, cx, timeAgo } from "@/components/ui";
 import { requireWorkspace, wsTx } from "@/lib/server/auth";
-import { Checkout } from "./checkout-buttons";
+import { Checkout, CancelPlan } from "./checkout-buttons";
 import { paymentsNote } from "@/lib/server/site-facts";
 import Link from "next/link";
 import { paymentsBadge } from "@/lib/server/site-facts";
@@ -20,6 +20,7 @@ export default async function Billing({ params }: { params: Promise<{ ws: string
     grants: await tx.as("app_billing", () => tx.many("SELECT * FROM billing.credit_grant ORDER BY created_at DESC")),
     ledger: await tx.as("app_billing", () => tx.many("SELECT l.*, g.bucket FROM billing.ledger_entry l LEFT JOIN billing.credit_grant g ON g.id = l.grant_id ORDER BY l.at DESC, l.id DESC LIMIT 60")),
     quotas: await tx.as("app_billing", () => tx.many("SELECT * FROM billing.quota_usage ORDER BY quota_key")),
+    sub: await tx.as("app_billing", () => tx.maybe<{ status: string; period_end: string | null }>("SELECT status, to_char(period_end, 'DD Mon YYYY') AS period_end FROM billing.subscription")),
     holds: await tx.as("app_billing", () => tx.many("SELECT action, amount_held, created_at FROM billing.reservation WHERE status = 'held' AND parent_reservation_id IS NULL ORDER BY created_at DESC")),
   }));
   const daily = await wsTx(principal, "app_runtime", (tx) => usageSummary(tx, 30));
@@ -75,6 +76,9 @@ export default async function Billing({ params }: { params: Promise<{ ws: string
           {d.plans.map((p) => (
             <Card key={p.key} className={cx("flex flex-col gap-3 p-4", p.key === d.plan.key && "border-spruce")}>
               <div className="flex items-center justify-between"><span className="title-card">{p.name}</span>{p.key === d.plan.key && <Badge tone="spruce">Current</Badge>}</div>
+              {p.key === d.plan.key && p.price_cents > 0 && d.sub && (d.sub.status === "non_renewing"
+                ? <p className="caption" data-testid="plan-ending">Ends on {d.sub.period_end}; it will not renew.</p>
+                : d.sub.period_end && <div className="flex items-center justify-between gap-2"><span className="caption">Renews on {d.sub.period_end}</span>{canManage && <CancelPlan ws={ws} endsOn={d.sub.period_end} />}</div>)}
               <div><span className="text-2xl font-semibold">{usd(p.price_cents)}</span>{p.price_cents > 0 && <span className="caption"> a month</span>}</div>
               <ul className="flex flex-col gap-1 text-[13px] text-ink-2"><li>{p.monthly_credits.toLocaleString("en-US")} credits a month</li><li>Panels up to {p.quotas.panel_size_max} personas</li><li>{p.quotas.published_pages} published page{p.quotas.published_pages === 1 ? "" : "s"}</li><li>{p.byok ? "Bring your own model key" : "Platform model only"}</li></ul>
               {canManage && p.key !== d.plan.key && <Checkout ws={ws} item={{ plan: p.key }} label={`Switch to ${p.name}`} />}
@@ -90,7 +94,7 @@ export default async function Billing({ params }: { params: Promise<{ ws: string
           ))}
         </div>
         {!canManage && <p className="caption">Only owners can change the plan or buy credits.</p>}
-        <p className="caption">Billing is governed by the <Link className="underline underline-offset-4" href="/legal/terms#billing">Terms of Service</Link>. Payment data is handled as described in the <Link className="underline underline-offset-4" href="/legal/privacy">Privacy Policy</Link>.</p>
+        <p className="caption">Billing is governed by the <Link className="underline underline-offset-4" href="/legal/terms#billing">Terms of Service</Link>. Payment data is handled as described in the <Link className="underline underline-offset-4" href="/legal/privacy">Privacy Policy</Link>. Questions about plans and credits: <Link className="underline underline-offset-4" href="/faq#topic-billing">Billing FAQ</Link>.</p>
       </Section>
     </div>
   );

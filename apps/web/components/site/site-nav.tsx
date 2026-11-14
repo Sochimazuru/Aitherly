@@ -47,7 +47,7 @@ export function SiteNav({ signedIn, overlay = false }: { signedIn: boolean; over
   const link = (on: boolean) => cx("rounded-full px-4 py-1.5 text-sm font-medium transition-colors", on ? "bg-white/10 text-white" : "text-white/80 hover:bg-white/10 hover:text-white");
   const mobileItems = [
     { href: "/product", label: "Product" }, { href: "/how-it-works", label: "How it works" },
-    { href: "#solutions", label: "Solutions" }, { href: "/pricing", label: "Pricing" }, { href: "/about", label: "About" }, { href: "/contact", label: "Contact" },
+    { href: "#solutions", label: "Solutions" }, { href: "/pricing", label: "Pricing" }, { href: "/faq", label: "FAQ" }, { href: "/about", label: "About" }, { href: "/contact", label: "Contact" },
   ];
 
   return (
@@ -75,6 +75,7 @@ export function SiteNav({ signedIn, overlay = false }: { signedIn: boolean; over
               </div>
             </div>
             <Link href="/pricing" className={link(active("/pricing"))} aria-current={active("/pricing") ? "page" : undefined}>Pricing</Link>
+            <Link href="/faq" className={link(active("/faq"))} aria-current={active("/faq") ? "page" : undefined}>FAQ</Link>
           </nav>
           {!signedIn && <Link href="/login" className="flex items-center rounded-full bg-white/10 px-5 text-sm font-medium text-white/80 backdrop-blur-lg transition-colors hover:bg-white/15 hover:text-white">Sign in</Link>}
           <Link href={cta.href} style={CTA_GRADIENT} className="flex items-center self-stretch rounded-full px-5 text-sm font-medium text-white transition-opacity hover:opacity-90 active:scale-[0.98]">{cta.label}</Link>

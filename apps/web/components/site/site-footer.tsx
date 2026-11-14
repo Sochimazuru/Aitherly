@@ -9,7 +9,7 @@ export function SiteFooter() {
   const cols = [
     { title: "Product", links: [{ href: "/product", label: "Overview" }, { href: "/how-it-works", label: "How it works" }, { href: "/pricing", label: "Pricing" }] },
     { title: "Solutions", links: SOLUTIONS.map((s) => ({ href: s.href, label: s.label })) },
-    { title: "Company", links: [{ href: "/about", label: "About" }, { href: "/contact", label: "Contact" }, { href: "/login", label: "Sign in" }, { href: "/legal/privacy", label: "Privacy" }, { href: "/legal/terms", label: "Terms" }] },
+    { title: "Company", links: [{ href: "/about", label: "About" }, { href: "/faq", label: "FAQ" }, { href: "/contact", label: "Contact" }, { href: "/login", label: "Sign in" }, { href: "/legal/privacy", label: "Privacy" }, { href: "/legal/terms", label: "Terms" }] },
   ];
   return (
     <footer className="border-t border-white/[0.06] bg-paper">

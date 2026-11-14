@@ -4,11 +4,12 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
-  House, Lightbulb, Compass, PenNib, Robot, Megaphone, Stamp, Bell, Coins, GearSix, CaretUpDown, List, X, SignOut, Check, Plus, UserCircle,
+  House, Lightbulb, Compass, PenNib, Robot, Megaphone, Stamp, Bell, Coins, GearSix, CaretUpDown, List, X, SignOut, Check, Plus, UserCircle, Question, Signpost,
 } from "@phosphor-icons/react";
 import { Avatar, Badge, Credits, Logo, cx } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { Button, Dialog, Field, Input } from "@/components/ui/client";
+import { replayTour } from "./product-tour";
 
 interface Props {
   ws: { slug: string; name: string; plan: string; role: string };
@@ -16,15 +17,17 @@ interface Props {
   user: { name: string; email: string };
   counts: { approvals: number; notifications: number };
   credits: number;
+  /** Environment badge (hidden in production). */
+  stage: "local" | "staging" | "production";
 }
 
 const PRIMARY = [
   { href: "", label: "Overview", icon: House },
-  { href: "/projects", label: "Projects", icon: Lightbulb },
-  { href: "/founder", label: "Founder Intelligence", icon: Compass },
-  { href: "/design", label: "Design Studio", icon: PenNib },
-  { href: "/agents", label: "AI Agents", icon: Robot },
-  { href: "/growth", label: "Growth", icon: Megaphone },
+  { href: "/projects", label: "Projects", icon: Lightbulb, tour: "nav-projects" },
+  { href: "/founder", label: "Founder Intelligence", icon: Compass, tour: "nav-founder" },
+  { href: "/design", label: "Design Studio", icon: PenNib, tour: "nav-design" },
+  { href: "/agents", label: "AI Agents", icon: Robot, tour: "nav-agents" },
+  { href: "/growth", label: "Growth", icon: Megaphone, tour: "nav-growth" },
   { href: "/approvals", label: "Approvals", icon: Stamp, count: "approvals" as const },
 ];
 const SECONDARY = [
@@ -36,13 +39,13 @@ const SECONDARY = [
 function NavLinks({ base, counts, onNavigate }: { base: string; counts: Props["counts"]; onNavigate?: () => void }) {
   const path = usePathname();
   const active = (href: string) => (href === "" ? path === base : path === base + href || path.startsWith(base + href + "/"));
-  const item = (n: { href: string; label: string; icon: (typeof PRIMARY)[number]["icon"]; count?: keyof Props["counts"] }, i: number) => {
+  const item = (n: { href: string; label: string; icon: (typeof PRIMARY)[number]["icon"]; count?: keyof Props["counts"]; tour?: string }, i: number) => {
     const Icon = n.icon;
     const on = active(n.href);
     const c = n.count ? counts[n.count] : 0;
     return (
       <li key={n.href} style={{ animationDelay: `${Math.min(i, 6) * 30}ms` }}>
-        <Link href={base + n.href} onClick={onNavigate} aria-current={on ? "page" : undefined}
+        <Link href={base + n.href} onClick={onNavigate} aria-current={on ? "page" : undefined} data-tour={n.tour}
           className={cx("group relative flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] transition-colors duration-200",
             on ? "bg-surface font-medium text-ink shadow-[0_1px_2px_rgb(0_0_0/0.5)] ring-1 ring-line" : "text-ink-2 hover:bg-paper-2 hover:text-ink")}>
           <Icon size={17} weight={on ? "fill" : "regular"} className={cx("shrink-0", on ? "text-spruce" : "text-muted group-hover:text-ink-2")} />
@@ -58,6 +61,13 @@ function NavLinks({ base, counts, onNavigate }: { base: string; counts: Props["c
       <div className="flex flex-col gap-1.5">
         <div className="eyebrow px-2.5">Workspace</div>
         <ul className="flex flex-col gap-0.5">{SECONDARY.map(item)}</ul>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <div className="eyebrow px-2.5">Help</div>
+        <ul className="flex flex-col gap-0.5">
+          <li><Link href="/faq" onClick={onNavigate} className="group flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] text-ink-2 transition-colors duration-200 hover:bg-paper-2 hover:text-ink"><Question size={17} className="shrink-0 text-muted group-hover:text-ink-2" />Help and FAQ</Link></li>
+          <li><button type="button" onClick={() => { onNavigate?.(); setTimeout(replayTour, 250); }} data-testid="replay-tour" className="group flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] text-ink-2 transition-colors duration-200 hover:bg-paper-2 hover:text-ink"><Signpost size={17} className="shrink-0 text-muted group-hover:text-ink-2" />Replay product tour</button></li>
+        </ul>
       </div>
     </nav>
   );
@@ -116,7 +126,7 @@ function WorkspaceSwitcher({ ws, workspaces }: Pick<Props, "ws" | "workspaces">)
 function Footer({ user, base, credits }: { user: Props["user"]; base: string; credits: number }) {
   return (
     <div className="flex flex-col gap-2">
-      <Link href={`${base}/billing`} className="flex items-center justify-between rounded-lg border border-line bg-surface px-2.5 py-2 text-[12.5px] transition-colors hover:border-line-strong">
+      <Link href={`${base}/billing`} data-tour="credits" className="flex items-center justify-between rounded-lg border border-line bg-surface px-2.5 py-2 text-[12.5px] transition-colors hover:border-line-strong">
         <span className="text-muted">Credits available</span><Credits value={credits} className="text-ink" />
       </Link>
       <div className="flex items-center gap-2 rounded-lg px-1.5 py-1">
@@ -141,7 +151,7 @@ export function Sidebar(props: Props) {
   return (
     <>
       <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col gap-5 border-r border-line bg-paper px-3 py-4 lg:flex">
-        <div className="flex items-center justify-between px-1.5"><Logo /><Badge tone="ember">Demo</Badge></div>
+        <div className="flex items-center justify-between px-1.5"><Logo />{props.stage !== "production" && <Badge tone="ember">{props.stage === "staging" ? "Staging" : "Local"}</Badge>}</div>
         <WorkspaceSwitcher ws={props.ws} workspaces={props.workspaces} />
         <div className="flex-1 overflow-y-auto"><NavLinks base={base} counts={props.counts} /></div>
         <Footer user={props.user} base={base} credits={props.credits} />
@@ -149,8 +159,8 @@ export function Sidebar(props: Props) {
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-paper/90 px-4 backdrop-blur-sm lg:hidden">
         <Link href={base}><Logo /></Link>
         <div className="flex items-center gap-2">
-          <Badge tone="ember">Demo</Badge>
-          <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} className="rounded-md p-2 text-ink hover:bg-paper-2"><List size={20} /></button>
+          {props.stage !== "production" && <Badge tone="ember">{props.stage === "staging" ? "Staging" : "Local"}</Badge>}
+          <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} data-tour="mobile-menu" className="rounded-md p-2 text-ink hover:bg-paper-2"><List size={20} /></button>
         </div>
       </header>
       <AnimatePresence>

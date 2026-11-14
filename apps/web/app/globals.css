@@ -125,6 +125,19 @@
 @keyframes caret { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
 @keyframes pulse-dot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.8); } }
 @keyframes shimmer { from { background-position: -240px 0; } to { background-position: 240px 0; } }
+@keyframes tour-nudge { 0%, 100% { transform: none; } 50% { transform: var(--nudge); } }
+
+/* Anchor links glide; sticky headers never cover the target. Native scrolling is never hijacked. */
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+html { scroll-padding-top: 88px; }
+
+/* Scroll reveal: content is visible by default (no-JS, crawlers, reduced motion); the
+   observer only animates elements that start below the fold. Transform and opacity only. */
+[data-reveal="pending"] { opacity: 0; transform: translateY(14px); }
+[data-reveal="shown"] { opacity: 1; transform: none; transition: opacity 600ms var(--ease-out), transform 600ms var(--ease-out); }
+
+/* Route changes: a short fade of the incoming page (template.tsx), no layout movement. */
+.route-enter { animation: enter-fade 220ms var(--ease-out) both; }
 
 .animate-enter { animation: enter-up var(--dur-3) var(--ease-out) both; }
 .animate-fade { animation: enter-fade var(--dur-2) var(--ease-out) both; }
@@ -140,6 +153,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .animate-enter, .stagger > * { animation: enter-fade 150ms linear both; animation-delay: 0ms !important; }
-  .live-dot, .stream-caret::after, .skeleton { animation: none; }
+  .live-dot, .stream-caret::after, .skeleton, .route-enter { animation: none; }
+  [data-reveal] { opacity: 1 !important; transform: none !important; }
   *, *::before, *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }

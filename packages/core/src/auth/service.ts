@@ -464,4 +464,18 @@ export async function acceptInvitation(token: string, raw: string): Promise<stri
   return r.r;
 }
 
+// ── Product tour (per user). Writes are keyed by the session's own user id, never by input.
+export type TourStatus = "pending" | "in_progress" | "completed" | "skipped";
+export async function tourState(userId: string): Promise<{ status: TourStatus; step: number; isDemo: boolean }> {
+  const r = await authTx((tx) => tx.one<{ tour_status: TourStatus; tour_step: number; is_demo: boolean }>(`SELECT tour_status, tour_step, is_demo FROM core."user" WHERE id = $1`, [userId]));
+  return { status: r.tour_status, step: r.tour_step, isDemo: r.is_demo };
+}
+export async function setTourState(token: string, input: { status: TourStatus; step: number }) {
+  const s = await sessionByToken(token);
+  if (!s) throw new AppError("unauthenticated", "Sign in to continue");
+  const step = Math.max(0, Math.min(50, Math.floor(input.step)));
+  await authTx((tx) => tx.query(`UPDATE core."user" SET tour_status = $2, tour_step = $3, tour_updated_at = now() WHERE id = $1`, [s.user_id, input.status, step]), s.user_id);
+  return { status: input.status, step };
+}
+
 export type { ExternalIdentity };

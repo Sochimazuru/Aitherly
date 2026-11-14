@@ -47,3 +47,24 @@ export function Checkout({ ws, item, label, small, summary }: { ws: string; item
     </>
   );
 }
+
+/** Cancels renewal of the current paid plan. It stays active until the end of the paid period. */
+export function CancelPlan({ ws, endsOn }: { ws: string; endsOn: string }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [cancel, busy] = useAction(() => api<{ status: string; endsOn: string }>(`/api/v1/w/${ws}/billing/subscription/cancel`, { body: {} }), {
+    success: (r) => `Your plan will not renew. It stays active until ${r.endsOn}.`,
+    onDone: () => { setOpen(false); router.refresh(); },
+  });
+  return (
+    <>
+      <Button size="sm" variant="ghost" onClick={() => setOpen(true)} data-testid="cancel-plan">Cancel plan</Button>
+      <Dialog open={open} onClose={() => setOpen(false)} title="Cancel your plan?" description={`Your plan stays active until ${endsOn}. After that the workspace moves to the free Starter plan. Your content is kept.`}>
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => setOpen(false)}>Keep plan</Button>
+          <Button variant="primary" loading={busy} onClick={() => cancel()} data-testid="cancel-plan-confirm">Cancel renewal</Button>
+        </div>
+      </Dialog>
+    </>
+  );
+}

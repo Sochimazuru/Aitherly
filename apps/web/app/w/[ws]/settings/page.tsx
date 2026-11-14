@@ -8,12 +8,13 @@ import { ProfileForm } from "../profile/profile-form";
 import { NotificationPrefs } from "./notification-prefs";
 import { WorkspaceName, Members, Invitations, Providers } from "./settings-client";
 import { serviceFacts, paymentsBadge } from "@/lib/server/site-facts";
+import { ReplayTourButton } from "@/components/shell/replay-tour-button";
 
 export const metadata: Metadata = { title: "Settings" };
 
 const SECTIONS = [
   ["general", "General"], ["profile", "Profile"], ["workspace", "Workspace"], ["team", "Team and permissions"], ["notifications", "Notifications"],
-  ["usage", "Usage and plan"], ["ai", "AI provider configuration"], ["security", "Security"], ["integrations", "Integrations"],
+  ["usage", "Usage and plan"], ["ai", "AI provider configuration"], ["security", "Security"], ["help", "Help"], ["integrations", "Integrations"],
 ] as const;
 
 function integrations() {
@@ -172,6 +173,16 @@ export default async function Settings({ params }: { params: Promise<{ ws: strin
                 </ul>
               </Card>
             )}
+          </div>
+
+          <div id="help" className="scroll-mt-6">
+            <Section title="Help" description="Answers to common questions, and the guided tour of the workspace.">
+              <Card className="flex flex-wrap items-center gap-3 p-4">
+                <ReplayTourButton />
+                <Link href="/faq" className="text-[13px] text-ink-2 underline underline-offset-4 hover:text-ink">Help and FAQ</Link>
+                <Link href="/contact?topic=support" className="text-[13px] text-ink-2 underline underline-offset-4 hover:text-ink">Contact support</Link>
+              </Card>
+            </Section>
           </div>
 
           <div id="integrations" className="scroll-mt-6">

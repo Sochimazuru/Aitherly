@@ -5,6 +5,7 @@ import { ArrowRight } from "@/components/icons";
 import { cx } from "@/components/ui";
 import { getUser } from "@/lib/server/auth";
 import { SiteNav } from "./site-nav";
+import { Reveal } from "@/components/ui/reveal";
 
 export async function SiteHeader() {
   const signedIn = !!(await getUser());
@@ -57,7 +58,7 @@ export function Band({ eyebrow, title, body, children, tone = "plain", id }: { e
           <h2 className="text-3xl font-semibold leading-[1.15] tracking-tight text-white [text-wrap:balance] sm:text-[2.25rem]">{title}</h2>
           {body && <p className="max-w-md text-base leading-relaxed text-muted">{body}</p>}
         </div>
-        <div>{children}</div>
+        <Reveal>{children}</Reveal>
       </Container>
     </section>
   );

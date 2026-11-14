@@ -39,7 +39,7 @@ export default async function Dashboard({ params }: { params: Promise<{ ws: stri
     <div className="flex flex-col gap-8">
       <PageHeader eyebrow={new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} title={`${greet}, ${user.display_name.split(" ")[0]}`}
         description={d.approvals.length ? `${d.approvals.length === 1 ? "One action is" : `${d.approvals.length} actions are`} waiting for an approval before an agent can continue.` : "Nothing is blocked. Here is where each venture stands and what to do next."}
-        actions={<><ButtonLink href={`${base}/agents`} variant="secondary"><Sparkle size={16} />Start an agent task</ButtonLink><ButtonLink href={`${base}/projects?new=1`} variant="primary">New venture</ButtonLink></>} />
+        actions={<><ButtonLink href={`${base}/agents`} variant="secondary"><Sparkle size={16} />Start an agent task</ButtonLink><ButtonLink href={`${base}/projects?new=1`} variant="primary" data-tour="start">New venture</ButtonLink></>} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex flex-col gap-6">

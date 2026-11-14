@@ -60,8 +60,15 @@ export function registerAgentResponders() {
     return { text: `Plan for "${sentence(input.text).slice(0, 70)}":\n${tasks.map((t, i) => `${i + 1}. ${t}`).join("\n")}`, data: { tasks, handoff: { to: "agents.copywriter", reason: "Draft the waitlist announcement" } } };
   });
 
-  registerMockResponder("agents.synthesis", (input: { parts: { agent: string; text: string }[] }) => ({
-    text: `Combined view from ${input.parts.length} specialists:\n\n${input.parts.map((p) => `${p.agent}: ${p.text.split("\n")[0]}`).join("\n\n")}\n\nWhere they agree: start small, measure, then decide.`,
-    data: {},
-  }));
+  // Same structure the live prompt requires: overview, one paragraph per specialist, closing "Next step:" line.
+  registerMockResponder("agents.synthesis", (input: { parts: { agent: string; text: string }[] }) => {
+    const first = (s: string) => (s.split("\n")[0].match(/^.*?[.!?](\s|$)/)?.[0] ?? s.split("\n")[0]).trim();
+    const last = input.parts[input.parts.length - 1];
+    const reply = [
+      `Combined view from ${input.parts.length} specialist${input.parts.length === 1 ? "" : "s"}: start small, measure, then decide.`,
+      ...input.parts.map((p) => `${p.agent}: ${first(p.text)}`),
+      `Next step: ${last ? first(last.text).replace(/^\d+\.\s*/, "") : "pick one small test and run it this week."}`,
+    ].join("\n\n");
+    return { text: reply, data: { reply } };
+  });
 }

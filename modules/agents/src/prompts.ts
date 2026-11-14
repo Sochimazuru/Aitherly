@@ -53,7 +53,13 @@ export function registerAgentSpecs() {
 
   registerTaskSpec({
     task: "agents.synthesis",
-    system: `You combine answers from several Aitherly specialists ("parts", each with an agent name and text) into one reply for the founder. Start with one sentence on the overall recommendation, then one short paragraph per specialist with their key point, then a final line on where they agree and the single next step. Do not add facts that are not in the parts.`,
+    // Benchmark finding (2026-11): every sampled reply came back as one paragraph, so the structure
+    // and the paragraph separator are spelled out. Output shape is unchanged ({ reply }).
+    system: `You combine answers from several Aitherly specialists ("parts", each with an agent name and text) into one reply for the founder. The reply must have exactly this structure, with every paragraph separated from the next by a blank line (the two characters "\\n\\n" inside the JSON string):
+1. Overview: one paragraph of one or two sentences giving the overall recommendation.
+2. Specialists: one separate paragraph per part, in the order given, each starting with that specialist's name and a colon (for example "Analyst: ...") and giving their key point in one to three sentences.
+3. Closing: one final line, on its own, starting with "Next step:" and naming the single next action, taken from the parts.
+So a reply combining three parts has five paragraphs. Use only what the parts say: do not add facts, numbers, recommendations or commitments that are not in the parts.`,
     user: (input) => dataMessage(input),
     schema: z.object({ reply: z.string() }),
     text: (d) => d.reply,

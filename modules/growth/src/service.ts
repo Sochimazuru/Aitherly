@@ -24,18 +24,20 @@ export async function defaultContent(tx: Tx, projectId: string): Promise<Landing
   const problem = (b.problem || "").replace(/[.\s]+$/, "").split(/,|;| and /)[0].trim();
   return {
     headline: (p.tagline || b.solution || `${p.name}, built for ${who.toLowerCase()}`).replace(/[.\s]+$/, "").slice(0, 110),
-    subheadline: b.solution ? `${b.solution.replace(/[.\s]+$/, "")}. Join the waitlist to be first in.`.slice(0, 290) : problem ? `For ${who.toLowerCase()}: ${problem.charAt(0).toLowerCase()}${problem.slice(1)}. There is a better way.`.slice(0, 290) : `Join the waitlist and be first to try ${p.name}.`,
+    // Neutral waitlist wording: no access process, priority, launch date or user numbers are promised.
+    // The founder adds any of those in the editor only if they are true.
+    subheadline: b.solution ? `${b.solution.replace(/[.\s]+$/, "")}. Join the waitlist for email updates.`.slice(0, 290) : problem ? `For ${who.toLowerCase()}: ${problem.charAt(0).toLowerCase()}${problem.slice(1)}. There is a better way.`.slice(0, 290) : `Join the waitlist for email updates about ${p.name}.`,
     cta: "Join the waitlist",
-    proof: "Early access opens in small groups",
+    proof: "",
     benefits: [
       { title: "Made for one job", body: (b.differentiation || `${p.name} focuses on the problem you actually have.`).slice(0, 220) },
       { title: "Quick to start", body: "Set up in minutes, with a real person on hand if you get stuck." },
       { title: "Fair from day one", body: "Clear pricing, no lock in, and you can leave whenever you like." },
     ],
-    steps: ["Join the waitlist with your email", "Get an invite when your group opens", "Tell us what to build next"],
+    steps: ["Join the waitlist with your email", "Receive email updates about the product", "Tell us what you need from it"],
     faq: [
-      { q: "When does it open?", a: "We invite people in small groups so every early user gets attention. You will hear from us by email." },
-      { q: "What will you do with my email?", a: "Only send updates about this product. You can unsubscribe in one click, and we never share it." },
+      { q: "Is there a launch date?", a: "Not yet. If you join the waitlist, you will receive email updates about this product. Joining does not reserve a place or guarantee access." },
+      { q: "What will you do with my email?", a: "Only send you email updates about this product. You can unsubscribe at any time, and your email will not be shared." },
     ],
     consentText: DEFAULT_CONSENT,
     accent: "#2F6B57",

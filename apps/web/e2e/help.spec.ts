@@ -57,7 +57,7 @@ test.describe("legal pages", () => {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(h1);
       const text = await page.locator("body").innerText();
       expect(text).toContain("CLASSY-TEK LTD");
-      expect(text).not.toMatch(/to be confirmed|Okoroji|Port Harcourt/i);
+      expect(text).not.toMatch(/to be confirmed|registered address|street/i);
     });
   }
   test("sign-up links the Terms and Privacy Policy", async ({ page }) => {

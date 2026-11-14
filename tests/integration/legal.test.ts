@@ -59,7 +59,8 @@ describe("consent records", () => {
 describe("company identity", () => {
   it("uses the CAC record of the operating company", () => {
     expect(COMPANY).toMatchObject({ name: "CLASSY-TEK LTD", registration: "RC 1002758", country: "Nigeria", identity: "CLASSY-TEK LTD (RC 1002758), Nigeria" });
-    expect(JSON.stringify(COMPANY)).not.toMatch(/street|okoroji|harcourt|address/i);
+    expect(Object.keys(COMPANY).sort()).toEqual(["brand", "country", "identity", "name", "registration", "website"]); // no address field
+    expect(JSON.stringify(COMPANY)).not.toMatch(/street|address/i);
   });
 });
 

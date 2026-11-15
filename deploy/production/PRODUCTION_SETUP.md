@@ -1,26 +1,42 @@
-# Production setup (prepared, not created)
+# Production setup (prepared; only the empty Supabase project exists)
 
-Nothing in this guide has been created or deployed. Production is a separate stack from
+The owner has created the empty Supabase project `aitherly-production` (step 1); it has not been
+migrated yet. Nothing else in this guide has been created or deployed. Production is a separate stack from
 staging: its own Supabase project, Render environment, Vercel production environment,
 credentials, OAuth apps and encryption key. Staging values are never reused.
 
 Order: 1 Supabase → 2 secrets → 3 Render → 4 Vercel → 5 OAuth → 6 checks → 7 domain.
-Steps 1, 3, 4 and 7 create paid resources or change customer-facing traffic: each needs the
-owner's go-ahead at the time.
+Steps 1 (bootstrap), 3, 4 and 7 write to production, may create paid resources or change
+customer-facing traffic: each needs the owner's go-ahead at the time.
 
 ## 1. Supabase project `aitherly-production`
 
-1. Create a new project in the same organisation, region **eu-west-1** (same as staging, so the
-   documents' data-location statements stay true). Use the Pro plan for daily backups and
-   point-in-time recovery (Free has neither).
-2. Before migrating: Settings → API → **disable the Data API** (`db_schema` empty) and enable
-   **SSL enforcement**; disable the legacy anon and service_role keys. The app never uses them.
-3. Run the migrations with the existing runner, the same way as staging A3
-   (`deploy/staging/A3_RUNBOOK.md` and `scripts/supabase-staging-a3.mjs`, pointed at the
-   production project ref): session pooler port 5432, verified TLS, all migrations in order,
-   then set the `app_login` and `site_login` passwords interactively. Never `supabase db push`,
-   never `db:reset`. Do **not** run `db/seed.ts`: production has no demo users or data.
-4. Keep the `postgres` password and both login passwords in the password manager only.
+Created by the owner: ref `cgavsbzsvwvbpsjdmjef`, region **eu-west-1** (same as staging, so the
+documents' data-location statements stay true), **Free plan**. Free has **no automatic backups and
+no point-in-time recovery**: backups are manual, encrypted and kept off-site (runbook section 4).
+
+The full procedure is in `deploy/production/PRODUCTION_DATABASE_RUNBOOK.md`. In short:
+
+1. Before migrating: Settings → **disable the Data API** (no exposed schemas) and **enforce SSL**;
+   disable the legacy anon and service_role keys. The app never uses them.
+2. Owner-run, in your own terminal: `node scripts/supabase-production-bootstrap.mjs`. It verifies the
+   project id, name, region, status, Data API and SSL enforcement through the Management API, connects
+   to the session pooler with verified TLS, refuses a non-empty database, applies all 20 migrations
+   with the existing runner, sets the `app_login` and `site_login` passwords at hidden prompts, and
+   verifies roles, memberships, grants, ownership, forced RLS, migration history and both logins.
+   It does not use the Supabase CLI link (which stays on staging). Never `supabase db push`, never
+   `db:reset`, never `db/seed.ts`: production has no demo users or data.
+3. Keep the `postgres` password, both login passwords and the backup passphrase in the password
+   manager only, each as its own entry, none shared with staging.
+4. Backups need PostgreSQL 17 client tools (`pg_dump`, `pg_restore`) and `gpg` on the machine that
+   runs them (runbook section 4.2). Take and verify the first encrypted backup
+   (`node scripts/supabase-production-backup.mjs backup`), and test a restore into a throwaway project
+   or the local rehearsal, before any customer traffic.
+5. Re-check the database configuration at any time, read-only:
+   `node scripts/supabase-production-bootstrap.mjs --verify-only`.
+6. The Free plan limits the number of active projects per organisation; a restore project may require
+   pausing staging first. There is no provider-side recovery: if the project is lost, everything since
+   the last manual backup is lost.
 
 ## 2. Secrets (generate once for production)
 
@@ -31,7 +47,10 @@ owner's go-ahead at the time.
 | `ANTHROPIC_API_KEY` | Anthropic Console, a production workspace key with a monthly spend limit | Render worker + Vercel production |
 | `RESEND_API_KEY` | Resend, a key restricted to sending from `mail.theaitherly.com` | Render worker |
 | `PAYSTACK_SECRET_KEY` / `PAYSTACK_PUBLIC_KEY` | Paystack **test** keys until live is approved | Render worker + Vercel production |
-| `DATABASE_URL`, `SITE_DATABASE_URL` | Production pooler URLs (`app_login.<ref>`, `site_login.<ref>`) | as in staging, production values |
+| `DATABASE_URL`, `SITE_DATABASE_URL` | Production pooler URLs with users `app_login.cgavsbzsvwvbpsjdmjef` (transaction pooler 6543) and `site_login.cgavsbzsvwvbpsjdmjef`; host from `deploy/production/bootstrap-result.json` | `DATABASE_URL`: Vercel production + Render worker; `SITE_DATABASE_URL`: Render site host |
+| `postgres` password | Supabase dashboard (database settings) | Password manager only; used by the bootstrap and backup scripts at hidden prompts, never in Vercel or Render |
+| `app_login` / `site_login` passwords | Generated in the password manager, set by the bootstrap at hidden prompts | Password manager, then inside the two URLs above |
+| Backup passphrase | Generated in the password manager (long, random) | Password manager only, never next to the backup files, never in any service |
 
 Key rotation: to replace the KEK, set the new key as `AITHERLY_LOCAL_KEK` and the old one in
 `AITHERLY_LOCAL_KEK_PREVIOUS` on both Render and Vercel; new secrets use the new key, old ones
@@ -79,7 +98,11 @@ Create **separate** apps from staging:
 3. Run one AI task per module; confirm `infra.usage_event` rows have `mock=false` and a cost.
 4. Admin `/admin` loads for an allow-listed account and returns 404 for others.
 5. Paystack test checkout end to end (test card), webhook verified, credits granted once.
-6. `/legal/*`, `/faq` and the footer show CLASSY-TEK LTD (RC 1002758), Nigeria.
+6. The legal pages (`/legal/*`) name the operator, CLASSY-TEK LTD (RC 1002758), Nigeria, in their
+   content. The public footer shows only `© 2026 Aitherly`: no company registration, address or
+   personal details anywhere in the footer.
+7. `node scripts/supabase-production-bootstrap.mjs --verify-only` passes, and the first encrypted
+   backup has been taken, verified, copied off-site and test-restored (runbook section 4).
 
 ## 7. Domain (owner action, no DNS change until approved)
 
@@ -99,4 +122,5 @@ approval (`PAYMENTS_LIVE_APPROVED=true` and live Paystack keys) and are out of s
 | Contact and privacy requests | `/admin/messages` (new) | Answer from the Zoho inbox; privacy requests within 30 days |
 | Account deletions | Worker log `account deletion(s) completed` | Automatic after 30 days |
 | Data breach | — | `LEGAL_LAUNCH_CHECKLIST.md`: NDPC within 72 hours where required, customers within 48 hours (DPA) |
-| Backups | Supabase Pro daily backups + PITR | Restore into a new project, never over production |
+| Database configuration drift | `node scripts/supabase-production-bootstrap.mjs --verify-only` (read-only) after every change and monthly | Any failed check: stop and investigate before the next deploy |
+| Backups | **Free plan: none automatic, no PITR.** Manual encrypted backups (`scripts/supabase-production-backup.mjs`) before every migration and weekly, two off-site copies, 90-day maximum retention, quarterly restore test | Restore into a new project, never over production (runbook section 4.6) |

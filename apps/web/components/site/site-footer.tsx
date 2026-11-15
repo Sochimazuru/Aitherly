@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Logo } from "@/components/ui";
 import { SOLUTIONS } from "./nav-data";
 import { SocialIcons } from "./social-links";
-import { deploymentStatus, COMPANY } from "@/lib/server/site-facts";
+import { deploymentStatus } from "@/lib/server/site-facts";
 
 export function SiteFooter() {
   const status = deploymentStatus();
@@ -28,7 +28,8 @@ export function SiteFooter() {
         ))}
       </div>
       <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] px-5 py-5 text-[12px] text-faint sm:px-8 lg:px-12">
-        <span>© {new Date().getFullYear()} Aitherly · {COMPANY.identity}{status.stage !== "production" ? ` · ${status.stage}` : ""}</span><span>Every claim in the product is labelled: verified, assumption, simulated, AI generated or calculated.</span>
+        {/* Exactly "© 2026 Aitherly" in every environment: no company registration, personal details or stage suffix (owner requirement). The operator identity lives in the legal pages' content. */}
+        <span data-testid="footer-copyright">© 2026 Aitherly</span><span>Every claim in the product is labelled: verified, assumption, simulated, AI generated or calculated.</span>
       </div>
     </footer>
   );

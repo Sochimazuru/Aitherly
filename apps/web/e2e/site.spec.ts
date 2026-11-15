@@ -21,7 +21,9 @@ test.describe("public site", () => {
       expect(res?.status()).toBe(200);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(h1);
       expect(await page.getByRole("heading", { level: 1 }).count()).toBe(1);
-      await expect(page.getByRole("contentinfo")).toContainText("CLASSY-TEK LTD (RC 1002758), Nigeria");
+      // Footer: exactly "© 2026 Aitherly" (no stage suffix, even on this local build); no company registration or personal details.
+      await expect(page.getByTestId("footer-copyright")).toHaveText("© 2026 Aitherly");
+      await expect(page.getByRole("contentinfo")).not.toContainText(/CLASSY-TEK|RC 1002758|Nigeria/);
     });
   }
 

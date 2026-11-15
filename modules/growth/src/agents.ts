@@ -31,7 +31,7 @@ const publishPageTool: ToolDefinition<{ pageId: string }> = {
       await setPageStatus(tx, page.id, "published", res.id);
       if (res.version === 1) await notify(tx, { kind: "project.milestone", title: `Milestone: ${project.name} is live`, body: `"${page.title}" is published and accepting waitlist sign-ups.`, link: `/projects/${page.project_id}` }, "app_growth");
     });
-    return { url: localHosting(env().SITE_HOST_URL).publicUrl(res.slug), version: res.version };
+    return { url: localHosting(env().SITE_HOST_URL, env().SITE_HOST_DOMAIN).publicUrl(res.slug), version: res.version };
   },
 };
 
@@ -99,7 +99,7 @@ export const outreachAgent: AgentDefinition<{ audience: string; channel: "email"
     let pageUrl: string | null = null;
     if (i.pageId) {
       const page = await ctx.db("app_growth", (tx) => getPage(tx, i.pageId!));
-      if (page.status === "published") pageUrl = localHosting(env().SITE_HOST_URL).publicUrl(page.slug);
+      if (page.status === "published") pageUrl = localHosting(env().SITE_HOST_URL, env().SITE_HOST_DOMAIN).publicUrl(page.slug);
     }
     const r = await ctx.model({ task: "growth.outreach", input: { name: p.name, tagline: p.tagline, customer: b.customer ?? "", problem: b.problem ?? "", audience: i.audience, channel: i.channel, count: i.count, pageUrl }, stream: true, label: "Draft messages" });
     await ctx.tool("growth.save_drafts", { audience: i.audience, channel: i.channel, drafts: r.data.drafts });

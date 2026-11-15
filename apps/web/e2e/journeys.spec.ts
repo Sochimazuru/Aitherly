@@ -15,7 +15,7 @@ test("Journey A · founder: register, venture, validation, assumptions, business
   await page.waitForLoadState("networkidle").catch(() => {});
   await page.getByRole("button", { name: "Create a new demo account" }).click();
   await page.getByLabel("Your name").fill("Rowan Avery");
-  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Demo email").fill(email);
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL(/\/onboarding/);
   await page.getByTestId("onb-workspace").fill("Rowan's studio");

@@ -21,13 +21,15 @@ test.describe("public site", () => {
       expect(res?.status()).toBe(200);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(h1);
       expect(await page.getByRole("heading", { level: 1 }).count()).toBe(1);
-      await expect(page.getByRole("contentinfo")).toContainText("local demo");
+      // Footer: exactly "© 2026 Aitherly" (no stage suffix, even on this local build); no company registration or personal details.
+      await expect(page.getByTestId("footer-copyright")).toHaveText("© 2026 Aitherly");
+      await expect(page.getByRole("contentinfo")).not.toContainText(/CLASSY-TEK|RC 1002758|Nigeria/);
     });
   }
 
   test("pricing is read from the database and marked provisional", async ({ page }) => {
     await page.goto("/pricing");
-    await expect(page.getByRole("note")).toContainText("Provisional demo pricing");
+    await expect(page.getByRole("note")).toContainText("Pre-launch pricing");
     for (const name of ["Starter", "Builder", "Studio"]) await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
     await expect(page.getByText("$24", { exact: true })).toBeVisible();
   });
@@ -75,7 +77,7 @@ test.describe("public site", () => {
     await ctx.close();
   });
 
-  test("contact form validates, stores locally and sends no email", async ({ page }) => {
+  test("contact form validates and stores the message", async ({ page }) => {
     await page.goto("/contact");
     await page.getByRole("button", { name: "Send message" }).click();
     await expect(page.getByText("Enter your name.")).toBeVisible();
@@ -86,7 +88,7 @@ test.describe("public site", () => {
     await page.getByLabel("Message", { exact: true }).fill("I would like to see a walkthrough of the agents module.");
     await page.getByLabel(/I agree that Aitherly may store/).check();
     await page.getByRole("button", { name: "Send message" }).click();
-    await expect(page.getByTestId("contact-sent")).toContainText("no email was sent");
+    await expect(page.getByTestId("contact-sent")).toContainText("Your message has reached our team");
   });
 
   test("contact API refuses cross-site posts", async ({ request }) => {

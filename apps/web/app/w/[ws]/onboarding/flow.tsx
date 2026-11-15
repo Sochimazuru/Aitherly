@@ -26,7 +26,7 @@ export function OnboardingFlow({ ws, firstName, workspaceName, credits }: { ws: 
       <div className="flex flex-col gap-2 animate-enter">
         <span className="eyebrow">Welcome, {firstName}</span>
         <h1 className="text-3xl font-semibold tracking-tight">Let us set up your first venture</h1>
-        <p className="text-sm text-muted">Three short steps. You start with {credits} demo credits on the Starter plan.</p>
+        <p className="text-sm text-muted">Three short steps. You start with {credits} credits on the Starter plan.</p>
       </div>
       <ol className="flex gap-2" aria-label="Progress">
         {steps.map((s, i) => <li key={s} className="flex flex-1 flex-col gap-1.5"><span className={cx("h-1 rounded-full transition-colors duration-300", i <= step ? "bg-spruce" : "bg-paper-2")} /><span className={cx("text-[12px]", i === step ? "text-ink" : "text-muted")}>{s}</span></li>)}

@@ -15,7 +15,8 @@ export type AccountTemplate =
   | { kind: "change_email_confirm"; name: string; link: string; newEmail: string }
   | { kind: "oauth_signup_confirm"; link: string; provider: string }
   | { kind: "account_exists"; name: string; signInLink: string; resetLink: string }
-  | { kind: "security_notice"; name: string; event: string; detail: string };
+  | { kind: "security_notice"; name: string; event: string; detail: string }
+  | { kind: "workspace_invitation"; inviter: string; workspace: string; role: string; link: string };
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const PROVIDER = (p: string) => (p === "google" ? "Google" : p === "github" ? "GitHub" : p);
@@ -35,6 +36,8 @@ export function render(t: AccountTemplate): { subject: string; text: string; cta
       return { subject: "Confirm your email to finish signing up", text: `Hello,\n\nYou are creating an Aitherly account with ${PROVIDER(t.provider)}. Confirm this email address to finish. The link works once and expires in 1 hour.\n\nIf this was not you, ignore this email: no account is created.`, cta: { label: "Confirm and continue", href: t.link } };
     case "account_exists":
       return { subject: "You already have an Aitherly account", text: `${hi}\n\nSomeone tried to create an Aitherly account with this email address, which already has one. Nothing was changed and no accounts were joined.\n\nSign in: ${t.signInLink}\nForgot your password: ${t.resetLink}\n\nIf this was not you, you can ignore this email.` };
+    case "workspace_invitation":
+      return { subject: `${t.inviter} invited you to ${t.workspace} on Aitherly`, text: `Hello,\n\n${t.inviter} invited you to join the workspace "${t.workspace}" on Aitherly as ${t.role}. Sign in or create an account with this email address, then accept the invitation. The link expires in 14 days.\n\nIf you were not expecting this, you can ignore this email.`, cta: { label: "Accept invitation", href: t.link } };
     case "security_notice":
       return { subject: `Security notice: ${t.event}`, text: `${hi}\n\n${t.detail}\n\nIf this was you, no action is needed. If not, reset your password and review your sign-in methods in Settings, Security.` };
   }
@@ -60,28 +63,42 @@ export const link = (path: string, params: Record<string, string>) => `${authUrl
 
 /**
  * Deliver queued messages through Resend (https://resend.com/docs/api-reference/emails/send-email).
- * Called by the worker. Never logs addresses or bodies.
+ * Called by the worker; a no-op unless EMAIL_PROVIDER=resend. Never logs addresses or bodies.
+ *
+ * Each message is claimed and sent inside its own transaction, which keeps the row lock
+ * (FOR UPDATE SKIP LOCKED) until the outcome is recorded: two workers or overlapping sweeps can
+ * never send the same message. The outbox id is the Resend Idempotency-Key as a second guard.
+ * Outcomes: 2xx → sent (provider id stored). 408, 429, 5xx, timeout or network error → stays queued
+ * with the error recorded, retried on the next sweep. Any other 4xx → failed (not retried).
  */
 export async function deliverOutbox(withTxFn: <T>(fn: (tx: Tx) => Promise<T>) => Promise<T>, limit = 20): Promise<number> {
   const e = env();
   if (e.EMAIL_PROVIDER !== "resend") return 0;
-  const rows = await withTxFn((tx) => tx.as("app_auth", () => tx.many<{ id: string; to_email: string; subject: string; text_body: string; html_body: string }>(
-    "SELECT id, to_email, subject, text_body, html_body FROM core.email_outbox WHERE status = 'queued' ORDER BY created_at LIMIT $1 FOR UPDATE SKIP LOCKED", [limit])));
+  const endpoint = `${(e.RESEND_API_BASE ?? "https://api.resend.com").replace(/\/$/, "")}/emails`;
   let sent = 0;
-  for (const m of rows) {
-    let status = "failed", providerId: string | null = null, error: string | null = null;
-    try {
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST", signal: AbortSignal.timeout(15_000),
-        headers: { Authorization: `Bearer ${e.RESEND_API_KEY}`, "Content-Type": "application/json", "Idempotency-Key": m.id },
-        body: JSON.stringify({ from: e.EMAIL_FROM, to: [m.to_email], subject: m.subject, text: m.text_body, html: m.html_body }),
-      });
-      const j = await res.json().catch(() => ({}));
-      if (res.ok) { status = "sent"; providerId = j.id ?? null; sent++; } else error = `HTTP ${res.status}`;
-    } catch (err) { error = (err as Error).name; }
-    await withTxFn((tx) => tx.as("app_auth", () => tx.query(
-      "UPDATE core.email_outbox SET status = $2, provider_id = $3, error = $4, sent_at = CASE WHEN $2 = 'sent' THEN now() END WHERE id = $1",
-      [m.id, status, providerId, error])));
+  for (let i = 0; i < limit; i++) {
+    const outcome = await withTxFn((tx) => tx.as("app_auth", async () => {
+      const m = await tx.maybe<{ id: string; to_email: string; subject: string; text_body: string; html_body: string; reply_to: string | null }>(
+        "SELECT id, to_email, subject, text_body, html_body, reply_to FROM core.email_outbox WHERE status = 'queued' ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED");
+      if (!m) return "empty" as const;
+      let status: "sent" | "queued" | "failed" = "queued", providerId: string | null = null, error: string | null = null;
+      try {
+        const res = await fetch(endpoint, {
+          method: "POST", signal: AbortSignal.timeout(15_000),
+          headers: { Authorization: `Bearer ${e.RESEND_API_KEY}`, "Content-Type": "application/json", "Idempotency-Key": m.id },
+          body: JSON.stringify({ from: e.EMAIL_FROM, to: [m.to_email], subject: m.subject, text: m.text_body, html: m.html_body, ...(m.reply_to ? { reply_to: m.reply_to } : {}) }),
+        });
+        const j = (await res.json().catch(() => ({}))) as { id?: string };
+        if (res.ok) { status = "sent"; providerId = j.id ?? null; }
+        else { error = `HTTP ${res.status}`; status = res.status === 408 || res.status === 429 || res.status >= 500 ? "queued" : "failed"; }
+      } catch (err) { error = (err as Error).name; status = "queued"; }
+      await tx.query("UPDATE core.email_outbox SET status = $2, provider_id = $3, error = $4, sent_at = CASE WHEN $2 = 'sent' THEN now() END WHERE id = $1",
+        [m.id, status, providerId, error]);
+      return status;
+    }));
+    if (outcome === "empty") break;
+    if (outcome === "sent") sent++;
+    if (outcome === "queued") break; // provider unavailable or rate-limited: retry on the next sweep
   }
   return sent;
 }

@@ -5,8 +5,9 @@ import { withTx } from "@aitherly/db";
 import { CheckCircle } from "@/components/icons";
 import { cx } from "@/components/ui";
 import { Band, ClosingCta, FeatureList, PageIntro, SiteHeader } from "@/components/site/marketing";
+import { paymentsBadge } from "@/lib/server/site-facts";
 
-export const metadata: Metadata = { title: "Pricing", description: "Provisional demo pricing for Aitherly. Plans include monthly credits; no payment provider is connected in this build." };
+export const metadata: Metadata = { title: "Pricing", description: "Aitherly plans and credits: every plan includes all four modules and a monthly credit allowance. Runs only charge for the work they complete." };
 export const dynamic = "force-dynamic";
 
 const FEATURE_LABEL: Record<string, string> = {
@@ -34,10 +35,10 @@ export default async function PricingPage() {
 
       <section>
         <div className="mx-auto w-full max-w-[1320px] px-5 py-16 sm:px-8 lg:px-12 lg:py-20">
-          <div role="note" className="mb-8 flex flex-col gap-1 rounded-2xl border border-[#c9a46a]/25 bg-[#c9a46a]/[0.06] px-5 py-4 text-sm sm:flex-row sm:items-center sm:gap-3">
-            <span className="font-semibold text-[#e3c48f]">Provisional demo pricing</span>
-            <span className="text-white/70">These prices are placeholders for the local demo. No payment provider is connected and nothing is ever charged.</span>
-          </div>
+          {paymentsBadge() && <div role="note" className="mb-8 flex flex-col gap-1 rounded-2xl border border-[#c9a46a]/25 bg-[#c9a46a]/[0.06] px-5 py-4 text-sm sm:flex-row sm:items-center sm:gap-3">
+            <span className="font-semibold text-[#e3c48f]">Pre-launch pricing</span>
+            <span className="text-white/70">{paymentsBadge()}. Prices may change before launch.</span>
+          </div>}
           <ul className="grid gap-4 lg:grid-cols-3">
             {list.map((p) => <PlanCard key={p.key} p={p} featured={p.key === "builder"} />)}
           </ul>

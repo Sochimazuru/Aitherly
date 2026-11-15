@@ -30,11 +30,11 @@ export function NotificationPrefs({ ws, initial }: { ws: string; initial: Pref[]
           <li key={p.category} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-6 px-4 py-3">
             <span className="flex flex-col"><span className="text-sm font-medium text-ink">{CATEGORY_LABEL[p.category]}</span><span className="text-[12.5px] text-muted">{CATEGORY_HINT[p.category]}{LOCKED.has(p.category) && ". Always on in the app."}</span></span>
             <span className="flex w-14 justify-center"><Toggle checked={p.in_app} disabled={LOCKED.has(p.category)} onChange={(v) => save({ ...p, in_app: v })} label={`${CATEGORY_LABEL[p.category]} in app`} /></span>
-            <span className="flex w-14 justify-center"><Toggle checked={p.email} onChange={(v) => save({ ...p, email: v })} label={`${CATEGORY_LABEL[p.category]} by email (simulated)`} /></span>
+            <span className="flex w-14 justify-center"><Toggle checked={p.email} onChange={(v) => save({ ...p, email: v })} label={`${CATEGORY_LABEL[p.category]} by email`} /></span>
           </li>
         ))}
       </ul>
-      <p className="border-t border-line bg-surface-2 px-4 py-3 text-[12.5px] text-muted">Email is simulated. Your choice is saved, but no email provider is connected, so nothing is sent until one is deliberately integrated.</p>
+      <p className="border-t border-line bg-surface-2 px-4 py-3 text-[12.5px] text-muted">Notification emails are not sent yet; your choice is saved and will apply when they are. Account and security emails (verification, password reset, sign-in changes) are always sent.</p>
     </Card>
   );
 }

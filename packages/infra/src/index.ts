@@ -3,7 +3,7 @@ export * from "./runs/registry";
 export * from "./runs/engine";
 export * from "./runs/queries";
 export * as gateway from "./gateway";
-export { registerMockResponder, PROVIDER_LABEL, DEFAULT_MODEL, mockVerifyKey, seedOf } from "./gateway";
+export { registerMockResponder, PROVIDER_LABEL, DEFAULT_MODEL, mockVerifyKey, seedOf, registerTaskSpec, getTaskSpec, registeredTaskSpecs, dataMessage, aiz, DATA_RULES, verifyProviderKey, providerMode, plannedModel, modelForTier, type TaskSpec } from "./gateway";
 export * as vault from "./vault";
 export { redactSecrets } from "./vault";
 export * as artifacts from "./artifacts";

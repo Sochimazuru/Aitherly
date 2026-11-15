@@ -17,6 +17,8 @@ import {
   passwordProblem, seal, sha256, throttle, unseal, verifyPassword,
 } from "./primitives";
 import { link, sendAccountEmail } from "./mailer";
+import { recordConsent } from "../legal";
+import { trackEvent } from "../admin";
 import { adapter, newChecks, PROVIDER_LABEL, type AuthChecks, type ExternalIdentity, type OAuthProviderId } from "./oauth";
 
 export interface RequestMeta { ip?: string | null; userAgent?: string | null }
@@ -82,6 +84,8 @@ export async function register(input: { email: string; password: string; name: s
     }
     const userId = await createUser(tx, { email, name, verified: false });
     await tx.query("INSERT INTO core.password_credential(user_id, hash) VALUES ($1, $2)", [userId, hash]);
+    await recordConsent(tx, { userId, documents: ["terms", "privacy"], context: "signup", ip: meta.ip, userAgent: meta.userAgent });
+    await trackEvent(tx, { name: "signup_completed", userId, props: { method: "password" } });
     const raw = await issueToken(tx, { purpose: "verify_email", userId, email });
     await sendAccountEmail(tx, email, { kind: "verify_email", name, link: link("/verify", { token: raw }) });
     await accountAudit(tx, userId, "auth.registered", { method: "password" });
@@ -393,6 +397,9 @@ export async function oauthCallback(provider: OAuthProviderId, callbackUrl: URL,
       const id = await createUser(tx, { email: ext.email!, name: ext.name ?? ext.email!.split("@")[0], verified: true });
       await tx.query("INSERT INTO core.identity(user_id, provider, subject, email, email_verified, display_name, last_used_at) VALUES ($1,$2,$3,$4,true,$5, now())",
         [id, provider, ext.subject, ext.email, ext.name]);
+      // Signing up with a provider is shown next to the Terms and Privacy notice ("By continuing ... you agree").
+      await recordConsent(tx, { userId: id, documents: ["terms", "privacy"], context: "oauth_signup", ip: meta.ip, userAgent: meta.userAgent });
+      await trackEvent(tx, { name: "signup_completed", userId: id, props: { method: provider } });
       await accountAudit(tx, id, "auth.registered", { method: provider });
       return id;
     });
@@ -430,10 +437,55 @@ export async function confirmOAuthSignup(raw: string, meta: RequestMeta): Promis
     if (await userByEmail(tx, t.email)) throw new AppError("conflict", "That email address already has an Aitherly account. Sign in with it instead.");
     const id = await createUser(tx, { email: t.email, name: d.name ?? t.email.split("@")[0], verified: true });
     await tx.query("INSERT INTO core.identity(user_id, provider, subject, email, email_verified, display_name, last_used_at) VALUES ($1,$2,$3,NULL,false,$4, now())", [id, d.provider, d.subject, d.name]);
+    await recordConsent(tx, { userId: id, documents: ["terms", "privacy"], context: "oauth_signup", ip: meta.ip, userAgent: meta.userAgent });
+    await trackEvent(tx, { name: "signup_completed", userId: id, props: { method: d.provider } });
     await accountAudit(tx, id, "auth.registered", { method: d.provider, email_confirmed_separately: true });
     return id;
   });
   return openSession(userId, "email_link", meta, true);
+}
+
+/** Invitation landing page: what the invitation is for (never the token or other secrets). */
+export async function previewInvitation(raw: string) {
+  if (!raw || raw.length > 100) return null;
+  return authTx((tx) => tx.maybe<{ workspace_name: string; role: string; email: string; inviter: string; status: string; expired: boolean }>(
+    "SELECT * FROM core.invitation_preview($1)", [hashToken(raw)]));
+}
+
+const INVITE_ERRORS: Record<string, string> = {
+  invalid: "This invitation is no longer valid. Ask for a new one.",
+  expired: "This invitation has expired. Ask for a new one.",
+  email_mismatch: "This invitation was sent to a different email address. Sign in with that address to accept it.",
+  unverified: "Confirm your email address first, then accept the invitation.",
+};
+
+/** Accepts an invitation for the signed-in user whose verified email matches it. Returns the workspace slug. */
+export async function acceptInvitation(token: string, raw: string): Promise<string> {
+  const s = await sessionByToken(token);
+  if (!s) throw new AppError("unauthenticated", "Sign in to continue");
+  const r = await authTx((tx) => tx.one<{ r: string }>("SELECT core.accept_invitation($1, $2) AS r", [hashToken(raw ?? ""), s.user_id]), s.user_id);
+  if (r.r.startsWith("error:")) throw new AppError(r.r === "error:email_mismatch" ? "forbidden" : "validation_failed", INVITE_ERRORS[r.r.slice(6)] ?? INVITE_ERRORS.invalid);
+  await authTx((tx) => trackEvent(tx, { name: "invitation_accepted", userId: s.user_id }), s.user_id);
+  return r.r;
+}
+
+// ── Product tour (per user). Writes are keyed by the session's own user id, never by input.
+export type TourStatus = "pending" | "in_progress" | "completed" | "skipped";
+export async function tourState(userId: string): Promise<{ status: TourStatus; step: number; isDemo: boolean }> {
+  const r = await authTx((tx) => tx.one<{ tour_status: TourStatus; tour_step: number; is_demo: boolean }>(`SELECT tour_status, tour_step, is_demo FROM core."user" WHERE id = $1`, [userId]));
+  return { status: r.tour_status, step: r.tour_step, isDemo: r.is_demo };
+}
+export async function setTourState(token: string, input: { status: TourStatus; step: number }) {
+  const s = await sessionByToken(token);
+  if (!s) throw new AppError("unauthenticated", "Sign in to continue");
+  const step = Math.max(0, Math.min(50, Math.floor(input.step)));
+  await authTx(async (tx) => {
+    const prev = await tx.one<{ tour_status: TourStatus; tour_step: number }>(`SELECT tour_status, tour_step FROM core."user" WHERE id = $1`, [s.user_id]);
+    await tx.query(`UPDATE core."user" SET tour_status = $2, tour_step = $3, tour_updated_at = now() WHERE id = $1`, [s.user_id, input.status, step]);
+    const name = input.status === "completed" ? "tour_completed" : input.status === "skipped" ? "tour_skipped" : input.status === "in_progress" && step === 0 && prev.tour_status !== "in_progress" ? "tour_started" : null;
+    if (name && prev.tour_status !== input.status) await trackEvent(tx, { name, userId: s.user_id, props: { step } });
+  }, s.user_id);
+  return { status: input.status, step };
 }
 
 export type { ExternalIdentity };

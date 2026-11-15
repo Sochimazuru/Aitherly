@@ -48,8 +48,16 @@ projects:
                 value: "10"
               - key: PAYMENTS_PROVIDER
                 value: mock
+              # Staging delivers account email through Resend (verified domain mail.theaitherly.com).
+              # The worker sends what the web app queues in core.email_outbox.
               - key: EMAIL_PROVIDER
-                value: capture
+                value: resend
+              # Resend API key (secret). Never in this file.
+              - key: RESEND_API_KEY
+                sync: false
+              # Sender on the verified domain, e.g. "Aitherly <no-reply@mail.theaitherly.com>".
+              - key: EMAIL_FROM
+                sync: false
               # Public URL of the staging web app (Vercel), used in links in notifications.
               - key: WEB_URL
                 sync: false

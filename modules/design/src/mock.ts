@@ -4,6 +4,7 @@
  * still passes through render.sanitize like any model output would.
  */
 import { registerMockResponder } from "@aitherly/infra";
+import { registerDesignSpecs } from "./prompts";
 import { esc } from "@aitherly/infra/render";
 
 export interface DesignCtx {
@@ -131,6 +132,7 @@ ${footer(c)}</div>`;
 }
 
 export function registerDesignResponders() {
+  registerDesignSpecs();
   registerMockResponder("design.plan_screens", (input: { prompt: string; platform: "web" | "mobile"; count?: number; ctx: DesignCtx }) => {
     const kinds = planScreens(input.prompt, input.platform, input.count);
     return { text: `Planned ${kinds.length} screens: ${kinds.map((k) => SCREEN_KINDS[k]).join(", ")}. Visual direction: calm, high contrast, one primary action per screen.`, data: { kinds } };

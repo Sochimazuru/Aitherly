@@ -4,12 +4,13 @@ import { CheckCircle } from "@phosphor-icons/react";
 
 const TOPICS = [
   { v: "general", l: "General question" }, { v: "demo", l: "A walkthrough" }, { v: "pricing", l: "Pricing" },
-  { v: "partnership", l: "Partnership" }, { v: "support", l: "Support" }, { v: "press", l: "Press" },
+  { v: "partnership", l: "Partnership" }, { v: "support", l: "Support" }, { v: "billing", l: "Billing" },
+  { v: "privacy", l: "Privacy or data request" }, { v: "press", l: "Press" },
 ];
 const field = "w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-[15px] text-white placeholder-white/35 outline-none transition-colors focus:border-white/30 focus:bg-white/[0.05] aria-[invalid=true]:border-[#e07a6a]/60";
 const label = "mb-2 block text-sm font-medium text-white/85";
 
-export function ContactForm() {
+export function ContactForm({ initialTopic = "general" }: { initialTopic?: string }) {
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -43,7 +44,7 @@ export function ContactForm() {
     <div role="status" className="flex flex-col items-start gap-4 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-8" data-testid="contact-sent">
       <CheckCircle size={28} className="text-[#6fb59a]" weight="fill" />
       <h2 className="text-xl font-semibold text-white">Message received.</h2>
-      <p className="text-sm leading-relaxed text-muted">Thanks for writing. In this local build your message is stored in the local database; no email was sent.</p>
+      <p className="text-sm leading-relaxed text-muted">Thanks for writing. Your message has reached our team, and we will reply to the email address you gave.</p>
       <button type="button" onClick={() => setState("idle")} className="mt-2 rounded-full border border-white/15 px-5 py-2.5 text-sm font-medium text-white hover:bg-white/[0.06]">Send another message</button>
     </div>
   );
@@ -58,7 +59,7 @@ export function ContactForm() {
       <div className="grid gap-5 sm:grid-cols-2">
         <div><label htmlFor="c-company" className={label}>Company <span className="font-normal text-white/45">(optional)</span></label><input id="c-company" name="company" autoComplete="organization" maxLength={160} className={field} /></div>
         <div><label htmlFor="c-topic" className={label}>Topic</label>
-          <select id="c-topic" name="topic" defaultValue="general" className={`${field} appearance-none bg-[length:16px] bg-[right_1rem_center] bg-no-repeat pr-10`} style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' fill='%23a1a1aa'%3E%3Cpath d='M213.66 101.66l-80 80a8 8 0 0 1-11.32 0l-80-80a8 8 0 0 1 11.32-11.32L128 164.69l74.34-74.35a8 8 0 0 1 11.32 11.32Z'/%3E%3C/svg%3E\")" }}>
+          <select id="c-topic" name="topic" defaultValue={TOPICS.some((t) => t.v === initialTopic) ? initialTopic : "general"} className={`${field} appearance-none bg-[length:16px] bg-[right_1rem_center] bg-no-repeat pr-10`} style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' fill='%23a1a1aa'%3E%3Cpath d='M213.66 101.66l-80 80a8 8 0 0 1-11.32 0l-80-80a8 8 0 0 1 11.32-11.32L128 164.69l74.34-74.35a8 8 0 0 1 11.32 11.32Z'/%3E%3C/svg%3E\")" }}>
             {TOPICS.map((t) => <option key={t.v} value={t.v} className="bg-[#111]">{t.l}</option>)}
           </select></div>
       </div>

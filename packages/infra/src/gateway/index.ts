@@ -1,8 +1,10 @@
 /**
- * Model gateway (ADR-009). Provider adapters for OpenAI, Anthropic and Gemini exist as
- * ports, but in this build every adapter is a MOCK: none contains an HTTP client and no
- * external endpoint can be called. Mock output is deterministic and domain-specific:
- * modules register "mock responders" per task next to their prompts.
+ * Model gateway (ADR-009). Two modes, chosen by AITHERLY_PROVIDER_MODE:
+ *  - mock: deterministic, domain-specific responders registered per task (local, tests, demo).
+ *    No HTTP client is involved and nothing is charged.
+ *  - live: real provider calls through the OpenRouter adapter (./openrouter.ts) using the
+ *    task specs modules register next to their responders (./tasks.ts).
+ * Features call complete() only; adding a provider means adding an adapter, not editing features.
  *
  * BYOK: when a workspace selects its own provider key, calls go through the vault.
  * If that key fails, the call fails with provider_error. There is NO fallback to the
@@ -13,8 +15,14 @@ import { env } from "@aitherly/config";
 import type { ModelResult, ModelTier } from "../runs/sdk";
 import { ProviderError } from "../runs/sdk";
 import { useSecret } from "../vault";
+import { getTaskSpec } from "./tasks";
+import { runOpenRouter, verifyOpenRouterKey, OPENROUTER_LABEL, modelForTier } from "./openrouter";
+import { limit } from "./limiter";
 
-export type ProviderId = "openai" | "anthropic" | "gemini";
+export { registerTaskSpec, getTaskSpec, registeredTaskSpecs, dataMessage, aiz, DATA_RULES, type TaskSpec } from "./tasks";
+export { modelForTier, buildRequest as plannedRequest, OpenRouterError, PRIVACY_ROUTING } from "./openrouter";
+
+export type ProviderId = "openai" | "anthropic" | "gemini" | "openrouter";
 
 export interface MockResponse { text: string; data?: unknown }
 export type MockResponder = (input: any, meta: { seed: number; tier: ModelTier; provider: string }) => MockResponse;
@@ -25,13 +33,14 @@ export function registerMockResponder(task: string, r: MockResponder) { g.__aith
 export function hasResponder(task: string) { return g.__aitherlyResponders!.has(task); }
 
 export const PROVIDER_LABEL: Record<ProviderId | "platform", string> = {
-  platform: "Aitherly platform (mock)",
-  openai: "OpenAI adapter (mock)",
-  anthropic: "Anthropic adapter (mock)",
-  gemini: "Gemini adapter (mock)",
+  platform: "Aitherly platform",
+  openai: "OpenAI",
+  anthropic: "Anthropic",
+  openrouter: "OpenRouter",
+  gemini: "Gemini",
 };
 export const DEFAULT_MODEL: Record<ProviderId | "platform", string> = {
-  platform: "aitherly-mock-1", openai: "openai-mock-model", anthropic: "anthropic-mock-model", gemini: "gemini-mock-model",
+  platform: "aitherly-mock-1", openai: "openai-mock-model", anthropic: "anthropic-mock-model", gemini: "gemini-mock-model", openrouter: "openrouter-mock-model",
 };
 
 /** Local, offline key-format checks standing in for a provider "test call". */
@@ -39,6 +48,7 @@ export function mockVerifyKey(provider: ProviderId, key: string): { ok: boolean;
   const shapes: Record<ProviderId, RegExp> = {
     openai: /^sk-(?!ant-)[A-Za-z0-9_-]{20,}$/,
     anthropic: /^sk-ant-[A-Za-z0-9_-]{20,}$/,
+    openrouter: /^sk-or-[A-Za-z0-9_-]{20,}$/,
     gemini: /^AIza[A-Za-z0-9_-]{30,}$/,
   };
   if (!shapes[provider].test(key)) return { ok: false, error: `That does not look like a ${provider} key.` };
@@ -89,15 +99,46 @@ async function runMock(req: GatewayRequest, providerLabel: string): Promise<Mode
   };
 }
 
+export function providerMode(): "mock" | "live" { return env().AITHERLY_PROVIDER_MODE; }
+
+/** Which provider and model a call would use (for pricing checks before the call). */
+export function plannedModel(provider: ProviderId | "platform", tier: ModelTier): { provider: string; model: string } {
+  if (providerMode() === "mock") return { provider: "mock", model: DEFAULT_MODEL[provider] };
+  return { provider: "openrouter", model: modelForTier(tier) };
+}
+
+/** Checks a workspace key. Live mode: a real authenticated call for OpenRouter (the only live gateway). */
+export async function verifyProviderKey(provider: ProviderId, key: string): Promise<{ ok: boolean; error?: string }> {
+  const shape = mockVerifyKey(provider, key);
+  if (!shape.ok || providerMode() === "mock") return shape;
+  if (provider !== "openrouter") return { ok: false, error: "Only OpenRouter keys can be used with real AI." };
+  return verifyOpenRouterKey(key);
+}
+
 export async function complete(req: GatewayRequest): Promise<ModelResult> {
-  if (env().AITHERLY_PROVIDER_MODE !== "mock") throw new Error("Only mock providers exist in this build");
-  if (req.provider === "platform") return runMock(req, PROVIDER_LABEL.platform);
-  if (!req.secretId) throw new ProviderError(PROVIDER_LABEL[req.provider], "No key stored for the selected provider");
-  return useSecret(req.workspaceId, req.secretId, async (key) => {
-    const check = mockVerifyKey(req.provider as ProviderId, key);
-    if (!check.ok || /revoked|fail/i.test(key)) {
-      throw new ProviderError(PROVIDER_LABEL[req.provider], `${PROVIDER_LABEL[req.provider]} rejected the workspace key (401). The run was not retried with the platform key.`);
-    }
-    return runMock(req, PROVIDER_LABEL[req.provider]);
-  });
+  if (providerMode() === "mock") {
+    if (req.provider === "platform") return runMock(req, PROVIDER_LABEL.platform);
+    if (!req.secretId) throw new ProviderError(PROVIDER_LABEL[req.provider], "No key stored for the selected provider");
+    return useSecret(req.workspaceId, req.secretId, async (key) => {
+      const check = mockVerifyKey(req.provider as ProviderId, key);
+      if (!check.ok || /revoked|fail/i.test(key)) {
+        throw new ProviderError(PROVIDER_LABEL[req.provider], `${PROVIDER_LABEL[req.provider]} rejected the workspace key (401). The run was not retried with the platform key.`);
+      }
+      return runMock(req, PROVIDER_LABEL[req.provider]);
+    });
+  }
+
+  // live
+  const spec = getTaskSpec(req.task);
+  if (!spec) throw new ProviderError(OPENROUTER_LABEL, `No model task is defined for ${req.task}`);
+  const call = { spec, input: req.input, tier: req.tier, onDelta: req.onDelta, signal: req.signal };
+  if (req.provider === "platform") {
+    const key = env().OPENROUTER_API_KEY;
+    if (!key) throw new ProviderError(OPENROUTER_LABEL, "Real AI is not configured on this server.");
+    return limit(() => runOpenRouter({ ...call, apiKey: key, keySource: "platform" }));
+  }
+  if (req.provider !== "openrouter") throw new ProviderError(PROVIDER_LABEL[req.provider], `${req.provider} keys cannot be used with real AI yet. Switch the workspace to OpenRouter or the platform.`);
+  if (!req.secretId) throw new ProviderError(OPENROUTER_LABEL, "No key stored for the selected provider");
+  // BYOK: the workspace key only. If it fails, the call fails: no fallback to the platform key.
+  return useSecret(req.workspaceId, req.secretId, (key) => limit(() => runOpenRouter({ ...call, apiKey: key, keySource: "byok" })));
 }

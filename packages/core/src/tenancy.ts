@@ -105,8 +105,8 @@ export async function createInvitation(tx: Tx, p: Principal, email: string, role
      VALUES (nullif(current_setting('app.workspace_id', true), '')::uuid, $1, $2, $3, $4) RETURNING id, email, role, status, created_at, expires_at`,
     [email.toLowerCase(), role, createHash("sha256").update(token).digest("hex"), p.userId]));
   await recordAudit(tx, { action: "member.invited", actorKind: "user", actorId: p.userId, targetKind: "invitation", targetId: inv.id, data: { email: email.toLowerCase(), role } });
-  await notify(tx, { kind: "member.invited", title: "Invitation created", body: `${email.toLowerCase()} was invited as ${ROLE_LABEL[role] ?? role}. No email is sent in this build; share the invitation link yourself.`, link: "/settings" });
-  return inv;
+  await notify(tx, { kind: "member.invited", title: "Invitation sent", body: `${email.toLowerCase()} was invited as ${ROLE_LABEL[role] ?? role}.`, link: "/settings" });
+  return { ...inv, token };
 }
 
 export async function listInvitations(tx: Tx) {

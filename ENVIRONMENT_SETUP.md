@@ -26,8 +26,10 @@
 | `SITE_HOST_URL` | `http://localhost:4100` | ○ Render site-host URL | — | — | — |
 | `GOOGLE_CLIENT_ID` / `_SECRET` | ○ | ○ when created | — | — | — |
 | `GITHUB_CLIENT_ID` / `_SECRET` | ○ | ○ when created (staging app) | — | — | — |
-| `EMAIL_PROVIDER` | `capture` | `capture` → `resend` when verified | same as web | — | — |
-| `RESEND_API_KEY`, `EMAIL_FROM` | — | ○ | ○ | — | — |
+| `EMAIL_PROVIDER` | `capture` | `resend` (domain `mail.theaitherly.com` verified) | `resend` (set in `render.yaml`) | — | — |
+| `RESEND_API_KEY` | — | ✔ secret | ✔ secret (`sync: false`) | — | — |
+| `EMAIL_FROM` | — | ✔ e.g. `Aitherly <no-reply@mail.theaitherly.com>` | ✔ same sender | — | — |
+| `RESEND_API_BASE` | — (tests only, loopback) | **must not be set** | **must not be set** | — | — |
 | `PAYMENTS_PROVIDER` | `mock` | `mock` → `paystack` (test) when approved | same as web | — | — |
 | `PAYSTACK_MODE` | — | `test` only | `test` only | — | — |
 | `PAYSTACK_SECRET_KEY`, `PAYSTACK_PUBLIC_KEY` | — | ○ rotated **test** keys only | ○ test only | — | — |

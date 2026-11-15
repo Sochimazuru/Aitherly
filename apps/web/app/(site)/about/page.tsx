@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { Band, Boundaries, ClosingCta, FeatureList, PageIntro, SiteHeader } from "@/components/site/marketing";
 import { SocialList } from "@/components/site/social-links";
+import { deploymentStatus } from "@/lib/server/site-facts";
 
 export const metadata: Metadata = { title: "About", description: "Why Aitherly exists and the principles it is built on." };
 
 export default function AboutPage() {
+  const status = deploymentStatus();
   return (
     <>
       <SiteHeader />
@@ -22,19 +24,14 @@ export default function AboutPage() {
       </Band>
 
       <Band tone="raised" eyebrow="Status" title="Where the product is today.">
-        <Boundaries title="This is an early local build" items={[
-          "It runs on your own machine for evaluation. It is not deployed publicly.",
-          "AI responses come from simulated providers so every module can be explored without an API key.",
-          "Payments, email and external sign-in are simulated. Nothing is charged and no email is sent.",
-          "Pricing shown on this site is provisional.",
-        ]} />
+        <Boundaries title={status.stage === "local" ? "This is a local build" : status.stage === "staging" ? "This is a staging preview" : "Aitherly today"} items={status.items} />
       </Band>
 
       <Band eyebrow="Follow" title="Follow Aitherly as it is built.">
         <div data-testid="about-social"><SocialList /></div>
       </Band>
 
-      <ClosingCta title="Questions, ideas or feedback?" body="We read every message. The contact form stores your note locally in this build." />
+      <ClosingCta title="Questions, ideas or feedback?" body="We read every message sent through the contact form." />
     </>
   );
 }

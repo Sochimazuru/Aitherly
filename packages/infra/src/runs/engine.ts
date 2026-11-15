@@ -15,11 +15,12 @@
 import { isTerminal, type RunStatus, type WorkspaceRole } from "@aitherly/contracts";
 import { AppError, recordAudit, billing, notify, maybeWarnLowCredits, notFound } from "@aitherly/core";
 import { withTx, type Tx, type ModuleRole, isUuid } from "@aitherly/db";
-import { complete, type ProviderId } from "../gateway";
+import { complete, getTaskSpec, plannedModel, plannedRequest, providerMode, OpenRouterError, type ProviderId } from "../gateway";
+import { env } from "@aitherly/config";
 import { redactSecrets } from "../vault";
 import { getAgent, getTool } from "./registry";
 import {
-  type AgentDefinition, type ChildResult, type ModelCall, type ModelResult, type RunContext, type RunInfo, type ToolContext, type ToolPermission,
+  type AgentDefinition, type ChildResult, type ModelCall, type ModelResult, type ModelTier, type RunContext, type RunInfo, type ToolContext, type ToolPermission,
   ApprovalRejected, BudgetExceeded, ProviderError, RunCancelled, Suspend,
 } from "./sdk";
 
@@ -401,6 +402,8 @@ class Ctx implements RunContext {
          VALUES (nullif(current_setting('app.workspace_id', true), '')::uuid, $1, $2, $3, $4, $5)
          ON CONFLICT (run_id, seq) DO UPDATE SET status = 'started', started_at = now()`,
         [this.run.id, seq, name, kind, `${this.run.id}:${seq}`]);
+      // A real "this step has started" signal for the live view (completion is the existing step event).
+      await event(tx, this.run.id, "step", { seq, name, kind, phase: "start" });
     });
     const res = await body(seq);
     const credits = res.credits ?? 0;
@@ -412,12 +415,31 @@ class Ctx implements RunContext {
         [this.run.id, seq, JSON.stringify(res.output ?? null), credits, res.tokensIn ?? 0, res.tokensOut ?? 0, res.provider ?? null, res.keySource ?? null]);
       await tx.query("UPDATE runtime.run SET lease_until = now() + make_interval(secs => $2) WHERE id = $1", [this.run.id, LEASE_SECONDS]);
       if (kind === "model") {
+        const o = res.output as unknown as ModelResult;
+        // Cost is priced in SQL from the effective-dated price row in force now (mock and BYOK
+        // calls cost the platform nothing). Written once per step, so a replay never bills twice.
         await tx.as("app_infra", () => tx.query(
-          `INSERT INTO infra.usage_event(workspace_id, run_id, step_seq, provider, model, key_source, tokens_in, tokens_out, credits, mock)
-           VALUES (nullif(current_setting('app.workspace_id', true), '')::uuid, $1, $2, $3, $4, $5, $6, $7, $8, true)`,
-          [this.run.id, seq, res.provider ?? "mock", (res.output as any)?.model ?? "mock", res.keySource ?? "platform", res.tokensIn ?? 0, res.tokensOut ?? 0, credits]));
+          `INSERT INTO infra.usage_event(workspace_id, run_id, step_seq, provider, model, key_source, tokens_in, tokens_out, credits, mock,
+             task, feature, user_id, cache_read_tokens, cache_write_tokens, request_id, price_id, cost_usd_micros, reasoning_tokens, served_provider, cost_source)
+           SELECT nullif(current_setting('app.workspace_id', true), '')::uuid, $1::uuid, $2::int, $3::text, $4::text, $5::text, $6::int, $7::int, $8::int, $9::boolean, $10::text, $11::text, $12::uuid, $13::int, $14::int, $15::text, p.id,
+             -- Platform cost: OpenRouter's billed cost when reported, else the effective-dated price row. Mock and BYOK cost the platform nothing.
+             CASE WHEN $9::boolean OR $5::text <> 'platform' THEN 0 WHEN $16::bigint IS NOT NULL THEN $16::bigint WHEN p.id IS NULL THEN 0 ELSE round(
+               CASE WHEN p.long_context_threshold IS NOT NULL AND ($6::int + $13::int + $14::int) > p.long_context_threshold
+                 THEN $6::int * p.long_input_usd_per_mtok + $7::int * p.long_output_usd_per_mtok
+                 ELSE $6::int * p.input_usd_per_mtok + $7::int * p.output_usd_per_mtok END
+               + $14::int * p.cache_write_usd_per_mtok + $13::int * p.cache_read_usd_per_mtok)::bigint END,
+             $17::int, $18::text,
+             CASE WHEN $9::boolean OR $5::text <> 'platform' THEN 'none' WHEN $16::bigint IS NOT NULL THEN 'provider' WHEN p.id IS NULL THEN 'none' ELSE 'price_table' END
+           FROM (SELECT 1) one LEFT JOIN LATERAL (
+             SELECT * FROM infra.model_price WHERE provider = 'openrouter' AND model = $4::text AND effective_from <= now()
+             ORDER BY effective_from DESC LIMIT 1) p ON NOT $9::boolean
+           WHERE NOT EXISTS (SELECT 1 FROM infra.usage_event WHERE run_id = $1::uuid AND step_seq = $2::int)`,
+          [this.run.id, seq, o?.provider ?? res.provider ?? "mock", o?.model ?? "mock", o?.keySource ?? res.keySource ?? "platform",
+           o?.tokensIn ?? 0, o?.tokensOut ?? 0, credits, o?.mock ?? true, (o as any)?.task ?? null, this.agent.module,
+           this.principal.userId, o?.cacheReadTokens ?? 0, o?.cacheWriteTokens ?? 0, o?.requestId ?? null,
+           o?.costUsdMicros ?? null, o?.reasoningTokens ?? 0, o?.servedProvider ?? null]));
       }
-      await event(tx, this.run.id, "step", { seq, name, kind, credits });
+      await event(tx, this.run.id, "step", { seq, name, kind, credits, phase: "done" });
     });
     this.consumedOwn += credits;
     this.steps.set(seq, { seq, name, status: "completed", output: res.output, credits });
@@ -428,11 +450,56 @@ class Ctx implements RunContext {
     return this.runStep(name, opts?.kind ?? "compute", 0, async () => ({ output: await fn() }));
   }
 
+  /**
+   * Live platform calls only: a priced model, room under the daily caps, and a reservation of the call's
+   * worst-case cost against the shared monthly ceiling (AI_PLATFORM_MONTHLY_USD). Returns the reservation
+   * to settle after the call, or null when nothing is platform-funded (mock, BYOK).
+   * Fails closed: if accounting is unavailable, the call is not made.
+   */
+  private async spendGuard(tier: ModelTier, task: string, input: Record<string, unknown>): Promise<{ id: string; inPerTok: number; outPerTok: number } | null> {
+    if (providerMode() !== "live" || this.provider.provider !== "platform") return null;
+    const { model } = plannedModel("platform", tier);
+    const e = env();
+    const spec = getTaskSpec(task);
+    return this.tx("app_runtime", async (tx) => {
+      const price = await tx.maybe<{ input: string; output: string; long_threshold: number | null; long_input: string | null; long_output: string | null }>(
+        `SELECT input_usd_per_mtok AS input, output_usd_per_mtok AS output, long_context_threshold AS long_threshold, long_input_usd_per_mtok AS long_input, long_output_usd_per_mtok AS long_output
+           FROM infra.model_price WHERE provider = 'openrouter' AND model = $1 AND effective_from <= now() ORDER BY effective_from DESC LIMIT 1`, [model]);
+      if (!price) throw new ProviderError("OpenRouter", `No price is configured for ${model}, so it cannot be used yet.`);
+      const ws = await tx.one<{ s: string }>(
+        `SELECT coalesce(sum(cost_usd_micros), 0)::text AS s FROM infra.usage_event
+         WHERE at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AND key_source = 'platform' AND NOT mock`);
+      if (Number(ws.s) >= e.AI_WORKSPACE_DAILY_USD * 1e6) throw new ProviderError("OpenRouter", "This workspace reached today's AI spending limit. It resets at midnight UTC.");
+      const all = await tx.one<{ s: string }>("SELECT infra.platform_ai_spend_since(date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')::text AS s");
+      if (Number(all.s) >= e.AI_PLATFORM_DAILY_USD * 1e6) throw new ProviderError("OpenRouter", "Aitherly reached today's AI capacity. Please try again later.");
+      // Worst case: a generous input estimate (chars/3 + structured-output overhead, +25 %) and the full output allowance.
+      const req = spec ? plannedRequest(spec, input, tier) : null;
+      const chars = req ? req.messages.reduce((a, m) => a + m.content.length, 0) + JSON.stringify(req.response_format).length : 20_000;
+      const inTok = Math.ceil((chars / 3 + 1500) * 1.25), outTok = req?.max_tokens ?? 12_000;
+      const long = price.long_threshold != null && inTok > price.long_threshold;
+      const micros = Math.max(1, Math.ceil(inTok * Number(long ? price.long_input : price.input) + outTok * Number(long ? price.long_output : price.output)));
+      const r = await tx.one<{ id: string | null }>("SELECT infra.ai_budget_reserve($1, $2, $3, $4, $5) AS id",
+        [Math.round(e.AI_PLATFORM_MONTHLY_USD * 1e6), micros, this.run.workspaceId, this.run.id, model]);
+      if (!r.id) throw new ProviderError("OpenRouter", "Aitherly reached this month's AI capacity. Please try again next month or use your own OpenRouter key.");
+      return { id: r.id, inPerTok: Number(long ? price.long_input : price.input), outPerTok: Number(long ? price.long_output : price.output) };
+    });
+  }
+
+  /** Moves a monthly reservation to spent: the actual cost, 0 for a request refused before billing, or the full reservation if unknown. */
+  private async settleBudget(reservation: string, actualMicros: number | null) {
+    const crossed = await this.tx("app_runtime", async (tx) => {
+      await tx.query("SELECT infra.ai_budget_settle($1, $2)", [reservation, actualMicros]);
+      return (await tx.many<{ t: number }>("SELECT infra.ai_budget_crossed() AS t")).map((x) => x.t);
+    });
+    for (const t of crossed) console.warn(`[ai-budget] platform AI spend reached ${t}% of the monthly ceiling ($${env().AI_PLATFORM_MONTHLY_USD})`);
+  }
+
   async model(call: ModelCall): Promise<ModelResult> {
     const tier = call.tier ?? this.agent.modelTier;
     const byok = this.provider.provider !== "platform";
     const price = byok ? 0 : TIER_CREDITS[tier];
     const out = await this.runStep(call.label ?? `model:${call.task}`, "model", price, async (seq) => {
+      const reservation = await this.spendGuard(tier, call.task, call.input);
       let pending = "";
       let last = Date.now();
       const flush = async () => {
@@ -440,12 +507,20 @@ class Ctx implements RunContext {
         const d = pending; pending = "";
         await this.tx("app_runtime", (tx) => event(tx, this.run.id, "partial", { seq, delta: d }));
       };
-      const r = await complete({
-        task: call.task, input: call.input, tier, provider: this.provider.provider, secretId: this.provider.secretId, workspaceId: this.run.workspaceId,
-        onDelta: call.stream ? async (d) => { pending += d; if (Date.now() - last > 90) { last = Date.now(); await flush(); } } : undefined,
-      });
+      let r: ModelResult;
+      try {
+        r = await complete({
+          task: call.task, input: call.input, tier, provider: this.provider.provider, secretId: this.provider.secretId, workspaceId: this.run.workspaceId,
+          onDelta: call.stream ? async (d) => { pending += d; if (Date.now() - last > 90) { last = Date.now(); await flush(); } } : undefined,
+        });
+      } catch (err) {
+        if (reservation) await this.settleBudget(reservation.id, err instanceof OpenRouterError && err.unbilled ? 0 : null);
+        throw err;
+      }
+      // Actual spend: OpenRouter's billed cost, else tokens at the reserved price (never less than what was used).
+      if (reservation) await this.settleBudget(reservation.id, r.costUsdMicros ?? Math.ceil(r.tokensIn * reservation.inPerTok + r.tokensOut * reservation.outPerTok));
       await flush();
-      return { output: r, credits: price, tokensIn: r.tokensIn, tokensOut: r.tokensOut, provider: r.provider, keySource: r.keySource };
+      return { output: { ...r, task: call.task }, credits: price, tokensIn: r.tokensIn, tokensOut: r.tokensOut, provider: r.provider, keySource: r.keySource };
     });
     return out;
   }

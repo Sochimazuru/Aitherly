@@ -5,7 +5,7 @@
 import { hostname } from "node:os";
 import { env } from "@aitherly/config";
 import { closePools, withTx } from "@aitherly/db";
-import { billing, deliverOutbox, payments } from "@aitherly/core";
+import { billing, deliverOutbox, payments, legal } from "@aitherly/core";
 import { claimJobs, executeRunJob, sweep, dispatchOutbox } from "@aitherly/infra";
 import { ensurePlatform } from "@aitherly/platform";
 
@@ -39,11 +39,19 @@ async function sweepers() {
   const sent = await deliverOutbox((fn) => withTx({ role: "app_auth" }, fn));
   if (sent) console.log(`[worker] ${sent} account email(s) sent`);
   await withTx({ role: "app_auth" }, (tx) => tx.query("SELECT core.prune_auth_attempts()"));
+  // Account deletion requests older than the grace period are completed (data erased or anonymised).
+  const purged = await withTx({ role: "app_auth" }, (tx) => legal.purgeDeletedAccounts(tx));
+  if (purged) console.log(`[worker] ${purged} account deletion(s) completed`);
+  // Analytics retention: raw product events older than 13 months.
+  await withTx({ role: "app_core" }, (tx) => tx.query("SELECT infra.prune_product_events()"));
+  // Monthly AI ceiling: reservations left open by a crashed process count as spent (conservative).
+  const expired = await withTx({ role: "app_runtime" }, (tx) => tx.one<{ n: number }>("SELECT infra.ai_budget_expire(interval '30 minutes') AS n"));
+  if (expired.n) console.log(`[worker] ${expired.n} unsettled AI budget reservation(s) counted as spent`);
 }
 
 async function main() {
   await ensurePlatform();
-  console.log(`[worker] ${workerId} ready (concurrency ${concurrency}, payments: ${e.PAYMENTS_PROVIDER}${e.PAYMENTS_PROVIDER === "paystack" ? ` (${e.PAYSTACK_MODE})` : ""})`);
+  console.log(`[worker] ${workerId} ready (concurrency ${concurrency}, ai: ${e.AITHERLY_PROVIDER_MODE === "live" ? `${e.AI_PROVIDER} (monthly ceiling $${e.AI_PLATFORM_MONTHLY_USD})` : "mock"}, payments: ${e.PAYMENTS_PROVIDER}${e.PAYMENTS_PROVIDER === "paystack" ? ` (${e.PAYSTACK_MODE}, collects ${e.PAYSTACK_CURRENCY})` : ""})`);
   const loop = (fn: () => Promise<unknown>, ms: number, name: string) => {
     const tick = async () => {
       if (stopping) return;

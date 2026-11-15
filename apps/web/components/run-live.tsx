@@ -7,6 +7,7 @@ import { cx, StatusPill, Provenance } from "@/components/ui";
 import { Button, useAction } from "@/components/ui/client";
 import { api } from "@/lib/client/api";
 import { useRunStream } from "@/lib/client/run-stream";
+import { PHASES, friendlyLog, runPhase, stepActiveLabel, stepDoneLabel } from "@/lib/run-labels";
 
 /**
  * Live view of one run: status, step timeline, streamed model text (marked AI generated),
@@ -16,8 +17,18 @@ import { useRunStream } from "@/lib/client/run-stream";
 export function RunLive({ ws, runId, title, compact, onDone, showLink = true }: { ws: string; runId: string; title?: string; compact?: boolean; onDone?: (status: string) => void; showLink?: boolean }) {
   const router = useRouter();
   const s = useRunStream(ws, runId, (st) => { router.refresh(); onDone?.(st); });
-  const steps = s.events.filter((e) => e.type === "step");
-  const logs = s.events.filter((e) => e.type === "log");
+  // Step events: phase "start" when a step begins, "done" when it finishes (older events have no phase: done).
+  const bySeq = new Map<number, { seq: number; name: string; kind: string; credits: number; done: boolean; id: string }>();
+  for (const e of s.events) if (e.type === "step") {
+    const prev = bySeq.get(e.data.seq);
+    const done = e.data.phase !== "start" || !!prev?.done;
+    bySeq.set(e.data.seq, { seq: e.data.seq, name: e.data.name, kind: e.data.kind, credits: e.data.credits ?? prev?.credits ?? 0, done, id: prev?.id ?? String(e.id) });
+  }
+  const steps = [...bySeq.values()].sort((a, b) => a.seq - b.seq);
+  const doneSteps = steps.filter((x) => x.done);
+  const active = steps.find((x) => !x.done);
+  const phase = runPhase(s.status, steps.length);
+  const logs = s.events.filter((e) => e.type === "log").map((l) => ({ id: l.id, text: friendlyLog(String(l.data.text ?? "")) })).filter((l) => l.text);
   const lastSeq = Object.keys(s.partial).map(Number).sort((a, b) => b - a)[0];
   const streaming = lastSeq != null ? s.partial[lastSeq] : null;
   const live = s.status && !["succeeded", "failed", "cancelled"].includes(s.status);
@@ -44,16 +55,40 @@ export function RunLive({ ws, runId, title, compact, onDone, showLink = true }: 
             <div className="h-1.5 overflow-hidden rounded-full bg-paper-2"><div className="h-full origin-left rounded-full bg-spruce transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]" style={{ transform: `scaleX(${s.progress.total ? s.progress.done / s.progress.total : 0})` }} /></div>
           </div>
         )}
-        {steps.length > 0 && (
-          <ol className="flex flex-col gap-1.5">
-            {steps.slice(compact ? -4 : 0).map((e) => (
-              <li key={e.id} className="flex items-center gap-2 text-[13px] text-ink-2 animate-fade">
+        {!compact && phase !== "failed" && phase !== "waiting" && (
+          <ol className="flex items-center gap-2 text-[12px]" aria-label="Progress" data-testid="run-phases">
+            {PHASES.map((p, i) => {
+              const idx = PHASES.findIndex((x) => x.id === phase);
+              const state = i < idx || phase === "done" ? "done" : i === idx ? "active" : "pending";
+              return (
+                <li key={p.id} className="flex items-center gap-2" data-state={state} aria-current={state === "active" ? "step" : undefined}>
+                  {i > 0 && <span className={cx("h-px w-5 transition-colors duration-500", state === "pending" ? "bg-line" : "bg-spruce")} aria-hidden />}
+                  <span className={cx("flex items-center gap-1.5 transition-colors duration-300", state === "pending" ? "text-muted" : "text-ink-2", state === "active" && "font-medium text-ink")}>
+                    {state === "done" ? <CheckCircle size={14} weight="fill" className="text-spruce" /> : <Circle size={14} weight={state === "active" ? "fill" : "regular"} className={cx(state === "active" ? "live-dot text-spruce" : "text-line")} />}
+                    {p.label}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        {(doneSteps.length > 0 || (live && s.status === "running")) && (
+          <ol className="flex flex-col gap-1.5" data-testid="run-steps">
+            {doneSteps.slice(compact ? -4 : 0).map((x) => (
+              <li key={x.id} className="flex items-center gap-2 text-[13px] text-ink-2 animate-fade" data-state="done">
                 <CheckCircle size={15} weight="fill" className="shrink-0 text-spruce" />
-                <span className="truncate">{e.data.name.replace(/^tool:/, "Saved: ").replace(/^model:/, "")}</span>
-                {e.data.credits > 0 && <span className="mono ml-auto text-[11.5px] text-muted">{e.data.credits} cr</span>}
+                <span className="truncate">{stepDoneLabel(x.name, x.kind)}</span>
+                {x.credits > 0 && <span className="mono ml-auto text-[11.5px] text-muted">{x.credits} cr</span>}
               </li>
             ))}
-            {live && s.status === "running" && <li className="flex items-center gap-2 text-[13px] text-muted"><Circle size={15} className="live-dot shrink-0 text-spruce" />Working…</li>}
+            {live && s.status === "running" && (
+              <li className="flex items-center gap-2 text-[13px] text-ink animate-fade" data-state="active" data-testid="run-active-step" aria-live="polite">
+                <span className="flex w-[15px] shrink-0 justify-center gap-[3px]" aria-hidden>
+                  <span className="thinking-dot" /><span className="thinking-dot" /><span className="thinking-dot" />
+                </span>
+                <span className="truncate">{active ? stepActiveLabel(active.name, active.kind) : doneSteps.length ? "Working…" : "Getting started…"}</span>
+              </li>
+            )}
           </ol>
         )}
         {streaming && live && (
@@ -62,7 +97,7 @@ export function RunLive({ ws, runId, title, compact, onDone, showLink = true }: 
             <div ref={box} className="max-h-36 overflow-y-auto whitespace-pre-wrap rounded-lg bg-surface-2 px-3 py-2 text-[13px] leading-5 text-ink-2 stream-caret">{streaming}</div>
           </div>
         )}
-        {!compact && logs.length > 0 && <ul className="flex flex-col gap-1">{logs.slice(-3).map((l) => <li key={l.id} className="caption">{l.data.text}</li>)}</ul>}
+        {!compact && logs.length > 0 && <ul className="flex flex-col gap-1">{logs.slice(-3).map((l) => <li key={l.id} className="caption">{l.text}</li>)}</ul>}
         {s.status === "waiting_approval" && s.approval && (
           <div className="flex items-start gap-2 rounded-lg bg-ember-soft px-3 py-2 text-[13px] text-ember">
             <Stamp size={16} className="mt-0.5 shrink-0" /><span className="flex-1">{s.approval.summary}</span>

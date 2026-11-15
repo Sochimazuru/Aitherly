@@ -15,12 +15,21 @@ export function repoRoot(start = process.cwd()): string {
   }
 }
 
+/**
+ * Credentials that must never exist inside tests or local test builds (browser tests), even though the
+ * developer's .env may hold them: live payment keys and real AI keys. Tests set their own fakes explicitly.
+ */
+export const NEVER_IN_TESTS = ["PAYSTACK_SECRET_KEY", "PAYSTACK_PUBLIC_KEY", "OPENROUTER_API_KEY", "AITHERLY_BENCH_OPENROUTER_API_KEY"] as const;
+
 let loaded = false;
 function loadFiles() {
   if (loaded) return;
   loaded = true;
   const file = join(repoRoot(), ".env");
+  const preset = new Set(Object.keys(process.env));
   if (existsSync(file)) expand(loadDotenv({ path: file, quiet: true }));
+  // Drop these only when they came from the .env file; a value a test sets itself (a generated fake) is kept.
+  if (process.env.NODE_ENV === "test" || process.env.AITHERLY_LOCAL_BUILD === "true") for (const k of NEVER_IN_TESTS) if (!preset.has(k)) delete process.env[k];
 }
 
 const bool = z.enum(["true", "false"]).transform((v) => v === "true");
@@ -41,16 +50,45 @@ const schema = z
       .string()
       .refine((v) => Buffer.from(v, "base64").length === 32, "AITHERLY_LOCAL_KEK must be 32 bytes, base64")
       .optional(),
+    /** Previous KEKs (comma-separated base64) kept only to decrypt secrets wrapped before a rotation. */
+    AITHERLY_LOCAL_KEK_PREVIOUS: z
+      .string()
+      .refine((v) => v.split(",").every((k) => Buffer.from(k.trim(), "base64").length === 32), "AITHERLY_LOCAL_KEK_PREVIOUS must be 32-byte base64 keys, comma-separated")
+      .optional(),
     AITHERLY_DEMO_AUTH: bool.default("false"),
     /** Opt-in: allow demo sign-in in an optimised local build. Only honoured for a localhost WEB_URL. */
     AITHERLY_LOCAL_BUILD: bool.default("false"),
-    AITHERLY_PROVIDER_MODE: z.literal("mock", {
-      errorMap: () => ({ message: "Only AITHERLY_PROVIDER_MODE=mock exists in this build. No real provider is connected." }),
+    /** mock = deterministic offline responders (local and tests). live = real provider calls (OpenRouter). */
+    AITHERLY_PROVIDER_MODE: z.enum(["mock", "live"], {
+      errorMap: () => ({ message: "AITHERLY_PROVIDER_MODE must be mock or live." }),
     }),
     MOCK_STREAM_DELAY_MS: z.coerce.number().int().min(0).max(500).default(14),
+
+    // ── Real AI (server-side only; nothing here is NEXT_PUBLIC_). Used when AITHERLY_PROVIDER_MODE=live.
+    /** The only live AI gateway. Requests are routed by OpenRouter to zero-data-retention endpoints. */
+    AI_PROVIDER: z.enum(["openrouter"]).default("openrouter"),
+    /** Platform OpenRouter key (a secret: hosting secret managers only). Give it its own monthly limit at OpenRouter. */
+    OPENROUTER_API_KEY: z.string().regex(/^sk-or-/, "OPENROUTER_API_KEY must be an OpenRouter key (sk-or-…).").optional(),
+    /** Model per tier, OpenRouter "provider/model" ids. Defaults chosen from the 2026-11 benchmark (deploy/production/FINAL_LAUNCH_HANDOFF.md). */
+    AI_MODEL_FAST: z.string().regex(/^[a-z0-9-]+\/[a-z0-9._:-]+$/, "AI_MODEL_* must be an OpenRouter provider/model id.").default("anthropic/claude-haiku-5.5"),
+    AI_MODEL_STANDARD: z.string().regex(/^[a-z0-9-]+\/[a-z0-9._:-]+$/, "AI_MODEL_* must be an OpenRouter provider/model id.").default("google/gemini-3.1-flash-lite"),
+    AI_MODEL_DEEP: z.string().regex(/^[a-z0-9-]+\/[a-z0-9._:-]+$/, "AI_MODEL_* must be an OpenRouter provider/model id.").default("google/gemini-3.1-flash-lite"),
+    /** Per-request timeout. 408/429/5xx and connection errors are retried twice with backoff. */
+    AI_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(600_000).default(120_000),
+    /** Concurrent provider calls per process. */
+    AI_MAX_CONCURRENCY: z.coerce.number().int().min(1).max(64).default(4),
+    /** Daily platform-key spend caps in USD (UTC day). Calls are refused once reached. */
+    AI_WORKSPACE_DAILY_USD: z.coerce.number().min(0).max(10_000).default(5),
+    AI_PLATFORM_DAILY_USD: z.coerce.number().min(0).max(100_000).default(50),
+    /** Hard monthly ceiling (UTC calendar month) for platform-funded AI, shared by every process through the database. */
+    AI_PLATFORM_MONTHLY_USD: z.coerce.number().min(0).max(100_000).default(20),
+    /** Test-only: loopback stand-in for the OpenRouter API. */
+    OPENROUTER_API_BASE: z.string().url().optional(),
     WEB_URL: z.string().url().default("http://localhost:3000"),
     SITE_HOST_URL: z.string().url().default("http://localhost:4100"),
     SITE_HOST_PORT: z.coerce.number().int().default(4100),
+    /** Customer sites are served at <slug>.<SITE_HOST_DOMAIN> (e.g. sites.theaitherly.com). Unset locally: path form /p/<slug>. */
+    SITE_HOST_DOMAIN: z.string().regex(/^(?=.{4,200}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/, "SITE_HOST_DOMAIN must be a bare hostname such as sites.theaitherly.com.").optional(),
     WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(32).default(6),
 
     // ── Database TLS and pooling (managed Postgres). Local development uses neither.
@@ -77,16 +115,42 @@ const schema = z
     /** capture = store in core.email_outbox only (local and test); resend = deliver via Resend. */
     EMAIL_PROVIDER: z.enum(["capture", "resend"]).default("capture"),
     RESEND_API_KEY: z.string().optional(),
+    /** Sender, on the verified Resend domain, e.g. "Aitherly <no-reply@mail.theaitherly.com>". */
     EMAIL_FROM: z.string().optional(),
+    /** Test-only: loopback stand-in for the Resend API. */
+    RESEND_API_BASE: z.string().url().optional(),
+
+    // ── Business inboxes (Zoho Mail) for support, privacy and billing requests. Never invented:
+    // unset means requests go through the contact form, which stores them for the team.
+    SUPPORT_EMAIL: z.string().email().optional(),
+    /** Comma-separated emails allowed into /admin (verified, non-demo accounts only). Empty: nobody. */
+    ADMIN_EMAILS: z.string().optional(),
+    /** Net revenue per credit in USD used for contribution-margin reporting (lowest credit price less payment fees). */
+    AI_CREDIT_NET_USD: z.coerce.number().min(0.001).max(10).default(0.0375),
+    PRIVACY_EMAIL: z.string().email().optional(),
+    BILLING_EMAIL: z.string().email().optional(),
+    /** Where contact-form notifications go (reply-to is the visitor). Defaults to SUPPORT_EMAIL. */
+    CONTACT_INBOX: z.string().email().optional(),
 
     // ── Payments. Provider code is mode-independent; only these values change between test and live.
     PAYMENTS_PROVIDER: z.enum(["mock", "paystack", "flutterwave"]).default("mock"),
     PAYSTACK_MODE: z.enum(["test", "live"]).default("test"),
+    /** LIVE credentials only (sk_live_ / pk_live_). Used only when PAYSTACK_MODE=live. */
     PAYSTACK_SECRET_KEY: z.string().optional(),
     PAYSTACK_PUBLIC_KEY: z.string().optional(),
+    /** TEST credentials only (sk_test_ / pk_test_). Used only when PAYSTACK_MODE=test. No fallback between modes. */
+    PAYSTACK_TEST_SECRET_KEY: z.string().optional(),
+    PAYSTACK_TEST_PUBLIC_KEY: z.string().optional(),
     /** Optional. Paystack signs webhooks with the account secret key; set this only if Paystack issues a separate signing secret. */
     PAYSTACK_WEBHOOK_SECRET: z.string().optional(),
-    PAYSTACK_CURRENCY: z.enum(["NGN", "GHS", "ZAR", "KES", "USD"]).default("NGN"),
+    /** Collection currency sent to Paystack. Prices are always shown in USD; anything else is converted server-side. */
+    PAYSTACK_CURRENCY: z.enum(["NGN", "USD"]).default("NGN"),
+    /** USD→collection-currency rate source (server-side only) and how old a cached rate may be before checkout is refused. */
+    FX_PROVIDER: z.enum(["open-er-api"]).default("open-er-api"),
+    FX_REFRESH_MINUTES: z.coerce.number().int().min(5).max(1440).default(60),
+    FX_MAX_AGE_HOURS: z.coerce.number().min(1).max(72).default(36),
+    /** Test-only: loopback stand-in for the exchange-rate API. */
+    FX_API_BASE: z.string().url().optional(),
     /** Owner approval gate: live payments stay off until this is explicitly "true". */
     PAYMENTS_LIVE_APPROVED: bool.default("false"),
     /** Test-only: point the adapter at a local contract server. Ignored unless mode is test and the host is loopback. */
@@ -125,14 +189,20 @@ const schema = z
     if (v.EMAIL_PROVIDER === "resend" && (!v.RESEND_API_KEY || !v.EMAIL_FROM)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["RESEND_API_KEY"], message: "EMAIL_PROVIDER=resend needs RESEND_API_KEY and EMAIL_FROM." });
     if (!!v.GOOGLE_CLIENT_ID !== !!v.GOOGLE_CLIENT_SECRET) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["GOOGLE_CLIENT_SECRET"], message: "Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither." });
     if (!!v.GITHUB_CLIENT_ID !== !!v.GITHUB_CLIENT_SECRET) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["GITHUB_CLIENT_SECRET"], message: "Set both GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET, or neither." });
-    for (const k of ["GOOGLE_ISSUER_OVERRIDE", "GITHUB_BASE_OVERRIDE"] as const) {
+    if (v.EMAIL_FROM && !/^(?:[^<>@\s][^<>@]*<)?[^<>@\s]+@[^<>@\s]+\.[a-z]{2,}>?$/i.test(v.EMAIL_FROM.trim())) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["EMAIL_FROM"], message: 'EMAIL_FROM must be an address or "Name <address>".' });
+    // Real AI: the processes that run models need the platform key in live mode; production must not run on mock output.
+    if (v.AITHERLY_PROVIDER_MODE === "live" && ["web", "worker"].includes(v.AITHERLY_PROCESS) && !v.OPENROUTER_API_KEY) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["OPENROUTER_API_KEY"], message: "AITHERLY_PROVIDER_MODE=live needs OPENROUTER_API_KEY." });
+    if (v.AITHERLY_ENV === "production" && ["web", "worker"].includes(v.AITHERLY_PROCESS) && v.AITHERLY_PROVIDER_MODE !== "live") ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["AITHERLY_PROVIDER_MODE"], message: "Production must use real AI (AITHERLY_PROVIDER_MODE=live), never mock output." });
+    for (const k of ["GOOGLE_ISSUER_OVERRIDE", "GITHUB_BASE_OVERRIDE", "RESEND_API_BASE", "OPENROUTER_API_BASE", "FX_API_BASE"] as const) {
       if (v[k] && (deployed || !isLocalUrl(v[k]!))) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [k], message: `${k} may only point at a loopback test server outside production.` });
     }
+    if (v.AITHERLY_ENV === "production" && ["web", "site-host"].includes(v.AITHERLY_PROCESS) && !v.SITE_HOST_DOMAIN) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["SITE_HOST_DOMAIN"], message: "Production needs SITE_HOST_DOMAIN (customer sites are served at <slug>.<domain>)." });
     // Payment configuration must be internally consistent, or nothing payment-related starts.
     for (const issue of paymentConfigIssues(v)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [issue.key], message: issue.message });
   });
 
-type PaymentEnv = { NODE_ENV: string; WEB_URL: string; PAYMENTS_PROVIDER: string; PAYSTACK_MODE: "test" | "live"; PAYSTACK_SECRET_KEY?: string; PAYSTACK_PUBLIC_KEY?: string;
+type PaymentEnv = { NODE_ENV: string; AITHERLY_ENV?: string; WEB_URL: string; PAYMENTS_PROVIDER: string; PAYSTACK_MODE: "test" | "live"; PAYSTACK_SECRET_KEY?: string; PAYSTACK_PUBLIC_KEY?: string;
+  PAYSTACK_TEST_SECRET_KEY?: string; PAYSTACK_TEST_PUBLIC_KEY?: string;
   PAYMENTS_LIVE_APPROVED: boolean; PAYSTACK_API_BASE?: string; FLUTTERWAVE_MODE: "test" | "live"; FLUTTERWAVE_SECRET_KEY?: string; FLUTTERWAVE_PUBLIC_KEY?: string;
   FLUTTERWAVE_WEBHOOK_HASH?: string; FLUTTERWAVE_API_BASE?: string };
 
@@ -148,9 +218,16 @@ export function paymentConfigIssues(v: PaymentEnv): { key: string; message: stri
   };
   if (v.PAYMENTS_PROVIDER === "paystack") {
     const m = v.PAYSTACK_MODE;
-    if (!v.PAYSTACK_SECRET_KEY) out.push({ key: "PAYSTACK_SECRET_KEY", message: "PAYSTACK_SECRET_KEY is required when PAYMENTS_PROVIDER=paystack." });
-    prefixCheck("PAYSTACK_SECRET_KEY", v.PAYSTACK_SECRET_KEY, `sk_${m}_`);
-    prefixCheck("PAYSTACK_PUBLIC_KEY", v.PAYSTACK_PUBLIC_KEY, `pk_${m}_`);
+    // Each name holds exactly one kind of key, whatever the mode, so a misplaced key is caught at startup.
+    prefixCheck("PAYSTACK_SECRET_KEY", v.PAYSTACK_SECRET_KEY, "sk_live_");
+    prefixCheck("PAYSTACK_PUBLIC_KEY", v.PAYSTACK_PUBLIC_KEY, "pk_live_");
+    prefixCheck("PAYSTACK_TEST_SECRET_KEY", v.PAYSTACK_TEST_SECRET_KEY, "sk_test_");
+    prefixCheck("PAYSTACK_TEST_PUBLIC_KEY", v.PAYSTACK_TEST_PUBLIC_KEY, "pk_test_");
+    // The selected mode uses only its own pair; there is no fallback to the other mode's keys.
+    const sk = m === "test" ? "PAYSTACK_TEST_SECRET_KEY" as const : "PAYSTACK_SECRET_KEY" as const;
+    if (!v[sk]) out.push({ key: sk, message: `${sk} is required when PAYMENTS_PROVIDER=paystack and PAYSTACK_MODE=${m}.` });
+    // A deployed test-mode service must not hold live keys at all (they stay out of production until the live cutover).
+    if (m === "test" && v.AITHERLY_ENV === "production" && (v.PAYSTACK_SECRET_KEY || v.PAYSTACK_PUBLIC_KEY)) out.push({ key: "PAYSTACK_SECRET_KEY", message: "PAYSTACK_MODE=test in production: remove the live PAYSTACK_SECRET_KEY / PAYSTACK_PUBLIC_KEY until the approved live cutover." });
     if (m === "live") {
       if (!v.PAYMENTS_LIVE_APPROVED) out.push({ key: "PAYMENTS_LIVE_APPROVED", message: "Live Paystack mode requires PAYMENTS_LIVE_APPROVED=true (owner approval of the live cutover)." });
       if (!v.WEB_URL.startsWith("https://") || isLocalUrl(v.WEB_URL)) out.push({ key: "WEB_URL", message: "Live payments require a public https WEB_URL." });
@@ -229,6 +306,9 @@ export function testIdentityProviderEnabled(provider: "google" | "github"): bool
 export function resetEnvForTests() { cached = null; }
 
 /** The local key-encryption key (32 bytes). Throws in processes that are not given one. */
+export function previousKeks(): Buffer[] {
+  return (env().AITHERLY_LOCAL_KEK_PREVIOUS ?? "").split(",").map((k) => k.trim()).filter(Boolean).map((k) => Buffer.from(k, "base64"));
+}
 export function localKek(): Buffer {
   const k = env().AITHERLY_LOCAL_KEK;
   if (!k) throw new Error("AITHERLY_LOCAL_KEK is not configured for this process.");

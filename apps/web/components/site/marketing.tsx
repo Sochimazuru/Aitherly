@@ -5,6 +5,7 @@ import { ArrowRight } from "@/components/icons";
 import { cx } from "@/components/ui";
 import { getUser } from "@/lib/server/auth";
 import { SiteNav } from "./site-nav";
+import { Reveal } from "@/components/ui/reveal";
 
 export async function SiteHeader() {
   const signedIn = !!(await getUser());
@@ -57,7 +58,7 @@ export function Band({ eyebrow, title, body, children, tone = "plain", id }: { e
           <h2 className="text-3xl font-semibold leading-[1.15] tracking-tight text-white [text-wrap:balance] sm:text-[2.25rem]">{title}</h2>
           {body && <p className="max-w-md text-base leading-relaxed text-muted">{body}</p>}
         </div>
-        <div>{children}</div>
+        <Reveal>{children}</Reveal>
       </Container>
     </section>
   );
@@ -107,7 +108,7 @@ export function Boundaries({ title = "What it will not do", items }: { title?: s
   );
 }
 
-export async function ClosingCta({ title = "Start with the idea you already have.", body = "The local demo runs on your machine with simulated AI, so you can explore every module before any real provider is connected." }: { title?: string; body?: string }) {
+export async function ClosingCta({ title = "Start with the idea you already have.", body = "Create your venture workspace and move from idea to validated plan, product design and first customers in one place." }: { title?: string; body?: string }) {
   const signedIn = !!(await getUser());
   return (
     <section className="border-t border-white/[0.06]">

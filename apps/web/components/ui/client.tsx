@@ -127,7 +127,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 /** Small helper for one-off async actions with loading state and error toasts. */
-export function useAction<A extends unknown[], R>(fn: (...a: A) => Promise<R>, opts: { success?: string | ((r: R) => string); onDone?: (r: R) => void } = {}) {
+export function useAction<A extends unknown[], R>(fn: (...a: A) => Promise<R>, opts: { success?: string | ((r: R) => string); onDone?: (r: R) => void; onError?: (e: Error) => void } = {}) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const run = useCallback(async (...a: A) => {
@@ -139,6 +139,7 @@ export function useAction<A extends unknown[], R>(fn: (...a: A) => Promise<R>, o
       return r;
     } catch (e) {
       toast({ tone: "error", text: (e as Error).message || "Something went wrong" });
+      opts.onError?.(e as Error);
       return undefined;
     } finally {
       setBusy(false);

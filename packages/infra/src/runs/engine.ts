@@ -402,6 +402,8 @@ class Ctx implements RunContext {
          VALUES (nullif(current_setting('app.workspace_id', true), '')::uuid, $1, $2, $3, $4, $5)
          ON CONFLICT (run_id, seq) DO UPDATE SET status = 'started', started_at = now()`,
         [this.run.id, seq, name, kind, `${this.run.id}:${seq}`]);
+      // A real "this step has started" signal for the live view (completion is the existing step event).
+      await event(tx, this.run.id, "step", { seq, name, kind, phase: "start" });
     });
     const res = await body(seq);
     const credits = res.credits ?? 0;
@@ -437,7 +439,7 @@ class Ctx implements RunContext {
            this.principal.userId, o?.cacheReadTokens ?? 0, o?.cacheWriteTokens ?? 0, o?.requestId ?? null,
            o?.costUsdMicros ?? null, o?.reasoningTokens ?? 0, o?.servedProvider ?? null]));
       }
-      await event(tx, this.run.id, "step", { seq, name, kind, credits });
+      await event(tx, this.run.id, "step", { seq, name, kind, credits, phase: "done" });
     });
     this.consumedOwn += credits;
     this.steps.set(seq, { seq, name, status: "completed", output: res.output, credits });

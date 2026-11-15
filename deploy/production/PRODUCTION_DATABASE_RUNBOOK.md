@@ -21,7 +21,7 @@ Nothing in this runbook uses the Supabase CLI project link (`supabase/.temp`), w
 6. **Two new password-manager entries,** `aitherly-production app_login` and `aitherly-production site_login`:
    - 24 or more printable ASCII characters, no spaces;
    - new values, never the staging ones.
-7. **Repository:** check that `db/` is clean and identical to commit `9927436`. The script checks this too, along with the SHA-256 of all 20 migrations and of `db/migrate.ts`.
+7. **Repository:** check that `db/` is clean and identical to commit `1e7ebe7`. The script checks this too, along with the SHA-256 of all 21 migrations and of `db/migrate.ts`.
 
 ## 2. Bootstrap (owner-run, once)
 
@@ -53,11 +53,11 @@ The script stops at the first problem and writes nothing before you confirm. In 
    - there are no Aitherly schemas or roles and no relations in `public`, so it never overwrites anything.
 5. **Asks you to type `aitherly-production`.** Anything else stops it with nothing written.
 6. **Runs the existing runner (`db/migrate.ts`):**
-   - all 20 migrations in order, each in its own transaction;
+   - all 21 migrations in order, each in its own transaction;
    - `AITHERLY_MIGRATE_SKIP_ROLE_PASSWORDS=true`, so the runner never touches login passwords.
 7. **Sets the login passwords:** for `app_login` and `site_login` it asks for each password twice, at hidden prompts. It accepts only 24+ characters, unique per role. Like psql's `\password`, only a SCRAM-SHA-256 verifier is sent; the password itself never reaches SQL, logs or shell history.
 8. **Verifies, read-only,** in one snapshot: catalogue and history as `postgres`, table contents as `aitherly_owner`. Grant checks read the ACLs from the catalogue (`aclexplode` over table and column ACLs), so they cannot pass just because a grant is invisible to the reader:
-   - 20 migrations recorded in order, and `public.schema_migrations` owned by the migrator;
+   - 21 migrations recorded in order, and `public.schema_migrations` owned by the migrator;
    - 10 schemas and 17 roles, owned by `aitherly_owner`;
    - forced RLS and a policy on every tenant table;
    - every relation owned by `aitherly_owner`;

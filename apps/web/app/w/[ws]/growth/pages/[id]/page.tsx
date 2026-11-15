@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { can, getProject } from "@aitherly/core";
 import { env } from "@aitherly/config";
-import { listRuns } from "@aitherly/infra";
+import { listRuns, publicPageUrl } from "@aitherly/infra";
 import { growth } from "@aitherly/module-growth";
 import { Badge, PageHeader } from "@/components/ui";
 import { requireWorkspace, wsPage, wsTx } from "@/lib/server/auth";
@@ -20,7 +20,7 @@ export default async function LandingPage({ params }: { params: Promise<{ ws: st
   const entries = await wsTx(principal, "app_growth", (tx) => growth.waitlistEntries(tx, id));
   const runs = await wsTx(principal, "app_runtime", (tx) => listRuns(tx, { projectId: page.project_id, agentPrefix: "growth.page_publisher", limit: 10 }));
   const live = runs.find((r) => isLive(r.status) && r.input?.pageId === id);
-  const url = `${env().SITE_HOST_URL}/p/${page.slug}`;
+  const url = publicPageUrl(page.slug, { domain: env().SITE_HOST_DOMAIN, siteHostUrl: env().SITE_HOST_URL });
   return (
     <div className="flex flex-col gap-6">
       <PageHeader eyebrow={<Link href={`/app/growth/sites`} className="hover:text-ink">Landing pages · {project.name}</Link>} title={page.title}

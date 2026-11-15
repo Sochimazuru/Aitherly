@@ -44,11 +44,14 @@ async function sweepers() {
   if (purged) console.log(`[worker] ${purged} account deletion(s) completed`);
   // Analytics retention: raw product events older than 13 months.
   await withTx({ role: "app_core" }, (tx) => tx.query("SELECT infra.prune_product_events()"));
+  // Monthly AI ceiling: reservations left open by a crashed process count as spent (conservative).
+  const expired = await withTx({ role: "app_runtime" }, (tx) => tx.one<{ n: number }>("SELECT infra.ai_budget_expire(interval '30 minutes') AS n"));
+  if (expired.n) console.log(`[worker] ${expired.n} unsettled AI budget reservation(s) counted as spent`);
 }
 
 async function main() {
   await ensurePlatform();
-  console.log(`[worker] ${workerId} ready (concurrency ${concurrency}, payments: ${e.PAYMENTS_PROVIDER}${e.PAYMENTS_PROVIDER === "paystack" ? ` (${e.PAYSTACK_MODE})` : ""})`);
+  console.log(`[worker] ${workerId} ready (concurrency ${concurrency}, ai: ${e.AITHERLY_PROVIDER_MODE === "live" ? `${e.AI_PROVIDER} (monthly ceiling $${e.AI_PLATFORM_MONTHLY_USD})` : "mock"}, payments: ${e.PAYMENTS_PROVIDER}${e.PAYMENTS_PROVIDER === "paystack" ? ` (${e.PAYSTACK_MODE}, collects ${e.PAYSTACK_CURRENCY})` : ""})`);
   const loop = (fn: () => Promise<unknown>, ms: number, name: string) => {
     const tick = async () => {
       if (stopping) return;

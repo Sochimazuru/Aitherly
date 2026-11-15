@@ -84,10 +84,9 @@ export function Invitations({ ws, initial, emailLive }: { ws: string; emailLive:
   );
 }
 
+/** Bring-your-own-key: OpenRouter is the only gateway Aitherly runs live AI through. */
 const PROVIDERS = [
-  { id: "openai", hint: "Starts with sk-" },
-  { id: "anthropic", hint: "Starts with sk-ant-" },
-  { id: "gemini", hint: "Starts with AIza" },
+  { id: "openrouter", hint: "Starts with sk-or-" },
 ] as const;
 
 export function Providers({ ws, active, labels, keys, planAllows, planName, canManage, aiLive }: { ws: string; aiLive: boolean; active: string; labels: Record<string, string>; keys: { provider: string; last4: string; status: string; model: string; verified_at: string | null }[]; planAllows: boolean; planName: string; canManage: boolean }) {
@@ -111,7 +110,7 @@ export function Providers({ ws, active, labels, keys, planAllows, planName, canM
     try { await api(`/api/v1/w/${ws}/ai/providers/${p}`, { method: "DELETE" }); toast({ tone: "success", text: "Key revoked" }); router.refresh(); } catch (e) { toast({ tone: "error", text: (e as Error).message }); }
   }
   return (
-    <Section title="AI providers" description={aiLive ? "Run AI tasks on the Aitherly platform or on your own Anthropic key. Keys are encrypted before storage and never shown again." : "AI tasks use offline test responders in this environment. Keys are encrypted before storage and never shown again."}>
+    <Section title="AI providers" description={aiLive ? "Run AI tasks on the Aitherly platform or on your own OpenRouter key. Keys are encrypted before storage and never shown again." : "AI tasks use offline test responders in this environment. Keys are encrypted before storage and never shown again."}>
       <div className="flex items-start gap-3 rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px] text-ink-2">
         <ShieldWarning size={18} className="mt-0.5 shrink-0 text-ember" />
         <p><span className="font-medium text-ink">No silent fallback.</span> When your own key is selected and it fails, the run fails with a provider error and is refunded. Aitherly never retries with the platform key behind your back. Runs on your key cost 0 credits.</p>

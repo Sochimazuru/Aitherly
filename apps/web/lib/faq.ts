@@ -46,8 +46,8 @@ export const FAQ: FaqCategory[] = [
         "Long tasks run in the background with live progress, so you can keep working.",
       ], links: [{ href: "/legal/ai", label: "AI Use and Output" }], related: ["which-models", "ai-fails"] },
       { id: "which-models", q: "Which AI models power the platform?", a: [
-        "Anthropic's Claude models. Quick tasks use a fast model, most analysis uses a balanced model, and the most demanding tasks use Anthropic's most capable model.",
-        "On the Builder and Studio plans you can add your own Anthropic API key; tasks then run on your key, cost no Aitherly credits, and are billed by Anthropic.",
+        "Models from leading AI developers, accessed through OpenRouter. Quick tasks currently use Anthropic's Claude Haiku and analysis and design tasks Google's Gemini Flash-Lite, chosen by testing them on Aitherly's own tasks. The models can change as better ones become available.",
+        "On the Builder and Studio plans you can add your own OpenRouter API key; tasks then run on your key, cost no Aitherly credits, and are billed by OpenRouter.",
       ], links: [{ href: "/pricing", label: "Plans" }], related: ["ai-private"] },
       { id: "founder-intelligence", q: "What can Founder Intelligence do?", a: [
         "It records your brief and assumptions, drafts a market analysis with demand signals to test and a sizing method, maps the competing alternatives, describes customer segments, runs a simulated buyer panel (including a Van Westendorp price range), calculates unit economics and break-even from your numbers, convenes an advisory board that reviews the venture through five lenses, drafts strategy sections and compiles the business plan.",
@@ -70,7 +70,7 @@ export const FAQ: FaqCategory[] = [
         "If the model provider fails, refuses the request or returns something that does not match the expected format, the run stops with a clear message and you are not charged for it. Credits reserved for it are released. You can retry the run from its page.",
       ], related: ["credits-changed", "ai-slow"] },
       { id: "ai-private", q: "Are my AI requests and generated content private?", a: [
-        "Your workspace content is visible only to members of that workspace. When an AI task runs, the content it needs is sent to Anthropic, our AI provider, to produce the result. Under Anthropic's published policy for its commercial API, these inputs and outputs are deleted within 30 days by default, longer only where needed to enforce its usage policy or by law. Aitherly does not use your content to train AI models.",
+        "Your workspace content is visible only to members of that workspace. When an AI task runs, the content it needs is sent through OpenRouter to the company hosting the model (today Google Vertex AI) to produce the result. Every request is limited to zero-data-retention endpoints and to providers that do not collect data for their own purposes. Aitherly does not use your content to train AI models.",
       ], links: [{ href: "/legal/privacy#ai", label: "Privacy Policy: AI processing" }], related: ["share-ai"] },
     ],
   },
@@ -149,7 +149,7 @@ export const FAQ: FaqCategory[] = [
         "Only the members of that workspace, with the role the owner gives them: owner, admin, member or viewer. You invite people by email; they join by signing in with that address and accepting. Owners and admins can remove members and revoke invitations.",
       ], related: ["protected"] },
       { id: "share-ai", q: "Does Aitherly share my data with AI providers?", a: [
-        "Only what an AI task needs, and only when you run one: that content is sent to Anthropic to produce the result. We do not sell your data and do not use it to train AI models.",
+        "Only what an AI task needs, and only when you run one: that content is sent through OpenRouter to the model's host (today Google Vertex AI) to produce the result, under a zero-data-retention routing policy. We do not sell your data and do not use it to train AI models.",
       ], links: [{ href: "/legal/subprocessors", label: "Subprocessors" }], related: ["ai-private"] },
       { id: "delete-account", q: "Can I delete my account?", a: [
         "Yes. In Settings, Security, choose Delete account. You are signed out everywhere immediately and the account is locked. After 30 days we erase your sign-in details, delete workspaces where you are the only member, and anonymise your account. Content in workspaces shared with others stays with that workspace.",

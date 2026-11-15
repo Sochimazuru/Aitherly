@@ -20,6 +20,7 @@ import type { Principal } from "../authz";
 import { PaystackGateway } from "./paystack";
 import { FlutterwaveGateway } from "./flutterwave";
 import { GatewayError, type NormalizedEvent, type PaymentGateway, type VerifiedPayment } from "./types";
+import { PRICE_CURRENCY, convertUsdCents, currentRate, fxSource, lockedRate } from "./fx";
 
 export const GRACE_DAYS = 3;
 const g = globalThis as unknown as { __aitherlyGateway?: PaymentGateway | null; __aitherlyGatewayOverride?: PaymentGateway | null };
@@ -30,7 +31,12 @@ export function activeGateway(): PaymentGateway | null {
   if (g.__aitherlyGateway !== undefined) return g.__aitherlyGateway;
   const e = env();
   if (e.PAYMENTS_PROVIDER === "paystack") {
-    g.__aitherlyGateway = new PaystackGateway({ mode: e.PAYSTACK_MODE, secretKey: e.PAYSTACK_SECRET_KEY!, publicKey: e.PAYSTACK_PUBLIC_KEY, webhookSecret: e.PAYSTACK_WEBHOOK_SECRET, apiBase: e.PAYSTACK_API_BASE });
+    // Each mode uses only its own pair of keys: test → PAYSTACK_TEST_*, live → PAYSTACK_*. No fallback.
+    const live = e.PAYSTACK_MODE === "live";
+    const secretKey = live ? e.PAYSTACK_SECRET_KEY : e.PAYSTACK_TEST_SECRET_KEY;
+    const publicKey = live ? e.PAYSTACK_PUBLIC_KEY : e.PAYSTACK_TEST_PUBLIC_KEY;
+    if (!secretKey) throw new GatewayError("paystack", `${live ? "PAYSTACK_SECRET_KEY" : "PAYSTACK_TEST_SECRET_KEY"} is not configured for PAYSTACK_MODE=${e.PAYSTACK_MODE}`);
+    g.__aitherlyGateway = new PaystackGateway({ mode: e.PAYSTACK_MODE, secretKey, publicKey, webhookSecret: e.PAYSTACK_WEBHOOK_SECRET, apiBase: e.PAYSTACK_API_BASE });
   } else if (e.PAYMENTS_PROVIDER === "flutterwave") {
     g.__aitherlyGateway = new FlutterwaveGateway({ mode: e.FLUTTERWAVE_MODE, secretKey: e.FLUTTERWAVE_SECRET_KEY!, publicKey: e.FLUTTERWAVE_PUBLIC_KEY, webhookHash: e.FLUTTERWAVE_WEBHOOK_HASH!, apiBase: e.FLUTTERWAVE_API_BASE });
   } else g.__aitherlyGateway = null;
@@ -56,8 +62,9 @@ export async function assertPaymentMode(gw: PaymentGateway) {
 
 interface PriceRow { amount_minor: string; currency: string; status: string; price_version: string }
 
+/** The catalogue price, always in the pricing currency (USD). */
 async function priceFor(tx: Tx, gw: PaymentGateway, item: { plan?: string; topup?: string }) {
-  const currency = paymentCurrency(gw);
+  const currency = PRICE_CURRENCY;
   const row = await tx.as("app_billing", () => item.plan
     ? tx.maybe<PriceRow>("SELECT amount_minor, currency, status, price_version FROM billing.plan_price WHERE plan_key = $1 AND currency = $2 AND interval = 'monthly'", [item.plan, currency])
     : tx.maybe<PriceRow>("SELECT amount_minor, currency, status, price_version FROM billing.topup_price WHERE topup_key = $1 AND currency = $2", [item.topup, currency]));
@@ -80,34 +87,69 @@ async function providerPlanCode(tx: Tx, gw: PaymentGateway, plan: Plan, amountMi
   return code;
 }
 
-/** Create a payment attempt and return the provider's hosted checkout URL. */
-export async function startCheckout(principal: Principal, user: { email: string }, item: { plan?: string; topup?: string }): Promise<{ url: string; reference: string; mode: string }> {
+/** What the buyer will pay: the USD price and, when collected in another currency, the converted amount and rate. */
+export interface CheckoutQuote {
+  priceAmountMinor: number; priceCurrency: string; amountMinor: number; currency: string;
+  fx: { rateId: string; rate: string; source: string; sourceUrl: string; fetchedAt: string; sourceUpdatedAt: string | null } | null;
+}
+
+/** A quote for the checkout dialog. Prices come from the USD catalogue; conversion uses the shared cached rate. */
+export async function quoteCheckout(principal: Principal, item: { plan?: string; topup?: string }): Promise<CheckoutQuote> {
+  const gw = activeGateway();
+  if (!gw) throw new AppError("conflict", "Online payments are not enabled in this environment.");
+  if (!!item.plan === !!item.topup) throw new AppError("validation_failed", "Choose a plan or a credit pack.");
+  const price = await withTx({ role: "app_billing", workspaceId: principal.workspaceId, userId: principal.userId }, (tx) => priceFor(tx, gw, item));
+  const currency = paymentCurrency(gw);
+  if (currency === PRICE_CURRENCY) return { priceAmountMinor: price.amountMinor, priceCurrency: PRICE_CURRENCY, amountMinor: price.amountMinor, currency, fx: null };
+  const rate = await currentRate(currency);
+  return { priceAmountMinor: price.amountMinor, priceCurrency: PRICE_CURRENCY, amountMinor: convertUsdCents(price.amountMinor, rate.rate), currency,
+    fx: { rateId: rate.id, rate: rate.rate, source: fxSource().label, sourceUrl: fxSource().attribution, fetchedAt: rate.fetchedAt, sourceUpdatedAt: rate.sourceUpdatedAt } };
+}
+
+/**
+ * Create a payment attempt and return the provider's hosted checkout URL. When collection differs from the
+ * pricing currency, `fxRateId` must be the rate the buyer was shown (quoteCheckout); the amount is recomputed
+ * from exactly that rate, so what was shown is what is charged, and it is recorded on the payment.
+ */
+export async function startCheckout(principal: Principal, user: { email: string }, item: { plan?: string; topup?: string }, fxRateId?: string | null): Promise<{ url: string; reference: string; mode: string; amountMinor: number; currency: string }> {
   const gw = activeGateway();
   if (!gw) throw new AppError("conflict", "Online payments are not enabled in this environment.");
   if (!!item.plan === !!item.topup) throw new AppError("validation_failed", "Choose a plan or a credit pack.");
   await assertPaymentMode(gw);
   const reference = `ait-${gw.mode === "test" ? "t" : "l"}-${randomUUID().replace(/-/g, "")}`;
-  const { checkoutUrl } = await withTx({ role: "app_billing", workspaceId: principal.workspaceId, userId: principal.userId }, async (tx) => {
+  const currency = paymentCurrency(gw);
+  const { checkoutUrl, amountMinor } = await withTx({ role: "app_billing", workspaceId: principal.workspaceId, userId: principal.userId }, async (tx) => {
     const price = await priceFor(tx, gw, item);
+    let fx: Awaited<ReturnType<typeof lockedRate>> | null = null;
+    if (currency !== PRICE_CURRENCY) {
+      if (!fxRateId) throw new AppError("conflict", "Please review the amount in your currency before paying.");
+      fx = await lockedRate(tx, fxRateId, currency);
+    }
+    const amountMinor = fx ? convertUsdCents(price.amountMinor, fx.rate) : price.amountMinor;
     let planCode: string | undefined;
     if (item.plan) {
       const plan = await tx.as("app_billing", () => tx.maybe<Plan>("SELECT * FROM billing.plan WHERE key = $1", [item.plan]));
       if (!plan) throw new AppError("not_found", "Plan not found");
-      planCode = await providerPlanCode(tx, gw, plan, price.amountMinor, price.currency);
+      planCode = await providerPlanCode(tx, gw, plan, amountMinor, currency);
     }
     await tx.as("app_billing", () => tx.query(
-      `INSERT INTO billing.payment(workspace_id, provider, mode, reference, kind, plan_key, topup_key, amount_minor, currency, customer_email, created_by)
-       VALUES (nullif(current_setting('app.workspace_id', true), '')::uuid, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-      [gw.id, gw.mode, reference, item.plan ? "subscription" : "topup", item.plan ?? null, item.topup ?? null, price.amountMinor, price.currency, user.email, principal.userId]));
+      `INSERT INTO billing.payment(workspace_id, provider, mode, reference, kind, plan_key, topup_key, amount_minor, currency, customer_email, created_by,
+         price_currency, price_amount_minor, fx_rate, fx_provider, fx_fetched_at, fx_source_updated_at)
+       VALUES (nullif(current_setting('app.workspace_id', true), '')::uuid, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::numeric, $14, $15, $16)`,
+      [gw.id, gw.mode, reference, item.plan ? "subscription" : "topup", item.plan ?? null, item.topup ?? null, amountMinor, currency, user.email, principal.userId,
+       PRICE_CURRENCY, price.amountMinor, fx?.rate ?? null, fx?.provider ?? null, fx?.fetchedAt ?? null, fx?.sourceUpdatedAt ?? null]));
     await recordAudit(tx, { action: "billing.checkout_started", actorKind: "user", actorId: principal.userId, targetKind: "payment", targetId: reference,
-      data: { provider: gw.id, mode: gw.mode, plan: item.plan ?? null, topup: item.topup ?? null, amount_minor: price.amountMinor, currency: price.currency, price_version: price.priceVersion } });
-    return gw.initialize({
-      reference, email: user.email, amountMinor: price.amountMinor, currency: price.currency, planCode,
+      data: { provider: gw.id, mode: gw.mode, plan: item.plan ?? null, topup: item.topup ?? null, amount_minor: amountMinor, currency, price_amount_minor: price.amountMinor,
+        price_currency: PRICE_CURRENCY, fx_rate: fx?.rate ?? null, fx_rate_id: fx?.id ?? null, price_version: price.priceVersion } });
+    const init = await gw.initialize({
+      reference, email: user.email, amountMinor, currency, planCode,
       callbackUrl: `${env().WEB_URL.replace(/\/$/, "")}/app/billing/return?reference=${encodeURIComponent(reference)}`,
-      metadata: { workspace_id: principal.workspaceId, kind: item.plan ? "subscription" : "topup", item: item.plan ?? item.topup ?? "", mode: gw.mode },
+      metadata: { workspace_id: principal.workspaceId, kind: item.plan ? "subscription" : "topup", item: item.plan ?? item.topup ?? "", mode: gw.mode,
+        price: `${(price.amountMinor / 100).toFixed(2)} ${PRICE_CURRENCY}`, ...(fx ? { fx_rate: fx.rate } : {}) },
     });
+    return { checkoutUrl: init.checkoutUrl, amountMinor };
   });
-  return { url: checkoutUrl, reference, mode: gw.mode };
+  return { url: checkoutUrl, reference, mode: gw.mode, amountMinor, currency };
 }
 
 type PaymentRow = { id: string; workspace_id: string; status: string; kind: string; plan_key: string | null; topup_key: string | null; amount_minor: string; currency: string; provider: string; mode: string };

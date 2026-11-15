@@ -57,7 +57,7 @@ export const BriefBody = z.object({
 });
 export type Brief = z.infer<typeof BriefBody>;
 
-export const ProviderId = z.enum(["openai", "anthropic", "gemini"]);
+export const ProviderId = z.enum(["openai", "anthropic", "gemini", "openrouter"]);
 export type ProviderId = z.infer<typeof ProviderId>;
 export const ProviderKeyBody = z.object({
   apiKey: z.string().trim().min(12).max(300),
@@ -70,9 +70,10 @@ export const InvitationBody = z.object({ email: z.string().email().max(200), rol
 export const WorkspaceSettingsBody = z.object({ name: z.string().trim().min(1).max(80) });
 export const ProfileBody = z.object({ displayName: z.string().trim().min(1).max(80), title: z.string().trim().max(80).default("") });
 /** acceptTerms: the buyer ticked the Terms (incl. billing and refund terms) at checkout; recorded as consent. */
+/** fxRateId: the exchange-rate row the buyer was shown in the quote (required when collection is not in USD). */
 export const CheckoutBody = z.union([
-  z.object({ plan: z.string().min(2).max(40), acceptTerms: z.literal(true, { errorMap: () => ({ message: "Please accept the Terms of Service, including the billing and refund terms." }) }) }),
-  z.object({ topup: z.string().min(2).max(40), acceptTerms: z.literal(true, { errorMap: () => ({ message: "Please accept the Terms of Service, including the billing and refund terms." }) }) }),
+  z.object({ plan: z.string().min(2).max(40), acceptTerms: z.literal(true, { errorMap: () => ({ message: "Please accept the Terms of Service, including the billing and refund terms." }) }), fxRateId: z.string().regex(/^\d{1,18}$/).optional() }),
+  z.object({ topup: z.string().min(2).max(40), acceptTerms: z.literal(true, { errorMap: () => ({ message: "Please accept the Terms of Service, including the billing and refund terms." }) }), fxRateId: z.string().regex(/^\d{1,18}$/).optional() }),
 ]);
 
 // ── Design: EditOp and the design-frame/1 protocol ─────────────────────────────

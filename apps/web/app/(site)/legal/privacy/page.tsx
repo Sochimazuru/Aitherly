@@ -45,7 +45,7 @@ export default function PrivacyPage() {
           <p>We do not sell personal data. We do not use your workspace content or AI interactions to train AI models, and we do not make decisions about you based solely on automated processing that have legal or similarly significant effects.</p>
         </> },
         { id: "ai", title: "AI processing", body: <>
-          <p>When you start an AI task, the content that task needs is sent to our AI provider, Anthropic, to generate the result. Under Anthropic&apos;s published policy for its commercial API, inputs and outputs are deleted from its systems within 30 days by default, but may be kept longer where needed to enforce its usage policy (up to two years for content its safety systems flag) or to comply with the law. If your workspace uses its own AI provider key, the task is sent with your key under your own agreement with that provider.</p>
+          <p>When you start an AI task, the content that task needs is sent through OpenRouter, our AI routing provider, to the company hosting the model, which today is Google (Vertex AI), to generate the result. We restrict every request to endpoints that OpenRouter lists under its zero-data-retention policy and to providers that do not collect data for their own purposes; a task that cannot meet this policy is not sent. OpenRouter does not keep prompts or responses unless a customer opts in, and we have not. Requests may be screened automatically for child sexual abuse material as OpenRouter&apos;s policy describes. Processing may take place in the United States and other countries where these providers operate. If your workspace uses its own OpenRouter key, the task is sent with your key under your own agreement with OpenRouter.</p>
           <p>More detail, including the limits of AI output, is in <A href="/legal/ai">AI Use and Output</A>.</p>
         </> },
         { id: "sharing", title: "Who we share it with", body: <>
@@ -62,7 +62,7 @@ export default function PrivacyPage() {
             "Sign-in sessions: expire after 14 days. Verification and password-reset links work once and expire within 24 hours.",
             "Sign-in attempt records used for rate limiting: deleted automatically after a short period.",
             "Billing and payment records, and consent records: kept for as long as tax, accounting and limitation laws require, typically six years, even after an account is deleted.",
-            "Database backups made by our hosting provider are overwritten on its rolling schedule; deleted data disappears from backups as they expire.",
+            "We make encrypted database backups ourselves and delete each backup within 90 days; deleted data disappears from backups as they expire.",
           ]} />
         </> },
         { id: "security", title: "How we protect it", body: <>

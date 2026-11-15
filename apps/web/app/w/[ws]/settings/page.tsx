@@ -20,7 +20,7 @@ const SECTIONS = [
 function integrations() {
   const f = serviceFacts();
   return [
-    { name: "AI models", on: f.aiLive, body: f.aiLive ? "Anthropic Claude models power every AI task. Add your own Anthropic key under AI provider configuration." : "Offline test responders answer AI tasks in this environment." },
+    { name: "AI models", on: f.aiLive, body: f.aiLive ? "Models reached through OpenRouter (zero data retention) power every AI task. Add your own OpenRouter key under AI provider configuration." : "Offline test responders answer AI tasks in this environment." },
     { name: "Account email", on: f.emailLive, body: f.emailLive ? "Verification, password reset, invitations and security emails are delivered by Resend." : "Account emails are captured locally in this environment." },
     { name: "Payments", on: f.payments !== "simulated", body: f.payments === "live" ? "Plans and top-ups are paid through Paystack." : f.payments === "test" ? "Paystack in test mode: no real card is charged." : "Checkout is simulated in this environment." },
     { name: "Sign in with Google and GitHub", on: f.oauth.google || f.oauth.github, body: [f.oauth.google && "Google", f.oauth.github && "GitHub"].filter(Boolean).join(" and ") ? `${[f.oauth.google && "Google", f.oauth.github && "GitHub"].filter(Boolean).join(" and ")} sign-in is available. Connect methods in Security.` : "Provider sign-in is not configured in this environment." },

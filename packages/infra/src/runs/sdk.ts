@@ -50,6 +50,12 @@ export interface ModelCall { task: string; input: Record<string, unknown>; tier?
 export interface ModelResult {
   text: string; data: any; provider: string; model: string; keySource: "platform" | "byok";
   tokensIn: number; tokensOut: number; cacheReadTokens?: number; cacheWriteTokens?: number;
+  /** Billed reasoning tokens (included in tokensOut). */
+  reasoningTokens?: number;
+  /** Provider-reported billed cost in micro-USD (OpenRouter usage.cost); null when not reported. */
+  costUsdMicros?: number | null;
+  /** The endpoint provider that served the call (e.g. "Google"), when reported. */
+  servedProvider?: string | null;
   /** Provider request id, for support tickets. Never the prompt. */
   requestId?: string | null;
   /** true when produced by an offline mock responder (no provider call, no cost). */

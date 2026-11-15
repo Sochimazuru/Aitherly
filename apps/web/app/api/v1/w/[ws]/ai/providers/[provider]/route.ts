@@ -17,7 +17,7 @@ export const PUT = route({ action: "ai.manage", body: ProviderKeyBody }, async (
     await tx.query(`INSERT INTO core.ai_provider_setting(workspace_id, provider, secret_id, last4, status, default_model, verified_at)
       VALUES (nullif(current_setting('app.workspace_id', true), '')::uuid, $1, $2, $3, 'active', $4, now())
       ON CONFLICT (workspace_id, provider) DO UPDATE SET secret_id = EXCLUDED.secret_id, last4 = EXCLUDED.last4, status = 'active', default_model = EXCLUDED.default_model, verified_at = now(), last_error = NULL, updated_at = now()`,
-      [provider, s.id, s.last4, body.defaultModel ?? (providerMode() === "live" && provider === "anthropic" ? modelForTier("standard") : DEFAULT_MODEL[provider])]);
+      [provider, s.id, s.last4, body.defaultModel ?? (providerMode() === "live" && provider === "openrouter" ? modelForTier("standard") : DEFAULT_MODEL[provider])]);
     if (old) await vault.revokeSecret(tx, old.secret_id);
     await recordAudit(tx, { action: "ai.key_saved", actorKind: "user", actorId: principal.userId, targetKind: "provider", targetId: provider, data: { last4: s.last4 } });
   });

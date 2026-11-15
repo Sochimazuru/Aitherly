@@ -16,7 +16,7 @@ export const POST = route({ action: "billing.manage", body: CheckoutBody }, asyn
       ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null, userAgent: req.headers.get("user-agent") });
     await trackEvent(tx, { name: "checkout_started", userId: user.user_id, workspaceId: principal.workspaceId, props: "plan" in body ? { plan: body.plan } : { topup: body.topup } });
   });
-  if (payments.activeGateway()) return payments.startCheckout(principal, { email: user.email }, "plan" in body ? { plan: body.plan } : { topup: body.topup });
+  if (payments.activeGateway()) return payments.startCheckout(principal, { email: user.email }, "plan" in body ? { plan: body.plan } : { topup: body.topup }, body.fxRateId ?? null);
   if (!mockPaymentsEnabled()) throw new AppError("conflict", "Online payments are not enabled in this environment.");
   return new MockPaymentProvider().createCheckout({ workspaceSlug: params.ws, workspaceId: principal.workspaceId, item: ("plan" in body ? { plan: body.plan } : { topup: body.topup }) as any });
 });

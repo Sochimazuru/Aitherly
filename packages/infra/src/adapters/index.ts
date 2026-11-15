@@ -23,6 +23,9 @@ export const disabledBusinessData: BusinessDataProvider = {
 
 /** Hosting and domains. Local only: pages are served by apps/site-host. */
 export interface HostingProvider { readonly id: string; publicUrl(slug: string): string; customDomainsSupported: boolean }
-export function localHosting(siteHostUrl: string): HostingProvider {
-  return { id: "local-site-host", customDomainsSupported: false, publicUrl: (slug) => `${siteHostUrl.replace(/\/$/, "")}/p/${slug}` };
+export { resolveSiteHost, normaliseHost, publicPageUrl, PAGE_SLUG, RESERVED_LABELS, type SiteHost } from "./site-domain";
+import { publicPageUrl } from "./site-domain";
+/** Published pages: `<slug>.<siteDomain>` when a site domain is configured, else `<siteHostUrl>/p/<slug>` (local). */
+export function localHosting(siteHostUrl: string, siteDomain?: string | null): HostingProvider {
+  return { id: "local-site-host", customDomainsSupported: false, publicUrl: (slug) => publicPageUrl(slug, { domain: siteDomain, siteHostUrl }) };
 }

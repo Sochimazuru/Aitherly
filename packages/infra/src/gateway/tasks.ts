@@ -3,7 +3,7 @@
  * its mock responder: a stable system prompt, a user-message builder and an output schema.
  *
  * Provider-independent: a spec says WHAT the task needs (instructions, input, output shape,
- * size); adapters (Anthropic today) decide HOW to call their API. Output is always structured
+ * size); adapters (OpenRouter today) decide HOW to call their API. Output is always structured
  * JSON validated against the schema, then `text` derives the human-readable reply from it.
  *
  * Prompt-injection boundary: everything in `input` is DATA. It is serialised as JSON inside a

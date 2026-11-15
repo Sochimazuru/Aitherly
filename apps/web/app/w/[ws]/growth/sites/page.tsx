@@ -17,7 +17,7 @@ export default async function Sites({ params }: { params: Promise<{ ws: string }
   const projects = await wsTx(principal, "app_core", (tx) => listProjects(tx));
   const names = new Map(projects.map((p) => [p.id, p.name]));
   return (
-    <Section title="Landing pages" description={`Publish a landing page for a venture and collect waitlist sign-ups with consent. Published pages are served at ${env().SITE_HOST_URL}.`}
+    <Section title="Landing pages" description={`Publish a landing page for a venture and collect waitlist sign-ups with consent. Published pages are served at ${env().SITE_HOST_DOMAIN ? `their own address, <page>.${env().SITE_HOST_DOMAIN}` : env().SITE_HOST_URL}.`}
       actions={can(principal, "growth.write") && <NewPage ws={ws} projects={projects.map((p) => ({ id: p.id, name: p.name }))} />}>
       {pages.length ? (
         <div className="card divide-y divide-line">

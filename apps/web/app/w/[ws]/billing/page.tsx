@@ -10,6 +10,13 @@ import { paymentsBadge } from "@/lib/server/site-facts";
 
 export const metadata: Metadata = { title: "Usage and billing" };
 
+type PaymentLine = { reference: string; kind: string; plan_key: string | null; topup_key: string | null; status: string; mode: string; amount_minor: number; currency: string;
+  refunded_minor: number; price_amount_minor: number | null; price_currency: string | null; fx_rate: number | null; created_at: string };
+const money = (minor: number, cur: string) => new Intl.NumberFormat("en-US", { style: "currency", currency: cur, maximumFractionDigits: cur === "NGN" ? 0 : 2 }).format(minor / 100);
+const PAY_STATUS: Record<string, { label: string; tone: "spruce" | "amber" | "neutral" | "ember" }> = {
+  success: { label: "Paid", tone: "spruce" }, initialized: { label: "Pending", tone: "neutral" }, failed: { label: "Failed", tone: "ember" },
+  abandoned: { label: "Not completed", tone: "amber" }, refunded: { label: "Refunded", tone: "neutral" }, partially_refunded: { label: "Partly refunded", tone: "neutral" },
+};
 const usd = (c: number) => (c === 0 ? "Free" : `$${(c / 100).toFixed(0)}`);
 
 export default async function Billing({ params }: { params: Promise<{ ws: string }> }) {
@@ -22,6 +29,9 @@ export default async function Billing({ params }: { params: Promise<{ ws: string
     quotas: await tx.as("app_billing", () => tx.many("SELECT * FROM billing.quota_usage ORDER BY quota_key")),
     sub: await tx.as("app_billing", () => tx.maybe<{ status: string; period_end: string | null }>("SELECT status, to_char(period_end, 'DD Mon YYYY') AS period_end FROM billing.subscription")),
     holds: await tx.as("app_billing", () => tx.many("SELECT action, amount_held, created_at FROM billing.reservation WHERE status = 'held' AND parent_reservation_id IS NULL ORDER BY created_at DESC")),
+    payments: await tx.as("app_billing", () => tx.many<PaymentLine>(
+      `SELECT reference, kind, plan_key, topup_key, status, mode, amount_minor, currency, refunded_minor, price_amount_minor, price_currency, fx_rate, created_at
+         FROM billing.payment WHERE status <> 'initialized' OR created_at > now() - interval '1 day' ORDER BY created_at DESC LIMIT 25`)),
   }));
   const daily = await wsTx(principal, "app_runtime", (tx) => usageSummary(tx, 30));
   const max = Math.max(1, ...daily.map((x) => x.credits));
@@ -70,6 +80,28 @@ export default async function Billing({ params }: { params: Promise<{ ws: string
               <tr key={l.id}><td className="px-4 py-2 text-muted">{timeAgo(l.at)}</td><td className="px-2"><Badge tone={l.kind === "grant" ? "spruce" : l.kind === "expire" ? "amber" : "neutral"}>{l.kind}</Badge></td><td className="px-2 text-ink-2">{l.memo}</td><td className={cx("mono px-4 text-right", l.amount > 0 ? "text-spruce" : "text-ink")}>{l.amount > 0 ? "+" : ""}{l.amount}</td></tr>))}</tbody>
           </table>
         </div>
+      </Section>
+      <Section title="Payments" description="Prices are in USD; payments are processed in Nigerian Naira at the exchange rate shown when you paid.">
+        {d.payments.length ? (
+          <div className="card overflow-x-auto" data-testid="payment-history">
+            <table className="w-full min-w-[680px] text-[13px]">
+              <thead><tr className="border-b border-line text-left text-[12px] text-muted"><th className="px-4 py-2 font-medium">When</th><th className="px-2 font-medium">Item</th><th className="px-2 font-medium">Status</th><th className="px-2 text-right font-medium">Price</th><th className="px-2 text-right font-medium">Rate</th><th className="px-4 text-right font-medium">Charged</th></tr></thead>
+              <tbody className="divide-y divide-line">{d.payments.map((p) => {
+                const st = PAY_STATUS[p.status] ?? { label: p.status, tone: "neutral" as const };
+                const item = p.topup_key ? (d.topups.find((t: any) => t.key === p.topup_key)?.name ?? "Credit top-up") : `${d.plans.find((x) => x.key === p.plan_key)?.name ?? "Plan"}${p.kind === "renewal" ? " renewal" : ""}`;
+                return (
+                  <tr key={p.reference}>
+                    <td className="px-4 py-2 text-muted">{timeAgo(p.created_at)}</td>
+                    <td className="px-2 text-ink-2">{item}{p.mode === "test" && <span className="caption"> · test</span>}</td>
+                    <td className="px-2"><Badge tone={st.tone}>{st.label}</Badge></td>
+                    <td className="mono px-2 text-right">{p.price_amount_minor != null && p.price_currency ? money(Number(p.price_amount_minor), p.price_currency) : "—"}</td>
+                    <td className="mono px-2 text-right text-muted">{p.fx_rate ? `${Number(p.fx_rate).toLocaleString("en-US", { maximumFractionDigits: 4 })} ${p.currency}/${p.price_currency}` : "—"}</td>
+                    <td className="mono px-4 text-right">{money(Number(p.amount_minor), p.currency)}{Number(p.refunded_minor) > 0 && <span className="caption block">refunded {money(Number(p.refunded_minor), p.currency)}</span>}</td>
+                  </tr>);
+              })}</tbody>
+            </table>
+          </div>
+        ) : <p className="caption">No payments yet.</p>}
       </Section>
       <Section title="Plans and top-ups" description={paymentsNote()}>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">

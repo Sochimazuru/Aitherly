@@ -22,7 +22,7 @@ export function RunLive({ ws, runId, title, compact, onDone, showLink = true }: 
   for (const e of s.events) if (e.type === "step") {
     const prev = bySeq.get(e.data.seq);
     const done = e.data.phase !== "start" || !!prev?.done;
-    bySeq.set(e.data.seq, { seq: e.data.seq, name: e.data.name, kind: e.data.kind, credits: e.data.credits ?? prev?.credits ?? 0, done, id: prev?.id ?? e.id });
+    bySeq.set(e.data.seq, { seq: e.data.seq, name: e.data.name, kind: e.data.kind, credits: e.data.credits ?? prev?.credits ?? 0, done, id: prev?.id ?? String(e.id) });
   }
   const steps = [...bySeq.values()].sort((a, b) => a.seq - b.seq);
   const doneSteps = steps.filter((x) => x.done);

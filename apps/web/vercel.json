@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "installCommand": "cd ../.. && pnpm install --frozen-lockfile --config.store-dir=/tmp/pnpm-store --config.virtual-store-dir=node_modules/.pnpm --config.package-import-method=auto",
+  "installCommand": "cd ../.. && pnpm install --frozen-lockfile --prod=false --config.store-dir=/tmp/pnpm-store --config.virtual-store-dir=node_modules/.pnpm --config.package-import-method=auto",
   "buildCommand": "pnpm run build:prod",
   "regions": [
     "dub1"

@@ -4,8 +4,11 @@
 # Separate from staging in every way: its own Render environment, its own Supabase project
 # (aitherly-production, never the staging database), its own credentials and KEK.
 # - Deploys from main only, manually (autoDeployTrigger off), after the PR is merged and checked.
-# - Real AI (AITHERLY_PROVIDER_MODE=live). Payments stay in Paystack TEST mode until the owner
-#   approves live payments (PAYMENTS_LIVE_APPROVED is deliberately not set here).
+# - Real AI through OpenRouter (AITHERLY_PROVIDER_MODE=live, AI_PROVIDER=openrouter), zero-data-retention
+#   routing, a hard shared monthly ceiling of USD 20 (AI_PLATFORM_MONTHLY_USD) plus the daily caps.
+# - Payments: Paystack TEST mode with TEST keys only (PAYSTACK_TEST_*). Prices are shown in USD and
+#   collected in NGN at a locked, recorded exchange rate. The LIVE keys are deliberately not configured
+#   here (the app refuses to start in test mode if they are present); PAYMENTS_LIVE_APPROVED stays false.
 # - Every secret is sync: false: Render asks for it once at creation; never stored in Git.
 # Apply with Blueprint path deploy/production/render.yaml. Steps: deploy/production/PRODUCTION_SETUP.md
 
@@ -48,20 +51,41 @@ projects:
                 value: paystack
               - key: PAYSTACK_MODE
                 value: test
+              - key: PAYSTACK_CURRENCY
+                value: NGN
+              - key: PAYMENTS_LIVE_APPROVED
+                value: "false"
+              - key: AI_PROVIDER
+                value: openrouter
+              - key: AI_MODEL_FAST
+                value: anthropic/claude-haiku-5.5
+              - key: AI_MODEL_STANDARD
+                value: google/gemini-3.1-flash-lite
+              - key: AI_MODEL_DEEP
+                value: google/gemini-3.1-flash-lite
+              - key: AI_TIMEOUT_MS
+                value: "120000"
+              - key: AI_MAX_CONCURRENCY
+                value: "4"
+              - key: AI_PLATFORM_MONTHLY_USD
+                value: "20"
               - key: AI_WORKSPACE_DAILY_USD
                 value: "5"
               - key: AI_PLATFORM_DAILY_USD
-                value: "50"
-              # Production Anthropic key (separate from any staging key).
-              - key: ANTHROPIC_API_KEY
+                value: "5"
+              - key: SITE_HOST_DOMAIN
+                value: sites.theaitherly.com
+              # Production OpenRouter key with its own USD 20 monthly limit (never the benchmark key).
+              - key: OPENROUTER_API_KEY
                 sync: false
               - key: RESEND_API_KEY
                 sync: false
               - key: EMAIL_FROM
                 sync: false
-              - key: PAYSTACK_SECRET_KEY
+              # Paystack TEST keys (sk_test_ / pk_test_). Live keys are added only at the approved live cutover.
+              - key: PAYSTACK_TEST_SECRET_KEY
                 sync: false
-              - key: PAYSTACK_PUBLIC_KEY
+              - key: PAYSTACK_TEST_PUBLIC_KEY
                 sync: false
               - key: WEB_URL
                 sync: false
@@ -96,6 +120,9 @@ projects:
                 value: live
               - key: SITE_DATABASE_POOL_MAX
                 value: "5"
+              # Customer sites: <slug>.sites.theaitherly.com (wildcard custom domain on this service).
+              - key: SITE_HOST_DOMAIN
+                value: sites.theaitherly.com
               - key: SITE_DATABASE_URL
                 sync: false
               - key: DATABASE_SSL_CA

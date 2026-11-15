@@ -13,7 +13,7 @@ export const SCHEMAS = ["core", "billing", "audit", "runtime", "jobs", "infra", 
 export const MODULE_ROLES = ["app_agents", "app_audit", "app_auth", "app_billing", "app_core", "app_design", "app_founder", "app_growth", "app_infra", "app_runtime", "app_vault"];
 export const ROLES = ["aitherly_owner", "app_login", "site_login", ...MODULE_ROLES, "app_admin", "site_reader", "site_writer"];
 export const LOGIN_MEMBERS = { app_login: [...MODULE_ROLES, "app_admin"].sort(), site_login: ["site_reader", "site_writer"] };
-export const MODEL_PRICE_ROWS = 5; // reference data seeded by 0017
+export const MODEL_PRICE_ROWS = 9; // reference data: 5 rows from 0017, 4 OpenRouter rows from 0021
 
 // ── Failure handling ─────────────────────────────────────────────────────────────
 // fail() THROWS, so every finally block (closing connections, deleting plaintext and partial files)
@@ -207,6 +207,10 @@ export async function verifyDatabase(c, { files, expectEmpty = true }) {
     v.data_api_schema_usage = (await rows(`SELECT r.rolname || ':' || n.nspname x FROM pg_namespace n CROSS JOIN pg_roles r
       WHERE r.rolname IN ('anon','authenticated','service_role') AND n.nspname = ANY($1) AND has_schema_privilege(r.rolname, n.nspname, 'USAGE')`, [SCHEMAS])).map((r) => r.x);
     v.app_admin = await one("SELECT rolcanlogin, rolbypassrls FROM pg_roles WHERE rolname = 'app_admin'");
+    // Monthly AI ceiling: platform accounting reachable only through its definer functions.
+    v.budget_tables = await rows(`SELECT c.relname, c.relrowsecurity AS rls, c.relforcerowsecurity AS forced FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'infra' AND c.relname IN ('ai_budget_month','ai_budget_reservation','ai_budget_alert') ORDER BY 1`);
+    v.budget_table_grants = await aclCount(["app_core", "app_runtime", "app_infra", "app_admin", "app_billing", "app_login", "site_login"], true, "n.nspname = ANY($1) AND n.nspname = 'infra' AND c.relname LIKE 'ai\\_budget\\_%'");
     // Aitherly table contents: as the owner role.
     v.row_counts = await tableCounts(c);
     await c.query("SET LOCAL ROLE aitherly_owner");
@@ -235,6 +239,7 @@ export async function verifyDatabase(c, { files, expectEmpty = true }) {
     ["app_admin: NOLOGIN, no BYPASSRLS, no table or column privileges (catalogue ACLs)", !!v.app_admin && !v.app_admin.rolcanlogin && !v.app_admin.rolbypassrls && v.app_admin_privileges === 0],
     ["anon/authenticated/service_role/PUBLIC: no table or column privileges on Aitherly tables or schema_migrations (catalogue ACLs)", v.data_api_privileges === 0],
     ["anon/authenticated/service_role: no USAGE on any Aitherly schema", v.data_api_schema_usage.length === 0],
+    ["monthly AI ceiling tables: forced RLS and no direct privileges for any application role (definer functions only)", v.budget_tables.length === 3 && v.budget_tables.every((t) => t.rls && t.forced) && v.budget_table_grants === 0],
     ["migrator holds SET but not INHERIT on aitherly_owner", !!v.migrator_membership && v.migrator_membership.set_option && !v.migrator_membership.inherit_option],
     [`reference data present (plans, price catalogue, ${MODEL_PRICE_ROWS} model prices)`, v.data.plans > 0 && v.data.price_catalog > 0 && v.data.model_prices === MODEL_PRICE_ROWS],
   ];

@@ -8,7 +8,7 @@
 // Order: repository guards → Management API checks (project id, name, region, status, Data API
 // disabled, SSL enforcement on, session pooler host) → hidden postgres password → TLS-verified
 // read-only preflight (nothing Aitherly exists) → typed confirmation → the existing migration runner
-// (all 20 migrations, in order, each in its own transaction) → app_login / site_login passwords at
+// (all migrations, in order, each in its own transaction) → app_login / site_login passwords at
 // hidden prompts (only a SCRAM-SHA-256 verifier is sent) → read-only verification → TLS login tests →
 // result file without secrets. It stops at the first failure. It never seeds, resets, repairs,
 // retries, drops or overwrites anything, and it never reads or changes the Supabase CLI link
@@ -37,7 +37,7 @@ const pg = createRequire(join(root, "db/package.json"))("pg");
 const PRODUCTION = { ref: "cgavsbzsvwvbpsjdmjef", name: "aitherly-production" };
 const SESSION_PORT = 5432, TXN_PORT = 6543;
 const CA_FILE = join(root, "deploy/certs/supabase-root-2021-ca.crt");
-const REHEARSED_DB_COMMIT = "9927436"; // db/ is byte-identical to this commit (rehearsed)
+const REHEARSED_DB_COMMIT = "1e7ebe7"; // db/ is byte-identical to this commit (rehearsed)
 const EXPECTED_MIGRATIONS = {
   "0001_roles_and_schemas.sql": "47ab942669280a6a26b85f55e9fa00ae930a8ea35c779c45c29d8d4f32852120",
   "0002_core.sql": "56123f6d27b40076aa22fc5f087838b07264561d7a61a9dd40d3f15d3381f161",
@@ -59,6 +59,7 @@ const EXPECTED_MIGRATIONS = {
   "0018_legal_consent_and_deletion.sql": "d20a71d565b8b1dcb1541a6dee55a034fd53a56975fba632cb6f02780eb08e9a",
   "0019_invitations_and_product_tour.sql": "af443d09c122c5700c709bda2e6b10ce1202589417421c3296ffe406611cd8eb",
   "0020_admin_and_analytics.sql": "bd800ffc60499d7e61ab957d56d728e4cf9050cc3027156dd27ae5b0c054a90e",
+  "0021_openrouter_budget_and_fx.sql": "1be8f4e5c6e58f15dd28110410123547106a8a0de2ba7b722045547c519188f8",
 };
 const RUNNER_SHA = "917e662f5bddd69b66c8192dec1d1993630ec04d46b01ebf5e4819296eceadc0";
 
@@ -103,7 +104,7 @@ const since = git("diff", "--name-only", REHEARSED_DB_COMMIT, "HEAD", "--", "db"
 if (since.status !== 0) stop(`Cannot compare db/ with the rehearsed commit ${REHEARSED_DB_COMMIT}.`);
 if (since.stdout.trim()) stop(`db/ differs from the rehearsed commit ${REHEARSED_DB_COMMIT}: ${since.stdout.trim()}`);
 const files = readdirSync(join(root, "db/migrations")).filter((f) => /^\d{4}_.+\.sql$/.test(f)).sort();
-if (files.join() !== Object.keys(EXPECTED_MIGRATIONS).join()) stop(`Migration set differs from the rehearsed 20: ${files.join(", ")}`);
+if (files.join() !== Object.keys(EXPECTED_MIGRATIONS).join()) stop(`Migration set differs from the rehearsed set: ${files.join(", ")}`);
 for (const f of files) if (sha256(readFileSync(join(root, "db/migrations", f))) !== EXPECTED_MIGRATIONS[f]) stop(`Checksum mismatch: ${f}`);
 if (sha256(readFileSync(join(root, "db/migrate.ts"))) !== RUNNER_SHA) stop("Checksum mismatch: db/migrate.ts");
 if (!existsSync(CA_FILE)) stop(`Missing CA certificate ${CA_FILE}`);

@@ -190,8 +190,8 @@ const d = ramTmpDir(process.argv[1]); console.log("dir", (statSync(d).mode & 0o7
     const r = await bootstrap(c, inputsFor(c));
     const res = r.result ? JSON.parse(r.result) : null;
     const vc = res?.steps?.verification?.checks ?? [];
-    check(`bootstrap ${label}: success, all ${vc.length} checks pass`, r.code === 0 && vc.length >= 20 && vc.every((x) => x.pass), failedChecks(r).join("; ") || r.out.match(/STOPPED: (.*)/)?.[1]);
-    check(`bootstrap ${label}: 20 migrations by the existing runner, passwords untouched by it`, res?.steps?.migrations?.applied?.length === 20 && res?.steps?.migrations?.role_passwords_skipped === true);
+    check(`bootstrap ${label}: success, all ${vc.length} checks pass`, r.code === 0 && vc.length >= 21 && vc.every((x) => x.pass), failedChecks(r).join("; ") || r.out.match(/STOPPED: (.*)/)?.[1]);
+    check(`bootstrap ${label}: 21 migrations by the existing runner, passwords untouched by it`, res?.steps?.migrations?.applied?.length === 21 && res?.steps?.migrations?.role_passwords_skipped === true);
     check(`bootstrap ${label}: owner connection and logins over verified TLS`, res?.steps?.preflight?.migrator?.tls === true && Object.values(res?.steps?.verification?.logins ?? {}).every((l) => l.tls === true));
     check(`bootstrap ${label}: evidence recorded (migration history with applied_at, row count of every table)`, (res?.steps?.verification?.details?.migrations ?? []).every((m) => /Z$/.test(m.applied_at)) && Object.keys(res?.steps?.verification?.details?.row_counts ?? {}).length > 50);
     const leaked = [c.pw.postgres, appPw, sitePw, TOKEN].filter((s) => r.out.includes(s) || r.result.includes(s));
@@ -214,7 +214,7 @@ const d = ramTmpDir(process.argv[1]); console.log("dir", (statSync(d).mode & 0o7
   // ── Never overwrite ──
   const again = await bootstrap(A, [TOKEN, A.pw.postgres, PROD.name]);
   const nMig = (await admin(A, "SELECT count(*)::int n FROM public.schema_migrations"))[0].n;
-  check("a second run refuses (database not empty) and changes nothing", again.code === 1 && /not empty/.test(again.out) && nMig === 20);
+  check("a second run refuses (database not empty) and changes nothing", again.code === 1 && /not empty/.test(again.out) && nMig === 21);
   stopCluster(A); // the supabase-like cluster is not used after this point
 
   // ── --verify-only catches planted violations (proves the checks are not vacuous) ──

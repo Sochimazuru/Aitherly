@@ -49,6 +49,19 @@ export function paymentCurrency(gw: PaymentGateway) {
   return gw.id === "paystack" ? env().PAYSTACK_CURRENCY : "NGN";
 }
 
+/**
+ * Live money outside production (e.g. a staging review deployment) is limited to named reviewer accounts
+ * (PAYMENTS_LIVE_REVIEWERS). Unset means nobody: a review deployment never exposes a public live checkout.
+ */
+export function assertLiveCheckoutAllowed(gw: PaymentGateway, email: string) {
+  const e = env();
+  if (gw.mode !== "live" || e.AITHERLY_ENV === "production") return;
+  const allowed = (e.PAYMENTS_LIVE_REVIEWERS ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+  if (!allowed.includes(email.trim().toLowerCase())) {
+    throw new AppError("forbidden", "Live checkout on this review environment is limited to approved reviewer accounts.");
+  }
+}
+
 /** Fail closed when this database already holds payment data from the other mode. */
 export async function assertPaymentMode(gw: PaymentGateway) {
   await withTx({ role: "app_billing" }, async (tx) => {
@@ -114,6 +127,7 @@ export async function quoteCheckout(principal: Principal, item: { plan?: string;
 export async function startCheckout(principal: Principal, user: { email: string }, item: { plan?: string; topup?: string }, fxRateId?: string | null): Promise<{ url: string; reference: string; mode: string; amountMinor: number; currency: string }> {
   const gw = activeGateway();
   if (!gw) throw new AppError("conflict", "Online payments are not enabled in this environment.");
+  assertLiveCheckoutAllowed(gw, user.email);
   if (!!item.plan === !!item.topup) throw new AppError("validation_failed", "Choose a plan or a credit pack.");
   await assertPaymentMode(gw);
   const reference = `ait-${gw.mode === "test" ? "t" : "l"}-${randomUUID().replace(/-/g, "")}`;

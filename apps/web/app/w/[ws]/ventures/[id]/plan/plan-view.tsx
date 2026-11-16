@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FileText, PencilSimple, ArrowCounterClockwise, CheckCircle, XCircle, DownloadSimple } from "@phosphor-icons/react";
-import { Badge, Card, CardHeader, EmptyState, cx, timeAgo, type ProvenanceKind } from "@/components/ui";
+import { Badge, Card, CardHeader, EmptyState, cx, timeAgo } from "@/components/ui";
 import { Button, Textarea, useToast } from "@/components/ui/client";
 import { RunAction } from "@/components/run-action";
 import { api } from "@/lib/client/api";

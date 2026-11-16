@@ -152,7 +152,7 @@ const schema = z
     /** Test-only: loopback stand-in for the exchange-rate API. */
     FX_API_BASE: z.string().url().optional(),
     /**
-     * Live payments outside production (staging review): comma-separated account emails allowed to start a live
+     * Live payments on staging (review deployment): comma-separated account emails allowed to start a live
      * checkout. Empty or unset: nobody, so a review deployment never exposes a public live checkout.
      */
     PAYMENTS_LIVE_REVIEWERS: z.string().optional(),

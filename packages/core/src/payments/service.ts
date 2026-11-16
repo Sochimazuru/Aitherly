@@ -50,14 +50,18 @@ export function paymentCurrency(gw: PaymentGateway) {
 }
 
 /**
- * Live money outside production (e.g. a staging review deployment) is limited to named reviewer accounts
- * (PAYMENTS_LIVE_REVIEWERS). Unset means nobody: a review deployment never exposes a public live checkout.
+ * Live money on the staging review deployment is limited to named reviewer accounts (PAYMENTS_LIVE_REVIEWERS).
+ * Unset means nobody, so a review deployment never exposes a public live checkout. Production is governed by the
+ * normal live gate (PAYMENTS_LIVE_APPROVED); local builds cannot run live at all (live needs a public https WEB_URL).
  */
+export function liveCheckoutAllowed(mode: "test" | "live", stage: string, reviewers: string | undefined, email: string): boolean {
+  if (mode !== "live" || stage !== "staging") return true;
+  const allowed = (reviewers ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+  return allowed.includes(email.trim().toLowerCase());
+}
 export function assertLiveCheckoutAllowed(gw: PaymentGateway, email: string) {
   const e = env();
-  if (gw.mode !== "live" || e.AITHERLY_ENV === "production") return;
-  const allowed = (e.PAYMENTS_LIVE_REVIEWERS ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
-  if (!allowed.includes(email.trim().toLowerCase())) {
+  if (!liveCheckoutAllowed(gw.mode, e.AITHERLY_ENV, e.PAYMENTS_LIVE_REVIEWERS, email)) {
     throw new AppError("forbidden", "Live checkout on this review environment is limited to approved reviewer accounts.");
   }
 }

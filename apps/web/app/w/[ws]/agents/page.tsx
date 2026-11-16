@@ -43,6 +43,7 @@ export default async function Agents({ params }: { params: Promise<{ ws: string 
               </ul>
             ) : <EmptyState compact title="No threads yet" description="Start a task above. The thread keeps the conversation and every run it triggered." />}
           </Section>
+          <div id="tasks" className="scroll-mt-6" />
           <TaskBoard ws={ws} tasks={tasks.map((t: any) => ({ id: t.id, title: t.title, status: t.status, assignee: t.assignee_agent, fromRun: t.created_by_run_id, created_at: t.created_at }))} canWrite={can(principal, "project.write")} />
         </div>
         <div className="flex flex-col gap-6">

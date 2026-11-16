@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { auth, billing, listUserWorkspaces, unreadCount, ROLE_LABEL } from "@aitherly/core";
+import { auth, billing, listProjects, listUserWorkspaces, unreadCount, ROLE_LABEL } from "@aitherly/core";
 import { env } from "@aitherly/config";
 import { ProductTour } from "@/components/shell/product-tour";
 import { PageViews } from "@/components/analytics";
@@ -10,6 +10,7 @@ import { requireWorkspace, wsTx } from "@/lib/server/auth";
 export default async function WorkspaceLayout({ children, params }: { children: React.ReactNode; params: Promise<{ ws: string }> }) {
   const { ws } = await params;
   const { user, principal, workspace } = await requireWorkspace(ws);
+  const projects = await wsTx(principal, "app_core", (tx) => listProjects(tx));
   const [workspaces, approvals, notifications, bal, plan] = [
     await listUserWorkspaces(user.user_id),
     await wsTx(principal, "app_runtime", (tx) => pendingApprovalCount(tx)),
@@ -30,6 +31,7 @@ export default async function WorkspaceLayout({ children, params }: { children: 
         counts={{ approvals, notifications }}
         credits={bal.available}
         stage={env().AITHERLY_ENV}
+        projects={projects.map((p: { id: string; name: string }) => ({ id: p.id, name: p.name }))}
       />
       <PageViews />
       <ProductTour autoStart={autoTour} initialStep={tour.status === "in_progress" ? tour.step : 0} />

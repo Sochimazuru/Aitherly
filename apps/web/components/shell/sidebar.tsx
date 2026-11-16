@@ -3,9 +3,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { CaretUpDown, List, X, SignOut, Check, Plus, UserCircle } from "@phosphor-icons/react";
 import {
-  House, Lightbulb, Compass, PenNib, Robot, Megaphone, Stamp, Bell, Coins, GearSix, CaretUpDown, List, X, SignOut, Check, Plus, UserCircle, Question, Signpost,
-} from "@phosphor-icons/react";
+  LayoutDashboardIcon, LightbulbIcon, CompassIcon, PenToolIcon, MegaphoneIcon, BotIcon, ActivityIcon, StampIcon,
+  CreditCardIcon, BellIcon, SettingsIcon, LifeBuoyIcon, SignpostIcon, ChevronDownIcon, type LucideIcon,
+} from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Avatar, Badge, Credits, Logo, cx } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { Button, Dialog, Field, Input } from "@/components/ui/client";
@@ -21,34 +24,48 @@ interface Props {
   stage: "local" | "staging" | "production";
 }
 
-const PRIMARY = [
-  { href: "", label: "Overview", icon: House },
-  { href: "/projects", label: "Projects", icon: Lightbulb, tour: "nav-projects" },
-  { href: "/founder", label: "Founder Intelligence", icon: Compass, tour: "nav-founder" },
-  { href: "/design", label: "Design Studio", icon: PenNib, tour: "nav-design" },
-  { href: "/agents", label: "AI Agents", icon: Robot, tour: "nav-agents" },
-  { href: "/growth", label: "Growth", icon: Megaphone, tour: "nav-growth" },
-  { href: "/approvals", label: "Approvals", icon: Stamp, count: "approvals" as const },
+type NavItem = { href: string; label: string; icon: LucideIcon; count?: keyof Props["counts"]; tour?: string };
+/**
+ * Navigation grouped by the founder's order of work: the workspace, building the venture, the AI work that supports it,
+ * and account administration. Every item is a real route.
+ */
+const GROUPS: { id: string; label: string; items: NavItem[] }[] = [
+  { id: "workspace", label: "Workspace", items: [
+    { href: "", label: "Overview", icon: LayoutDashboardIcon },
+    { href: "/projects", label: "Ventures", icon: LightbulbIcon, tour: "nav-projects" },
+  ] },
+  { id: "build", label: "Build", items: [
+    { href: "/founder", label: "Founder Intelligence", icon: CompassIcon, tour: "nav-founder" },
+    { href: "/design", label: "Design", icon: PenToolIcon, tour: "nav-design" },
+    { href: "/growth", label: "Growth", icon: MegaphoneIcon, tour: "nav-growth" },
+  ] },
+  { id: "ai", label: "AI workspace", items: [
+    { href: "/agents", label: "Agents", icon: BotIcon, tour: "nav-agents" },
+    { href: "/runs", label: "Runs", icon: ActivityIcon },
+    { href: "/approvals", label: "Approvals", icon: StampIcon, count: "approvals" },
+  ] },
+  { id: "account", label: "Account", items: [
+    { href: "/billing", label: "Billing and usage", icon: CreditCardIcon },
+    { href: "/notifications", label: "Notifications", icon: BellIcon, count: "notifications" },
+    { href: "/settings", label: "Settings", icon: SettingsIcon },
+  ] },
 ];
-const SECONDARY = [
-  { href: "/notifications", label: "Notifications", icon: Bell, count: "notifications" as const },
-  { href: "/billing", label: "Usage and billing", icon: Coins },
-  { href: "/settings", label: "Settings", icon: GearSix },
-];
+
+const rowCls = (on: boolean) => cx("group relative flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] transition-colors duration-200",
+  on ? "bg-surface-2 font-medium text-ink ring-1 ring-line" : "text-ink-2 hover:bg-paper-2 hover:text-ink");
 
 function NavLinks({ base, counts, onNavigate }: { base: string; counts: Props["counts"]; onNavigate?: () => void }) {
   const path = usePathname();
   const active = (href: string) => (href === "" ? path === base : path === base + href || path.startsWith(base + href + "/"));
-  const item = (n: { href: string; label: string; icon: (typeof PRIMARY)[number]["icon"]; count?: keyof Props["counts"]; tour?: string }, i: number) => {
+  const item = (n: NavItem) => {
     const Icon = n.icon;
     const on = active(n.href);
     const c = n.count ? counts[n.count] : 0;
     return (
-      <li key={n.href} style={{ animationDelay: `${Math.min(i, 6) * 30}ms` }}>
-        <Link href={base + n.href} onClick={onNavigate} aria-current={on ? "page" : undefined} data-tour={n.tour}
-          className={cx("group relative flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] transition-colors duration-200",
-            on ? "bg-surface font-medium text-ink shadow-[0_1px_2px_rgb(0_0_0/0.5)] ring-1 ring-line" : "text-ink-2 hover:bg-paper-2 hover:text-ink")}>
-          <Icon size={17} weight={on ? "fill" : "regular"} className={cx("shrink-0", on ? "text-spruce" : "text-muted group-hover:text-ink-2")} />
+      <li key={n.href}>
+        <Link href={base + n.href} onClick={onNavigate} aria-current={on ? "page" : undefined} data-tour={n.tour} className={rowCls(on)}>
+          {on && <span aria-hidden="true" className="absolute inset-y-1.5 -left-3 w-[3px] rounded-r-full bg-spruce" />}
+          <Icon className={cx("size-4 shrink-0 stroke-[1.75]", on ? "text-spruce" : "text-muted group-hover:text-ink-2")} />
           <span className="truncate">{n.label}</span>
           {c > 0 && <span className={cx("ml-auto mono rounded-md px-1.5 text-[11px] leading-5", n.count === "approvals" ? "bg-ember-soft text-ember" : "bg-paper-2 text-ink-2")}>{c}</span>}
         </Link>
@@ -56,19 +73,30 @@ function NavLinks({ base, counts, onNavigate }: { base: string; counts: Props["c
     );
   };
   return (
-    <nav aria-label="Workspace" className="flex flex-col gap-5">
-      <ul className="flex flex-col gap-0.5">{PRIMARY.map(item)}</ul>
-      <div className="flex flex-col gap-1.5">
-        <div className="eyebrow px-2.5">Workspace</div>
-        <ul className="flex flex-col gap-0.5">{SECONDARY.map(item)}</ul>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <div className="eyebrow px-2.5">Help</div>
-        <ul className="flex flex-col gap-0.5">
-          <li><Link href="/faq" onClick={onNavigate} className="group flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] text-ink-2 transition-colors duration-200 hover:bg-paper-2 hover:text-ink"><Question size={17} className="shrink-0 text-muted group-hover:text-ink-2" />Help and FAQ</Link></li>
-          <li><button type="button" onClick={() => { onNavigate?.(); setTimeout(replayTour, 250); }} data-testid="replay-tour" className="group flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] text-ink-2 transition-colors duration-200 hover:bg-paper-2 hover:text-ink"><Signpost size={17} className="shrink-0 text-muted group-hover:text-ink-2" />Replay product tour</button></li>
-        </ul>
-      </div>
+    <nav aria-label="Workspace" className="flex flex-col gap-3">
+      {GROUPS.map((g) => (
+        <Collapsible key={g.id} defaultOpen className="group/nav flex flex-col gap-1">
+          <CollapsibleTrigger className="flex h-6 items-center justify-between rounded-md px-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-faint transition-colors hover:text-muted">
+            {g.label}
+            <ChevronDownIcon className="size-3.5 transition-transform duration-200 group-data-[state=closed]/nav:-rotate-90" />
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <ul className="flex flex-col gap-0.5">{g.items.map(item)}</ul>
+          </CollapsibleContent>
+        </Collapsible>
+      ))}
+      <Collapsible defaultOpen className="group/nav flex flex-col gap-1">
+        <CollapsibleTrigger className="flex h-6 items-center justify-between rounded-md px-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-faint transition-colors hover:text-muted">
+          Help
+          <ChevronDownIcon className="size-3.5 transition-transform duration-200 group-data-[state=closed]/nav:-rotate-90" />
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <ul className="flex flex-col gap-0.5">
+            <li><Link href="/faq" onClick={onNavigate} className={rowCls(false)}><LifeBuoyIcon className="size-4 shrink-0 stroke-[1.75] text-muted group-hover:text-ink-2" />Help and FAQ</Link></li>
+            <li><button type="button" onClick={() => { onNavigate?.(); setTimeout(replayTour, 250); }} data-testid="replay-tour" className={cx(rowCls(false), "w-full text-left")}><SignpostIcon className="size-4 shrink-0 stroke-[1.75] text-muted group-hover:text-ink-2" />Replay product tour</button></li>
+          </ul>
+        </CollapsibleContent>
+      </Collapsible>
     </nav>
   );
 }

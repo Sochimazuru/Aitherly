@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PaperPlaneRight, ArrowRight, X, At } from "@phosphor-icons/react";
-import { Avatar, Badge, Provenance, StatusPill, cx, timeAgo } from "@/components/ui";
+import { Avatar, Badge, StatusPill, cx, timeAgo } from "@/components/ui";
 import { Button, Textarea, useToast } from "@/components/ui/client";
 import { RunLive } from "@/components/run-live";
 import { api } from "@/lib/client/api";
@@ -46,7 +46,7 @@ export function ThreadView({ ws, threadId, kind, messages, runs, handoffs, team,
             <li key={m.id} className={cx("flex gap-3 animate-enter", m.role === "user" && "flex-row-reverse")}>
               <Avatar name={m.author || "Agent"} size={30} />
               <div className={cx("flex max-w-[680px] flex-col gap-1", m.role === "user" && "items-end")}>
-                <div className="flex items-center gap-2 text-[12px] text-muted"><span className="font-medium text-ink-2">{m.author}</span><span>{timeAgo(m.at)}</span>{m.role === "agent" && <Provenance kind="ai_generated" />}</div>
+                <div className="flex items-center gap-2 text-[12px] text-muted"><span className="font-medium text-ink-2">{m.author}</span><span>{timeAgo(m.at)}</span></div>
                 <div className={cx("whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-[13.5px] leading-6", m.role === "user" ? "bg-ink text-surface" : m.question ? "border border-amber/40 bg-amber-soft text-ink" : "border border-line bg-surface text-ink-2")}>{m.body}</div>
                 {m.runId && m.role === "agent" && <Link href={`/app/runs/${m.runId}`} className="text-[11.5px] text-faint hover:text-ink">View run</Link>}
               </div>

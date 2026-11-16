@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PageIntro, SiteHeader } from "@/components/site/marketing";
 import { Container } from "@/components/site/marketing";
-import { FAQ } from "@/lib/faq";
+import { FAQ, faqPageGroups } from "@/lib/faq";
 import { FaqBrowser } from "./faq-browser";
 
 export const metadata: Metadata = { title: "FAQ", description: "Answers about Aitherly: what it does, its AI, plans and credits, design and publishing, privacy and support." };
@@ -17,7 +17,7 @@ export default function FaqPage() {
       <SiteHeader />
       <PageIntro eyebrow="FAQ" title="Questions, answered." body="How Aitherly works, what its AI does, how plans and credits are billed, and how your data is handled. Search or browse by topic." />
       <Container className="pb-24 pt-12 sm:pt-16">
-        <FaqBrowser categories={FAQ} />
+        <FaqBrowser categories={faqPageGroups()} />
       </Container>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
     </>

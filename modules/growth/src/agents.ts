@@ -57,7 +57,7 @@ const saveDraftsTool: ToolDefinition<{ audience: string; channel: string; drafts
 export const growthTools = [publishPageTool, saveDraftsTool];
 
 export const pagePublisherAgent: AgentDefinition<{ pageId: string }, { url: string }> = {
-  key: "growth.page_publisher", version: 1, module: "growth", displayName: "Page publisher",
+  key: "growth.page_publisher", version: 1, module: "growth", displayName: "Landing Page Publisher",
   description: "Publishes a landing page and its opt-in form on the local site host. The first publish waits for an admin approval.",
   capabilities: ["Publish with approval", "Republish"], strategy: "single", startableVia: "module",
   inputSchema: z.object({ pageId: z.string().uuid() }), outputSchema: z.object({ url: z.string() }),
@@ -85,7 +85,7 @@ export const pagePublisherAgent: AgentDefinition<{ pageId: string }, { url: stri
 };
 
 export const outreachAgent: AgentDefinition<{ audience: string; channel: "email" | "linkedin" | "community" | "other"; count: number; pageId?: string }, { drafts: number }> = {
-  key: "growth.outreach_writer", version: 1, module: "growth", displayName: "Outreach writer",
+  key: "growth.outreach_writer", version: 1, module: "growth", displayName: "Outreach Writer",
   description: "Drafts short, honest outreach messages for you to edit and send yourself. It never sends anything and never looks up contacts.",
   capabilities: ["Draft messages", "Personal tone", "No sending"], strategy: "single", startableVia: "module",
   inputSchema: z.object({ audience: z.string().min(3).max(200), channel: z.enum(["email", "linkedin", "community", "other"]), count: z.number().int().min(1).max(5), pageId: z.string().uuid().optional() }),
@@ -110,7 +110,7 @@ export const outreachAgent: AgentDefinition<{ audience: string; channel: "email"
 };
 
 export const landingCopyAgent: AgentDefinition<{ pageId: string }, { headline: string }> = {
-  key: "growth.landing_writer", version: 1, module: "growth", displayName: "Landing copywriter",
+  key: "growth.landing_writer", version: 1, module: "growth", displayName: "Landing Page Copywriter",
   description: "Drafts the hero copy of a landing page from your brief. You review it before anything is published.",
   capabilities: ["Hero copy"], strategy: "single", startableVia: "module",
   inputSchema: z.object({ pageId: z.string().uuid() }), outputSchema: z.object({ headline: z.string() }),

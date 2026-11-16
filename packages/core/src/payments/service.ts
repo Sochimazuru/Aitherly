@@ -49,6 +49,23 @@ export function paymentCurrency(gw: PaymentGateway) {
   return gw.id === "paystack" ? env().PAYSTACK_CURRENCY : "NGN";
 }
 
+/**
+ * Live money on the staging review deployment is limited to named reviewer accounts (PAYMENTS_LIVE_REVIEWERS).
+ * Unset means nobody, so a review deployment never exposes a public live checkout. Production is governed by the
+ * normal live gate (PAYMENTS_LIVE_APPROVED); local builds cannot run live at all (live needs a public https WEB_URL).
+ */
+export function liveCheckoutAllowed(mode: "test" | "live", stage: string, reviewers: string | undefined, email: string): boolean {
+  if (mode !== "live" || stage !== "staging") return true;
+  const allowed = (reviewers ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+  return allowed.includes(email.trim().toLowerCase());
+}
+export function assertLiveCheckoutAllowed(gw: PaymentGateway, email: string) {
+  const e = env();
+  if (!liveCheckoutAllowed(gw.mode, e.AITHERLY_ENV, e.PAYMENTS_LIVE_REVIEWERS, email)) {
+    throw new AppError("forbidden", "Live checkout on this review environment is limited to approved reviewer accounts.");
+  }
+}
+
 /** Fail closed when this database already holds payment data from the other mode. */
 export async function assertPaymentMode(gw: PaymentGateway) {
   await withTx({ role: "app_billing" }, async (tx) => {
@@ -114,6 +131,7 @@ export async function quoteCheckout(principal: Principal, item: { plan?: string;
 export async function startCheckout(principal: Principal, user: { email: string }, item: { plan?: string; topup?: string }, fxRateId?: string | null): Promise<{ url: string; reference: string; mode: string; amountMinor: number; currency: string }> {
   const gw = activeGateway();
   if (!gw) throw new AppError("conflict", "Online payments are not enabled in this environment.");
+  assertLiveCheckoutAllowed(gw, user.email);
   if (!!item.plan === !!item.topup) throw new AppError("validation_failed", "Choose a plan or a credit pack.");
   await assertPaymentMode(gw);
   const reference = `ait-${gw.mode === "test" ? "t" : "l"}-${randomUUID().replace(/-/g, "")}`;

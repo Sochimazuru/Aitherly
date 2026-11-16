@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CheckCircle } from "@phosphor-icons/react";
-import { cx, Provenance } from "@/components/ui";
+import { cx } from "@/components/ui";
 import { Button, Field, Input, Textarea, useToast } from "@/components/ui/client";
 import { api } from "@/lib/client/api";
 
@@ -47,7 +47,6 @@ export function OnboardingFlow({ ws, firstName, workspaceName, credits }: { ws: 
             <li className="flex gap-3"><CheckCircle size={18} weight="fill" className="mt-0.5 shrink-0 text-spruce" />Design Studio drafts screens you can edit visually and export.</li>
             <li className="flex gap-3"><CheckCircle size={18} weight="fill" className="mt-0.5 shrink-0 text-spruce" />Agents work in the background. Anything consequential waits for your approval.</li>
             <li className="flex gap-3"><CheckCircle size={18} weight="fill" className="mt-0.5 shrink-0 text-spruce" />Growth publishes a waitlist page and drafts outreach you send yourself.</li>
-            <li className="flex flex-wrap items-center gap-1.5 pt-2 text-[13px]">Every claim is labelled: <Provenance kind="verified" /><Provenance kind="assumption" /><Provenance kind="simulated" /><Provenance kind="ai_generated" /><Provenance kind="calculated" /></li>
           </ul>
         )}
         <div className="flex justify-between gap-2 pt-2">

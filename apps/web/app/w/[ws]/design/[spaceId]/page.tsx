@@ -40,7 +40,7 @@ export default async function Space({ params }: { params: Promise<{ ws: string; 
               </Link>
             ))}
           </div>
-        ) : <EmptyState title="No screens yet" description="Describe what you need above. The screen designer saves each screen as soon as it is drawn." />}
+        ) : <EmptyState title="No screens yet" description="Describe what you need above. The Product Designer saves each screen as soon as it is drawn." />}
       </Section>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <TokensEditor ws={ws} system={{ id: system.id, name: system.name, version: system.version, tokens: system.tokens }} canWrite={canWrite} />

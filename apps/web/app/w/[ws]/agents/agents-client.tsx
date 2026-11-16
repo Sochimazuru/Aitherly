@@ -79,7 +79,6 @@ export function TeamEditor({ ws, members, canEdit }: { ws: string; members: { id
                 <>
                   <span className="flex items-center gap-2 text-[13.5px] font-medium">{m.name}{canEdit && <button type="button" aria-label={`Rename ${m.name}`} onClick={() => setEditing(m.id)} className="text-faint hover:text-ink"><PencilSimple size={13} /></button>}</span>
                   <span className="caption">{m.focus}</span>
-                  <span className="mono text-[10.5px] text-faint">{m.key}</span>
                 </>
               )}
             </div>

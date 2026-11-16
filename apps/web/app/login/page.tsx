@@ -4,7 +4,9 @@ import { redirect } from "next/navigation";
 import { demoAuthEnabled } from "@aitherly/config";
 import { listDemoUsers, listUserWorkspaces, providerStatus, ROLE_LABEL } from "@aitherly/core";
 import { ensurePlatform } from "@aitherly/platform";
-import { Logo, Provenance } from "@/components/ui";
+import { Logo } from "@/components/ui";
+import { DecorIcon } from "@/components/decor-icon";
+import { CompassIcon, PenToolIcon, BotIcon } from "lucide-react";
 import { getUser } from "@/lib/server/auth";
 import { AuthPanel } from "./auth-panel";
 import { DemoSignIn } from "./demo-sign-in";
@@ -26,27 +28,35 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     return { id: u.user_id, name: u.display_name, email: u.email, title: u.title ?? "", workspaces: ws.map((w) => ({ name: w.name, role: ROLE_LABEL[w.role] })) };
   }));
   return (
-    <main id="main" className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)]">
-      <section className="relative hidden flex-col justify-between border-r border-line bg-paper-2 p-12 lg:flex">
-        <Link href="/" aria-label="Aitherly home" className="self-start text-ink"><Logo /></Link>
-        <div className="flex max-w-[520px] flex-col gap-6 animate-enter">
-          <h1 className="text-4xl font-semibold leading-[1.1] tracking-[-0.025em] text-ink">From a rough idea to first customers, and you can see where every answer came from.</h1>
-          <p className="text-base leading-7 text-ink-2">Aitherly keeps your venture, its numbers, designs, agents and launch page in one workspace. Each claim is marked with its source, so a simulated opinion never passes for evidence.</p>
-          <ul className="grid gap-2.5 text-sm text-ink-2">
-            <li className="flex items-center gap-3"><Provenance kind="verified" /> backed by evidence you recorded</li>
-            <li className="flex items-center gap-3"><Provenance kind="assumption" /> your belief, still to test</li>
-            <li className="flex items-center gap-3"><Provenance kind="simulated" /> simulated buyers, an upper bound</li>
-            <li className="flex items-center gap-3"><Provenance kind="ai_generated" /> drafted by a model, review it</li>
-            <li className="flex items-center gap-3"><Provenance kind="calculated" /> computed from your inputs</li>
+    <main id="main" className="grid min-h-screen overflow-x-clip lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)]">
+      <section className="relative hidden flex-col justify-between overflow-hidden border-r border-line bg-paper-2 p-12 lg:flex">
+        <div aria-hidden="true" className="hero-orb hero-orb-a" style={{ width: 620, height: 620, left: "-20%", top: "-25%" }} />
+        <div aria-hidden="true" className="hero-grid pointer-events-none absolute inset-0" />
+        <Link href="/" aria-label="Aitherly home" className="relative self-start text-ink"><Logo /></Link>
+        <div className="relative flex max-w-[520px] flex-col gap-7 animate-enter">
+          <h1 className="font-heading text-4xl font-semibold leading-[1.08] tracking-[-0.03em] text-ink xl:text-5xl">Your next big idea deserves a place to grow.</h1>
+          <p className="text-base leading-7 text-ink-2">Explore the opportunity, shape the product and bring the work of building your business together in one workspace.</p>
+          <ul className="grid gap-3 text-sm text-ink-2">
+            <li className="flex items-center gap-3"><span className="flex size-8 items-center justify-center rounded-lg border border-line bg-surface"><CompassIcon className="size-4 text-spruce" /></span>Research, validation and a business plan</li>
+            <li className="flex items-center gap-3"><span className="flex size-8 items-center justify-center rounded-lg border border-line bg-surface"><PenToolIcon className="size-4 text-spruce" /></span>Product screens designed from your brief</li>
+            <li className="flex items-center gap-3"><span className="flex size-8 items-center justify-center rounded-lg border border-line bg-surface"><BotIcon className="size-4 text-spruce" /></span>AI agents that work while you decide</li>
           </ul>
         </div>
-        {enabled ? <p className="caption">Development build: demo accounts and a local test identity provider are enabled here and never in production.</p> : <span />}
+        {enabled ? <p className="caption relative">Development build: demo accounts and a local test identity provider are enabled here and never in production.</p> : <span />}
       </section>
       <section className="flex flex-col justify-center px-4 py-10 sm:px-10">
         <div className="mx-auto flex w-full max-w-[440px] flex-col gap-6">
           <Link href="/" aria-label="Aitherly home" className="text-ink lg:hidden"><Logo /></Link>
+          <div className="relative bg-[radial-gradient(50%_80%_at_20%_0%,rgb(111_181_154/0.10),transparent)] p-6 sm:p-8">
+            <div className="absolute -inset-y-6 -left-px w-px bg-border" />
+            <div className="absolute -inset-y-6 -right-px w-px bg-border" />
+            <div className="absolute -inset-x-6 -top-px h-px bg-border" />
+            <div className="absolute -inset-x-6 -bottom-px h-px bg-border" />
+            <DecorIcon position="top-left" />
+            <DecorIcon position="bottom-right" />
           <AuthPanel initialMode={initialMode} initialEmail={initialEmail} providers={providers}
             error={typeof sp.error === "string" ? sp.error.slice(0, 40) : undefined} errorMessage={typeof sp.message === "string" ? sp.message.slice(0, 200) : undefined} />
+          </div>
           {enabled && (
             <section aria-label="Demo accounts" className="mt-4 border-t border-line pt-6">
               <DemoSignIn personas={personas} />

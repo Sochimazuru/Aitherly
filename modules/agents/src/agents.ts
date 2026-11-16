@@ -137,7 +137,7 @@ export const routerAgent: AgentDefinition<z.infer<typeof TextInput>, { routedTo:
 
 // ── Fan-out ────────────────────────────────────────────────────────────────────
 export const sprintAgent: AgentDefinition<z.infer<typeof TextInput>, { text: string }> = {
-  key: "agents.idea_sprint", version: 1, module: "agents", displayName: "Idea sprint",
+  key: "agents.idea_sprint", version: 1, module: "agents", displayName: "Idea Sprint",
   description: "Asks every specialist the same question in parallel, then combines their answers.",
   capabilities: ["Parallel specialists", "Synthesis"], strategy: "fanout", startableVia: "api",
   inputSchema: TextInput, outputSchema: z.object({ text: z.string() }),
@@ -159,7 +159,7 @@ export const sprintAgent: AgentDefinition<z.infer<typeof TextInput>, { text: str
 
 // ── Pipeline ───────────────────────────────────────────────────────────────────
 export const pipelineAgent: AgentDefinition<z.infer<typeof TextInput>, { text: string }> = {
-  key: "agents.launch_pipeline", version: 1, module: "agents", displayName: "Launch pipeline",
+  key: "agents.launch_pipeline", version: 1, module: "agents", displayName: "Launch Pipeline",
   description: "Runs a fixed sequence: plan the week, draft the announcement, then check the numbers.",
   capabilities: ["Plan", "Draft", "Check", "Fixed order"], strategy: "pipeline", startableVia: "api",
   inputSchema: TextInput, outputSchema: z.object({ text: z.string() }),

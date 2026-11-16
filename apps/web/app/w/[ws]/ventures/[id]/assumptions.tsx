@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, PencilSimple, Trash } from "@phosphor-icons/react";
-import { Badge, EmptyState, Provenance, Section } from "@/components/ui";
+import { Badge, EmptyState, Section } from "@/components/ui";
 import { Button, Dialog, Field, Input, Select, Textarea, useToast } from "@/components/ui/client";
 import { api } from "@/lib/client/api";
 
@@ -39,7 +39,7 @@ export function AssumptionList({ ws, projectId, initial, canWrite }: { ws: strin
         <ul className="card divide-y divide-line">
           {items.map((a) => (
             <li key={a.id} className="group flex items-start gap-3 px-4 py-3">
-              <Provenance kind={a.provenance} className="mt-0.5" />
+              <span className={a.provenance === "verified" ? "mt-0.5 shrink-0 text-[12px] font-medium text-spruce" : "mt-0.5 shrink-0 text-[12px] text-muted"}>{a.provenance === "verified" ? "Verified" : "To test"}</span>
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <p className="text-sm text-ink">{a.statement}</p>
                 <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">

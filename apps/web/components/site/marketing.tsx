@@ -4,12 +4,12 @@ import type { ReactNode } from "react";
 import { ArrowRight } from "@/components/icons";
 import { cx } from "@/components/ui";
 import { getUser } from "@/lib/server/auth";
-import { SiteNav } from "./site-nav";
+import { Header } from "@/components/header";
 import { Reveal } from "@/components/ui/reveal";
 
 export async function SiteHeader() {
   const signedIn = !!(await getUser());
-  return <SiteNav signedIn={signedIn} />;
+  return <Header signedIn={signedIn} />;
 }
 
 export function Eyebrow({ children }: { children: ReactNode }) {

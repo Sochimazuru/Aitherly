@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FileText, PencilSimple, ArrowCounterClockwise, CheckCircle, XCircle, DownloadSimple } from "@phosphor-icons/react";
-import { Badge, Card, CardHeader, EmptyState, Provenance, cx, timeAgo, type ProvenanceKind } from "@/components/ui";
+import { Badge, Card, CardHeader, EmptyState, cx, timeAgo } from "@/components/ui";
 import { Button, Textarea, useToast } from "@/components/ui/client";
 import { RunAction } from "@/components/run-action";
 import { api } from "@/lib/client/api";
@@ -45,7 +45,7 @@ export function PlanView({ ws, projectId, plan, versions, latest, canWrite, canR
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
       <div className="flex flex-col gap-4">
-        {canRun && <RunAction ws={ws} endpoint={`/api/v1/w/${ws}/founder/${projectId}/plan`} label={plan ? "Compile a new version" : "Compile business plan"} icon={<FileText size={16} />} estimate="Up to 4 credits · verdict is computed, not written" title="Plan compiler" variant={plan ? "secondary" : "accent"} initialRunId={liveRunId} />}
+        {canRun && <RunAction ws={ws} endpoint={`/api/v1/w/${ws}/founder/${projectId}/plan`} label={plan ? "Compile a new version" : "Compile business plan"} icon={<FileText size={16} />} estimate="Up to 4 credits · verdict is computed, not written" title="Business Plan Advisor" variant={plan ? "secondary" : "accent"} initialRunId={liveRunId} />}
         {!plan ? <EmptyState icon={<FileText size={18} />} title="No business plan yet" description="The compiler assembles saved work into an editable plan with a verdict computed from your numbers and panel." /> : (
           <>
             {!isLatest && <div className="flex items-center justify-between gap-3 rounded-xl border border-amber/30 bg-amber-soft px-4 py-2.5 text-[13px] text-amber"><span>You are viewing version {plan.version}. The latest is version {latest}.</span>{canWrite && <Button size="sm" variant="secondary" onClick={restore} loading={busy}><ArrowCounterClockwise size={14} />Restore this version</Button>}</div>}
@@ -57,14 +57,14 @@ export function PlanView({ ws, projectId, plan, versions, latest, canWrite, canR
                   {editing && <><Button size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button><Button size="sm" variant="primary" onClick={save} loading={busy} data-testid="save-plan">Save version</Button></>}
                 </>} />
               <div className={cx("flex flex-col gap-1 border-b border-line p-4", plan.verdict === "Profitable" ? "bg-spruce-soft/40" : plan.verdict === "Not yet" ? "bg-amber-soft/50" : "")}>
-                <div className="flex items-center gap-2"><span className="eyebrow">Computed verdict</span><Provenance kind="calculated" /></div>
+                <div className="flex items-center gap-2"><span className="eyebrow">Computed verdict</span></div>
                 <div className="text-2xl font-semibold tracking-tight">{plan.verdict}</div>
                 <ul className="mt-1 flex flex-col gap-1">{plan.checks.map((c: any, i: number) => <li key={i} className="flex items-start gap-2 text-[13px] text-ink-2">{c.ok ? <CheckCircle size={16} weight="fill" className="mt-0.5 shrink-0 text-spruce" /> : <XCircle size={16} weight="fill" className="mt-0.5 shrink-0 text-danger" />}{c.text}</li>)}</ul>
               </div>
               <div className="divide-y divide-line">
                 {(editing ? sections : plan.sections).filter((s: any) => s.key !== "verdict").map((s: any) => (
                   <section key={s.key} className="flex flex-col gap-2 px-4 py-4" id={s.key}>
-                    <div className="flex items-center justify-between gap-2"><h3 className="text-[15px] font-semibold">{s.heading}</h3><Provenance kind={s.provenance as ProvenanceKind} /></div>
+                    <div className="flex items-center justify-between gap-2"><h3 className="text-[15px] font-semibold">{s.heading}</h3></div>
                     {editing && s.provenance !== "calculated" ? (
                       <Textarea aria-label={s.heading} value={s.body} rows={Math.min(14, Math.max(3, s.body.split("\n").length + 1))} onChange={(e) => setSections(sections.map((x) => (x.key === s.key ? { ...x, body: e.target.value } : x)))} />
                     ) : <Body text={s.body} />}

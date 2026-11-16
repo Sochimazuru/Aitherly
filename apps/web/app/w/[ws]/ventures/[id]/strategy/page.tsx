@@ -1,7 +1,7 @@
 import { can } from "@aitherly/core";
 import { founder, STRATEGY_SECTIONS } from "@aitherly/module-founder";
 import { Strategy as StrategyIcon } from "@/components/icons";
-import { Card, EmptyState, Provenance, timeAgo } from "@/components/ui";
+import { Card, EmptyState, timeAgo } from "@/components/ui";
 import { RunAction } from "@/components/run-action";
 import { requireWorkspace, wsTx } from "@/lib/server/auth";
 import { latestRun, isLive } from "@/lib/server/insights";
@@ -24,7 +24,7 @@ export default async function Strategy({ params }: { params: Promise<{ ws: strin
           <div className="flex shrink-0 flex-col gap-2 sm:w-[340px]">
             <RunAction ws={ws} endpoint={`/api/v1/w/${ws}/founder/${id}/strategy`} body={missing.length && missing.length < STRATEGY_SECTIONS.length ? { sections: missing } : {}}
               label={missing.length === STRATEGY_SECTIONS.length ? "Draft strategy" : missing.length ? `Draft ${missing.length} missing sections` : "Redraft all sections"} icon={<StrategyIcon size={16} />}
-              estimate={`Up to ${(missing.length || STRATEGY_SECTIONS.length) * 2} credits`} title="Strategist" initialRunId={run && isLive(run.status) ? run.id : null} />
+              estimate={`Up to ${(missing.length || STRATEGY_SECTIONS.length) * 2} credits`} title="Business Strategist" initialRunId={run && isLive(run.status) ? run.id : null} />
           </div>
         )}
       </div>
@@ -35,7 +35,7 @@ export default async function Strategy({ params }: { params: Promise<{ ws: strin
             if (!x) return <Card key={s} className="flex flex-col gap-2 border-dashed p-4"><span className="title-card text-muted">{LABEL[s]}</span><span className="caption">Not drafted yet</span></Card>;
             return (
               <Card key={s} className="flex flex-col gap-3 p-4">
-                <div className="flex items-start justify-between gap-2"><span className="title-card">{x.content.title}</span><Provenance kind="ai_generated" /></div>
+                <div className="flex items-start justify-between gap-2"><span className="title-card">{x.content.title}</span></div>
                 <p className="text-[13.5px] leading-6 text-ink-2">{x.content.body}</p>
                 <ul className="flex flex-col gap-1.5 border-t border-line pt-3 text-[13px] text-ink-2">{x.content.bullets.map((b: string) => <li key={b} className="flex gap-2"><span className="text-spruce">→</span>{b}</li>)}</ul>
                 <span className="caption">Drafted {timeAgo(x.created_at)}</span>

@@ -16,7 +16,7 @@ export default function AboutPage() {
       <Band eyebrow="Why" title="The first stretch is where most ideas get lost."
         body="Early on, the idea lives in a notes app, the numbers in a spreadsheet, the screens in a design tool and the waitlist somewhere else. Each tool knows a slice; none of them know the venture. Aitherly is built around the venture itself.">
         <FeatureList columns={1} items={[
-          { title: "Evidence over enthusiasm", body: "We label what is verified, what is assumed, what is simulated and what a model drafted, so founders can tell confidence from proof." },
+          { title: "Evidence over enthusiasm", body: "We help founders separate what they have proven from what they still believe, so decisions rest on evidence." },
           { title: "People decide, software does the work", body: "Agents prepare, draft and research. Consequential actions wait for a person who is allowed to approve them." },
           { title: "Permission first", body: "Growth tools only reach people who chose to hear from you. Nothing is scraped and nothing is sent automatically." },
           { title: "Costs you can follow", body: "Credits are reserved, settled and refunded by clear rules that anyone can read." },

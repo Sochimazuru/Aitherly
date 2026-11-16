@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { CheckCircle, Circle, WarningCircle, Stamp, ChatCircleDots, ArrowSquareOut, StopCircle } from "@phosphor-icons/react";
-import { cx, StatusPill, Provenance } from "@/components/ui";
+import { cx, StatusPill } from "@/components/ui";
 import { Button, useAction } from "@/components/ui/client";
 import { api } from "@/lib/client/api";
 import { useRunStream } from "@/lib/client/run-stream";
@@ -93,7 +93,7 @@ export function RunLive({ ws, runId, title, compact, onDone, showLink = true }: 
         )}
         {streaming && live && (
           <div className="flex flex-col gap-1.5">
-            <Provenance kind="ai_generated" className="self-start" />
+            
             <div ref={box} className="max-h-36 overflow-y-auto whitespace-pre-wrap rounded-lg bg-surface-2 px-3 py-2 text-[13px] leading-5 text-ink-2 stream-caret">{streaming}</div>
           </div>
         )}

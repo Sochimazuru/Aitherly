@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { billing, can, getWorkspace, listAudit, listInvitations, listMembers, listUserWorkspaces, notificationPreferences, POLICY, ROLE_LABEL, SESSION_TTL_DAYS } from "@aitherly/core";
 import { PROVIDER_LABEL } from "@aitherly/infra";
+import { SettingsNav } from "./settings-nav";
 import { Badge, Card, CardHeader, Credits, KeyValue, Meter, PageHeader, Section, timeAgo } from "@/components/ui";
 import { requireWorkspace, wsTx } from "@/lib/server/auth";
 import { ProfileForm } from "../profile/profile-form";
@@ -58,11 +59,7 @@ export default async function Settings({ params }: { params: Promise<{ ws: strin
     <div className="flex flex-col gap-6">
       <PageHeader title="Settings" description={`${w.name} · your role: ${ROLE_LABEL[principal.role]}`} />
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[200px_minmax(0,1fr)]">
-        <nav aria-label="Settings sections" className="-mx-1 flex gap-1 overflow-x-auto px-1 lg:sticky lg:top-6 lg:flex-col lg:self-start lg:overflow-visible">
-          {SECTIONS.map(([id, label]) => (
-            <a key={id} href={`#${id}`} className="shrink-0 rounded-lg px-3 py-1.5 text-[13px] text-muted transition-colors hover:bg-surface-2 hover:text-ink">{label}</a>
-          ))}
-        </nav>
+        <SettingsNav sections={SECTIONS} />
 
         <div className="flex min-w-0 flex-col gap-10">
           <div id="general" className="scroll-mt-6">

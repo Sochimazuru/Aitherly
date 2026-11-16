@@ -3,9 +3,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { CaretUpDown, List, X, SignOut, Check, Plus, UserCircle } from "@phosphor-icons/react";
 import {
-  House, Lightbulb, Compass, PenNib, Robot, Megaphone, Stamp, Bell, Coins, GearSix, CaretUpDown, List, X, SignOut, Check, Plus, UserCircle, Question, Signpost,
-} from "@phosphor-icons/react";
+  LayoutDashboardIcon, FolderKanbanIcon, CompassIcon, PenToolIcon, MegaphoneIcon, BotIcon, ActivityIcon, StampIcon, ListTodoIcon,
+  CreditCardIcon, BellIcon, SettingsIcon, LifeBuoyIcon, SignpostIcon, ChevronDownIcon, SearchCheckIcon, UsersIcon, GavelIcon,
+  CalculatorIcon, TargetIcon, FileTextIcon, HomeIcon, LayersIcon, type LucideIcon,
+} from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Avatar, Badge, Credits, Logo, cx } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { Button, Dialog, Field, Input } from "@/components/ui/client";
@@ -19,56 +23,122 @@ interface Props {
   credits: number;
   /** Environment badge (hidden in production). */
   stage: "local" | "staging" | "production";
+  /** Projects in this workspace (newest activity first), for the project-scoped "Build your business" section. */
+  projects: { id: string; name: string }[];
 }
 
-const PRIMARY = [
-  { href: "", label: "Overview", icon: House },
-  { href: "/projects", label: "Projects", icon: Lightbulb, tour: "nav-projects" },
-  { href: "/founder", label: "Founder Intelligence", icon: Compass, tour: "nav-founder" },
-  { href: "/design", label: "Design Studio", icon: PenNib, tour: "nav-design" },
-  { href: "/agents", label: "AI Agents", icon: Robot, tour: "nav-agents" },
-  { href: "/growth", label: "Growth", icon: Megaphone, tour: "nav-growth" },
-  { href: "/approvals", label: "Approvals", icon: Stamp, count: "approvals" as const },
-];
-const SECONDARY = [
-  { href: "/notifications", label: "Notifications", icon: Bell, count: "notifications" as const },
-  { href: "/billing", label: "Usage and billing", icon: Coins },
-  { href: "/settings", label: "Settings", icon: GearSix },
-];
+type NavItem = { href: string; label: string; icon: LucideIcon; count?: keyof Props["counts"]; tour?: string; exact?: boolean };
 
-function NavLinks({ base, counts, onNavigate }: { base: string; counts: Props["counts"]; onNavigate?: () => void }) {
+const rowCls = (on: boolean, depth = 0) => cx("group relative flex h-8 items-center gap-2.5 rounded-lg text-[13.5px] transition-colors duration-200",
+  depth ? "pl-8 pr-2.5 text-[13px]" : "px-2.5",
+  on ? "bg-surface-2 font-medium text-ink ring-1 ring-line" : "text-ink-2 hover:bg-paper-2 hover:text-ink");
+const labelCls = "flex h-6 items-center justify-between rounded-md px-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-faint transition-colors hover:text-muted";
+
+/**
+ * Navigation in the founder's order of work:
+ *   WORKSPACE: overview and projects.
+ *   BUILD YOUR BUSINESS: scoped to the current project: its overview, Founder Intelligence (expandable), Design Studio,
+ *   AI Agents (expandable), Growth and Approvals.
+ *   ACCOUNT: billing and settings.
+ * Every item is a real route; nested pages live inside their expandable group, not at the top level.
+ */
+function NavLinks({ base, counts, projects, onNavigate }: { base: string; counts: Props["counts"]; projects: Props["projects"]; onNavigate?: () => void }) {
   const path = usePathname();
-  const active = (href: string) => (href === "" ? path === base : path === base + href || path.startsWith(base + href + "/"));
-  const item = (n: { href: string; label: string; icon: (typeof PRIMARY)[number]["icon"]; count?: keyof Props["counts"]; tour?: string }, i: number) => {
-    const Icon = n.icon;
-    const on = active(n.href);
-    const c = n.count ? counts[n.count] : 0;
+  const isOn = (n: NavItem) => {
+    const [href, hash] = n.href.split("#");
+    if (hash) return false;
+    return n.exact || href === "" ? path === base + href : path === base + href || path.startsWith(base + href + "/");
+  };
+  const fromPath = /^\/app\/projects\/([0-9a-f-]{36})/.exec(path)?.[1];
+  const current = projects.find((p) => p.id === fromPath) ?? projects[0];
+  const pb = current ? `/projects/${current.id}` : "";
+
+  const row = (n: NavItem, depth = 0) => {
+    const Icon = n.icon; const on = isOn(n); const c = n.count ? counts[n.count] : 0;
     return (
-      <li key={n.href} style={{ animationDelay: `${Math.min(i, 6) * 30}ms` }}>
-        <Link href={base + n.href} onClick={onNavigate} aria-current={on ? "page" : undefined} data-tour={n.tour}
-          className={cx("group relative flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] transition-colors duration-200",
-            on ? "bg-surface font-medium text-ink shadow-[0_1px_2px_rgb(0_0_0/0.5)] ring-1 ring-line" : "text-ink-2 hover:bg-paper-2 hover:text-ink")}>
-          <Icon size={17} weight={on ? "fill" : "regular"} className={cx("shrink-0", on ? "text-spruce" : "text-muted group-hover:text-ink-2")} />
+      <li key={n.href + n.label}>
+        <Link href={base + n.href} onClick={onNavigate} aria-current={on ? "page" : undefined} data-tour={n.tour} className={rowCls(on, depth)}>
+          {on && <span aria-hidden="true" className="absolute inset-y-1.5 -left-3 w-[3px] rounded-r-full bg-spruce" />}
+          <Icon className={cx("size-4 shrink-0 stroke-[1.75]", on ? "text-spruce" : "text-muted group-hover:text-ink-2")} />
           <span className="truncate">{n.label}</span>
           {c > 0 && <span className={cx("ml-auto mono rounded-md px-1.5 text-[11px] leading-5", n.count === "approvals" ? "bg-ember-soft text-ember" : "bg-paper-2 text-ink-2")}>{c}</span>}
         </Link>
       </li>
     );
   };
+  const nested = (title: string, icon: LucideIcon, items: NavItem[], tour?: string) => {
+    const Icon = icon; const open = items.some(isOn);
+    return (
+      <li key={title}>
+        <Collapsible defaultOpen={open || title === "Founder Intelligence"} className="group/sub">
+          <CollapsibleTrigger data-tour={tour} className={cx(rowCls(open), "w-full text-left")}>
+            <Icon className={cx("size-4 shrink-0 stroke-[1.75]", open ? "text-spruce" : "text-muted group-hover:text-ink-2")} />
+            <span className="flex-1 truncate">{title}</span>
+            <ChevronDownIcon className="size-3.5 text-faint transition-transform duration-200 group-data-[state=closed]/sub:-rotate-90" />
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <ul className="mt-0.5 flex flex-col gap-0.5">{items.map((n) => row(n, 1))}</ul>
+          </CollapsibleContent>
+        </Collapsible>
+      </li>
+    );
+  };
+  const group = (id: string, label: string, children: React.ReactNode, extra?: React.ReactNode) => (
+    <Collapsible key={id} defaultOpen className="group/nav flex flex-col gap-1">
+      <CollapsibleTrigger className={labelCls}>{label}<ChevronDownIcon className="size-3.5 transition-transform duration-200 group-data-[state=closed]/nav:-rotate-90" /></CollapsibleTrigger>
+      <CollapsibleContent>{extra}<ul className="flex flex-col gap-0.5">{children}</ul></CollapsibleContent>
+    </Collapsible>
+  );
+
+  const founder: NavItem[] = current ? [
+    { href: "/founder", label: "Overview", icon: CompassIcon, exact: true },
+    { href: `${pb}/validation`, label: "Validation", icon: SearchCheckIcon },
+    { href: `${pb}/panel`, label: "Buyer Panel", icon: UsersIcon },
+    { href: `${pb}/board`, label: "Advisory Board", icon: GavelIcon },
+    { href: `${pb}/numbers`, label: "Numbers", icon: CalculatorIcon },
+    { href: `${pb}/strategy`, label: "Strategy", icon: TargetIcon },
+    { href: `${pb}/plan`, label: "Business Plan", icon: FileTextIcon },
+  ] : [{ href: "/founder", label: "Overview", icon: CompassIcon, exact: true }];
+
   return (
-    <nav aria-label="Workspace" className="flex flex-col gap-5">
-      <ul className="flex flex-col gap-0.5">{PRIMARY.map(item)}</ul>
-      <div className="flex flex-col gap-1.5">
-        <div className="eyebrow px-2.5">Workspace</div>
-        <ul className="flex flex-col gap-0.5">{SECONDARY.map(item)}</ul>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <div className="eyebrow px-2.5">Help</div>
-        <ul className="flex flex-col gap-0.5">
-          <li><Link href="/faq" onClick={onNavigate} className="group flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] text-ink-2 transition-colors duration-200 hover:bg-paper-2 hover:text-ink"><Question size={17} className="shrink-0 text-muted group-hover:text-ink-2" />Help and FAQ</Link></li>
-          <li><button type="button" onClick={() => { onNavigate?.(); setTimeout(replayTour, 250); }} data-testid="replay-tour" className="group flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] text-ink-2 transition-colors duration-200 hover:bg-paper-2 hover:text-ink"><Signpost size={17} className="shrink-0 text-muted group-hover:text-ink-2" />Replay product tour</button></li>
-        </ul>
-      </div>
+    <nav aria-label="Workspace" className="flex flex-col gap-3">
+      {group("workspace", "Workspace", <>
+        {row({ href: "", label: "Overview", icon: LayoutDashboardIcon })}
+        {row({ href: "/projects", label: "Projects", icon: FolderKanbanIcon, tour: "nav-projects", exact: true })}
+      </>)}
+      {group("build", "Build your business", <>
+        {current && row({ href: pb, label: "Project overview", icon: HomeIcon, exact: true })}
+        {nested("Founder Intelligence", CompassIcon, founder, "nav-founder")}
+        {nested("Design Studio", PenToolIcon, [{ href: "/design", label: "Design projects", icon: LayersIcon }], "nav-design")}
+        {nested("AI Agents", BotIcon, [
+          { href: "/agents", label: "Agent workspace", icon: BotIcon, exact: true },
+          { href: "/agents#tasks", label: "Tasks", icon: ListTodoIcon },
+          { href: "/runs", label: "Activity", icon: ActivityIcon },
+        ], "nav-agents")}
+        {row({ href: "/growth", label: "Growth", icon: MegaphoneIcon, tour: "nav-growth" })}
+        {row({ href: "/approvals", label: "Approvals", icon: StampIcon, count: "approvals" })}
+      </>, current ? (
+        <Link href={`${base}${pb}`} onClick={onNavigate} className="mb-1.5 flex items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5 transition-colors hover:border-line-strong">
+          <span className="flex size-5 shrink-0 items-center justify-center rounded bg-spruce/15 text-[10px] font-semibold text-spruce">{current.name.slice(0, 1).toUpperCase()}</span>
+          <span className="flex min-w-0 flex-col"><span className="text-[10.5px] uppercase tracking-[0.08em] text-faint">Current project</span><span className="truncate text-[13px] font-medium text-ink">{current.name}</span></span>
+        </Link>
+      ) : (
+        <Link href={`${base}/projects?new=1`} onClick={onNavigate} className="mb-1.5 flex items-center gap-2 rounded-lg border border-dashed border-line px-2.5 py-2 text-[13px] text-muted transition-colors hover:text-ink">Create your first project</Link>
+      ))}
+      {group("account", "Account", <>
+        {row({ href: "/billing", label: "Billing and usage", icon: CreditCardIcon })}
+        {row({ href: "/settings", label: "Settings", icon: SettingsIcon })}
+        {row({ href: "/notifications", label: "Notifications", icon: BellIcon, count: "notifications" })}
+      </>)}
+      <Collapsible defaultOpen className="group/nav flex flex-col gap-1">
+        <CollapsibleTrigger className={labelCls}>Help<ChevronDownIcon className="size-3.5 transition-transform duration-200 group-data-[state=closed]/nav:-rotate-90" /></CollapsibleTrigger>
+        <CollapsibleContent>
+          <ul className="flex flex-col gap-0.5">
+            <li><Link href="/faq" onClick={onNavigate} className={rowCls(false)}><LifeBuoyIcon className="size-4 shrink-0 stroke-[1.75] text-muted group-hover:text-ink-2" />Help and FAQ</Link></li>
+            <li><button type="button" onClick={() => { onNavigate?.(); setTimeout(replayTour, 250); }} data-testid="replay-tour" className={cx(rowCls(false), "w-full text-left")}><SignpostIcon className="size-4 shrink-0 stroke-[1.75] text-muted group-hover:text-ink-2" />Replay product tour</button></li>
+          </ul>
+        </CollapsibleContent>
+      </Collapsible>
     </nav>
   );
 }
@@ -153,7 +223,7 @@ export function Sidebar(props: Props) {
       <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col gap-5 border-r border-line bg-paper px-3 py-4 lg:flex">
         <div className="flex items-center justify-between px-1.5"><Logo />{props.stage !== "production" && <Badge tone="ember">{props.stage === "staging" ? "Staging" : "Local"}</Badge>}</div>
         <WorkspaceSwitcher ws={props.ws} workspaces={props.workspaces} />
-        <div className="flex-1 overflow-y-auto"><NavLinks base={base} counts={props.counts} /></div>
+        <div className="flex-1 overflow-y-auto"><NavLinks base={base} counts={props.counts} projects={props.projects} /></div>
         <Footer user={props.user} base={base} credits={props.credits} />
       </aside>
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-paper/90 px-4 backdrop-blur-sm lg:hidden">
@@ -169,7 +239,7 @@ export function Sidebar(props: Props) {
             <div className="flex h-11 items-center justify-between"><Logo /><button type="button" onClick={() => setOpen(false)} aria-label="Close menu" className="rounded-md p-2 hover:bg-paper-2"><X size={20} /></button></div>
             <motion.div className="mt-3 flex flex-1 flex-col gap-5 overflow-y-auto" initial={reduce ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
               <WorkspaceSwitcher ws={props.ws} workspaces={props.workspaces} />
-              <NavLinks base={base} counts={props.counts} onNavigate={() => setOpen(false)} />
+              <NavLinks base={base} counts={props.counts} projects={props.projects} onNavigate={() => setOpen(false)} />
             </motion.div>
             <Footer user={props.user} base={base} credits={props.credits} />
           </motion.div>

@@ -1,21 +1,34 @@
-import { admin, adminTx } from "@aitherly/core";
-import { PageHeader } from "@/components/ui";
-import { adminPage } from "@/lib/server/admin";
+import { PageTitle, Panel, DataTable, StatusPill, Grid, Stat, fmt } from "@/components/admin/kit";
+import { adminPage, adminRead } from "@/lib/server/admin";
 
-export default async function AdminWorkspaces() {
-  const a = await adminPage();
-  const rows = await adminTx(a, "view", "workspaces", (tx) => admin.workspaces(tx, 200));
+export const metadata = { title: "Workspaces and projects" };
+
+export default async function Workspaces() {
+  const a = await adminPage("view_people");
+  const { rows, m } = await adminRead(a, "workspaces", async (tx, api) => ({ rows: await api.workspaces(tx, 500), m: await api.modules(tx, { from: new Date(Date.now() - 30 * 864e5), to: new Date() }) }));
+  const paid = rows.filter((w: any) => w.subscription && ["active", "non_renewing", "past_due"].includes(w.subscription)).length;
+  const active = rows.filter((w: any) => Number(w.credits_30d) > 0).length;
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title="Workspaces" description="Plan, members, ventures, credits and AI cost in the last 30 days." />
-      <div className="card overflow-x-auto">
-        <table className="w-full min-w-[820px] text-[13px]">
-          <thead><tr className="border-b border-line text-left text-[12px] text-muted"><th className="px-4 py-2 font-medium">Workspace</th><th className="px-2 font-medium">Plan</th><th className="px-2 font-medium">Subscription</th><th className="px-2 text-right font-medium">Members</th><th className="px-2 text-right font-medium">Ventures</th><th className="px-2 text-right font-medium">Credits 30d</th><th className="px-4 text-right font-medium">AI cost 30d</th></tr></thead>
-          <tbody className="divide-y divide-line">{rows.map((w: any) => (
-            <tr key={w.id}><td className="px-4 py-2"><div className="text-ink">{w.name}</div><div className="caption">{w.slug} · {new Date(w.created_at).toISOString().slice(0, 10)}</div></td><td className="px-2">{w.plan}</td><td className="px-2 text-muted">{w.subscription ?? "–"}</td>
-              <td className="px-2 text-right mono">{w.members}</td><td className="px-2 text-right mono">{w.ventures}</td><td className="px-2 text-right mono">{w.credits_30d}</td><td className="px-4 text-right mono">${(Number(w.ai_cost_usd_micros_30d) / 1e6).toFixed(2)}</td></tr>))}</tbody>
-        </table>
-      </div>
-    </div>
+    <>
+      <PageTitle title="Workspaces and projects" description="Every workspace with members, ventures, usage and subscription. Project content is not shown." />
+      <Grid>
+        <Stat label="Workspaces" value={fmt.int(rows.length)} hint="Latest 500 shown below" />
+        <Stat label="Active in 30 days" value={fmt.int(active)} hint="Used credits in the last 30 days" />
+        <Stat label="With a paid subscription" value={fmt.int(paid)} />
+        <Stat label="Projects" value={fmt.int(m.founder.projects_total)} hint={`${fmt.int(m.founder.projects)} created in 30 days`} />
+      </Grid>
+      <div className="overflow-hidden rounded-xl border"><Panel flush>
+        <DataTable rows={rows} rowKey={(w: any) => w.id} minWidth={860} columns={[
+          { key: "n", label: "Workspace", render: (w: any) => <span className="flex flex-col"><span className="font-medium">{w.name}</span><span className="text-xs text-muted-foreground">{w.slug}</span></span> },
+          { key: "p", label: "Plan", render: (w: any) => w.plan ?? "–" },
+          { key: "s", label: "Subscription", render: (w: any) => (w.subscription ? <StatusPill status={w.subscription} /> : <span className="text-muted-foreground">–</span>) },
+          { key: "m", label: "Members", align: "right", render: (w: any) => fmt.int(w.members) },
+          { key: "v", label: "Projects", align: "right", render: (w: any) => fmt.int(w.ventures) },
+          { key: "c", label: "Credits (30d)", align: "right", render: (w: any) => fmt.int(w.credits_30d) },
+          { key: "ai", label: "AI cost (30d)", align: "right", render: (w: any) => fmt.usdMicros(w.ai_cost_usd_micros_30d) },
+          { key: "d", label: "Created", render: (w: any) => fmt.date(w.created_at) },
+        ]} />
+      </Panel></div>
+    </>
   );
 }

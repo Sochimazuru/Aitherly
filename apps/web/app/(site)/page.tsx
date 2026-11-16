@@ -1,141 +1,181 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Compass, PenNib, Robot, Megaphone } from "@/components/icons";
-import { Provenance } from "@/components/ui";
-import { SiteNav } from "@/components/site/site-nav";
-import { HeroVideo, StartCapsule } from "@/components/site/hero";
+import {
+  CompassIcon, PenToolIcon, BotIcon, MegaphoneIcon, SearchCheckIcon, NotebookPenIcon, SheetIcon, LayersIcon, MessagesSquareIcon, FileTextIcon,
+  CheckIcon, ArrowRightIcon, SparkleIcon,
+} from "lucide-react";
 import { getUser } from "@/lib/server/auth";
+import { Header } from "@/components/header";
+import { PlaneCta } from "@/components/plane-cta";
+import { FeatureSection } from "@/components/feature-section";
+import { CallToAction } from "@/components/cta";
+import { DecorIcon } from "@/components/decor-icon";
+import { FullWidthDivider } from "@/components/full-width-divider";
+import { ParallaxFrame } from "@/components/site/parallax";
+import { DashboardPreview, FounderPreview, DesignPreview } from "@/components/site/product-previews";
+import { Reveal } from "@/components/ui/reveal";
+import { Logo } from "@/components/ui";
 
 export const metadata: Metadata = {
-  title: { absolute: "Aitherly · From your first idea to your first customers" },
-  description: "Validate your business, design your product and put AI workers to work. One connected workspace for building what comes next.",
+  title: { absolute: "Aitherly · Your next big idea deserves a place to grow" },
+  description: "Explore your opportunity, shape your product and bring the work of building your business together in one intelligent workspace.",
 };
+export const dynamic = "force-dynamic";
 
-const CAPABILITIES = [
-  { icon: Compass, name: "Founder Intelligence", line: "Test the idea and the numbers", href: "/solutions/founder-intelligence" },
-  { icon: PenNib, name: "Design Studio", line: "Turn it into real screens", href: "/solutions/design-studio" },
-  { icon: Robot, name: "AI Agents", line: "Delegate work, approve what matters", href: "/solutions/ai-agents" },
-  { icon: Megaphone, name: "Growth", line: "Waitlist and first outreach", href: "/solutions/growth" },
+const HEADLINE = "Your next big idea deserves a place to grow.";
+
+const SCATTERED = [
+  { icon: NotebookPenIcon, label: "Research notes", x: "4%", y: "10%", r: "-6deg" },
+  { icon: SheetIcon, label: "Spreadsheet", x: "50%", y: "4%", r: "5deg" },
+  { icon: LayersIcon, label: "Design files", x: "48%", y: "64%", r: "-4deg" },
+  { icon: MessagesSquareIcon, label: "Chat threads", x: "0%", y: "66%", r: "4deg" },
+  { icon: FileTextIcon, label: "Plan drafts", x: "22%", y: "36%", r: "-2deg" },
 ];
-const STAGES = [
-  { label: "Idea validated", detail: "Opportunity 67/100", done: true },
-  { label: "Screens designed", detail: "3 screens, v4", done: true },
-  { label: "Agents at work", detail: "Launch plan running", done: false, live: true },
-  { label: "First customers", detail: "Waitlist open", done: false },
+
+/** One workspace: the venture at the centre, the work around it. Positions are percentages of the diagram box. */
+const ORBIT = [
+  { icon: SearchCheckIcon, title: "Business research", body: "Market, competitors and customers", x: 50, y: 6 },
+  { icon: CompassIcon, title: "Idea validation", body: "Buyer panel, numbers and a plan", x: 88, y: 40 },
+  { icon: PenToolIcon, title: "Product design", body: "Screens from your brief", x: 74, y: 90 },
+  { icon: BotIcon, title: "AI-assisted work", body: "Specialists that draft and research", x: 26, y: 90 },
+  { icon: MegaphoneIcon, title: "Growth", body: "Landing pages and waitlists", x: 12, y: 40 },
 ];
 
 export default async function Home() {
   const signedIn = !!(await getUser());
   return (
     <>
-      {/* First viewport: brand, one headline, one CTA, two glass cards over the full-bleed video. */}
-      <section className="relative min-h-[100svh] w-full overflow-hidden bg-paper lg:h-screen lg:min-h-[680px]" aria-label="Aitherly">
-        <HeroVideo />
-        <div className="relative z-10 flex min-h-[100svh] flex-col lg:h-full lg:min-h-0">
-          <SiteNav signedIn={signedIn} overlay />
-          <div className="mx-auto mt-auto flex w-full max-w-[1440px] flex-col gap-6 px-5 pb-8 sm:gap-8 sm:px-8 sm:pb-12 lg:flex-row lg:items-end lg:justify-between lg:px-12 lg:pb-16">
-            <div className="max-w-xl">
-              <h1 className="text-3xl font-semibold leading-[1.1] tracking-tight text-[#010101] [text-wrap:balance] sm:text-4xl lg:text-[3.5rem] lg:text-white">
-                From your first idea to your first customers.
-              </h1>
-              <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[#010101]/75 sm:text-base lg:text-white/75">
-                Validate your business, design your product and put AI workers to work. One connected workspace for building what comes next.
-              </p>
-              <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:gap-6">
-              <StartCapsule signedIn={signedIn} />
-              <Link href="/product" className="inline-flex self-start sm:mb-3.5 sm:self-auto items-center gap-1.5 text-sm font-medium text-[#010101]/80 underline-offset-4 transition-colors hover:underline lg:text-white/80 lg:hover:text-white">
-                Explore Aitherly<ArrowRight size={14} />
-              </Link>
-              </div>
-            </div>
+      <div className="sticky top-0 z-50 px-3 pt-3 md:pt-4"><Header signedIn={signedIn} /></div>
 
-            <div className="flex w-full flex-col gap-4 sm:flex-row lg:w-auto lg:gap-5">
-              <div className="flex flex-col justify-between rounded-2xl bg-white/10 p-5 backdrop-blur-lg sm:w-64 sm:p-6">
-                <div>
-                  <div className="text-3xl font-normal tracking-tight text-[#010101] sm:text-4xl lg:text-white" style={{ fontFamily: "'Silkscreen', cursive" }}>4 in 1</div>
-                  <p className="mt-3 text-sm leading-relaxed text-[#010101]/70 sm:mt-4 lg:text-white/70">Four capabilities. One workspace.</p>
-                </div>
-                <ul className="mt-4 flex flex-col gap-2 sm:mt-5">
-                  {CAPABILITIES.map((c) => (
-                    <li key={c.name}>
-                      <Link href={c.href} className="group flex items-center gap-2 text-sm text-[#010101]/80 transition-colors lg:text-white/80 lg:hover:text-white">
-                        <c.icon size={15} className="shrink-0" /><span className="font-medium">{c.name}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="rounded-2xl bg-white/10 p-5 backdrop-blur-lg sm:w-64 sm:p-6">
-                <p className="mb-3 text-sm font-semibold text-[#010101] sm:mb-4 lg:text-white">Your venture, in motion.</p>
-                <ol className="flex flex-col gap-2.5">
-                  {STAGES.map((s) => (
-                    <li key={s.label} className="flex items-start gap-2.5">
-                      <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${s.done ? "bg-[#010101] lg:bg-white" : s.live ? "live-dot bg-[#2f6b57] lg:bg-[#6fb59a]" : "bg-[#010101]/25 lg:bg-white/30"}`} />
-                      <span className="flex flex-col">
-                        <span className="text-sm font-semibold leading-5 text-[#010101] lg:text-white">{s.label}</span>
-                        <span className="text-xs text-[#010101]/60 lg:text-white/60">{s.detail}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-                <p className="mt-4 text-xs text-[#010101]/60 sm:mt-5 lg:text-white/50">Illustrative example, not customer data</p>
-              </div>
-            </div>
+      {/* 1. Hero */}
+      <section className="relative -mt-[76px] overflow-hidden pt-[76px]" aria-label="Aitherly">
+        <div aria-hidden="true" className="hero-grid pointer-events-none absolute inset-0" />
+        <div aria-hidden="true" className="hero-orb hero-orb-a" style={{ width: 720, height: 720, left: "-12%", top: "-28%" }} />
+        <div aria-hidden="true" className="hero-orb hero-orb-b" style={{ width: 620, height: 620, right: "-14%", top: "8%" }} />
+        <div className="relative mx-auto flex max-w-6xl flex-col items-center px-5 pt-16 pb-10 text-center sm:px-8 md:pt-24">
+          <span className="word-in mb-6 inline-flex items-center gap-2 rounded-full border border-spruce/30 bg-spruce/10 px-3.5 py-1.5 text-spruce-ink text-xs">
+            <span className="live-dot size-1.5 rounded-full bg-spruce" />One workspace for founders
+          </span>
+          <h1 className="max-w-4xl font-heading font-semibold text-[2.6rem] leading-[1.04] tracking-[-0.035em] sm:text-6xl lg:text-[4.75rem]">
+            {HEADLINE.split(" ").map((w, i) => <span key={i} className="word-in" style={{ animationDelay: `${60 + i * 45}ms` }}>{w}&nbsp;</span>)}
+          </h1>
+          <p className="word-in mt-6 max-w-2xl text-balance text-base text-muted-foreground leading-relaxed sm:text-lg" style={{ animationDelay: "420ms" }}>
+            Explore your opportunity, shape your product and bring the work of building your business together in one intelligent workspace.
+          </p>
+          <div className="word-in mt-9 flex flex-col items-center gap-3 sm:flex-row" style={{ animationDelay: "520ms" }}>
+            <PlaneCta href={signedIn ? "/app" : "/login?mode=new"} label={signedIn ? "Open your workspace" : "Start building"} size="lg" />
+            <Link href="#workspace" className="inline-flex h-12 items-center gap-2 rounded-full border px-6 text-sm font-medium text-foreground transition-colors hover:bg-secondary">Explore Aitherly</Link>
           </div>
         </div>
+        <ParallaxFrame className="relative mx-auto max-w-6xl px-3 pb-20 sm:px-8 md:pb-28">
+          <div className="relative">
+            <DecorIcon position="top-left" className="size-4" /><DecorIcon position="top-right" className="size-4" />
+            <DashboardPreview />
+            <DecorIcon position="bottom-left" className="size-4" /><DecorIcon position="bottom-right" className="size-4" />
+          </div>
+        </ParallaxFrame>
       </section>
 
-      {/* Product introduction */}
-      <section className="mx-auto max-w-[1320px] px-5 py-24 sm:px-8 lg:py-32">
-        <div className="grid gap-12 lg:grid-cols-[1fr_1.2fr] lg:gap-20">
-          <div className="flex flex-col gap-5">
-            <span className="text-[12px] font-medium uppercase tracking-[0.12em] text-faint">Why Aitherly</span>
-            <h2 className="text-3xl font-semibold leading-[1.15] tracking-tight text-white sm:text-4xl">Your idea deserves more than a chatbot.</h2>
-            <p className="max-w-md text-base leading-relaxed text-muted">A chat window gives you an answer and forgets it. Aitherly keeps the work: the brief, the assumptions you tested, the numbers, the screens, the agent runs and the people who opted in. Each step builds on the last.</p>
-            <Link href="/how-it-works" className="inline-flex items-center gap-1.5 text-sm font-medium text-white underline-offset-4 hover:underline">See how a venture moves through Aitherly<ArrowRight size={14} /></Link>
-          </div>
-          <ol className="grid gap-px overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.08] sm:grid-cols-2">
-            {[
-              ["01", "Bring an idea", "Write the problem, the customer and your first guess at a solution."],
-              ["02", "Validate it", "Map the market, hear simulated buyers' objections, compute the unit economics."],
-              ["03", "Design the product", "Generate screens from your brief and refine them in a visual editor."],
-              ["04", "Delegate and launch", "Hand structured work to agents, approve what matters, open a waitlist."],
-            ].map(([n, t, b]) => (
-              <li key={n} className="flex flex-col gap-3 bg-paper p-6 sm:p-7">
-                <span className="text-[13px] text-faint" style={{ fontFamily: "'Silkscreen', cursive" }}>{n}</span>
-                <span className="text-lg font-semibold text-white">{t}</span>
-                <span className="text-sm leading-relaxed text-muted">{b}</span>
-              </li>
+      {/* 2. The problem */}
+      <section className="relative mx-auto max-w-6xl border-x px-5 py-24 sm:px-8 lg:py-32">
+        <FullWidthDivider position="top" />
+        <div className="grid items-center gap-14 lg:grid-cols-2">
+          <Reveal className="flex flex-col gap-5">
+            <span className="text-spruce text-xs uppercase tracking-[0.18em]">The problem</span>
+            <h2 className="font-heading font-semibold text-3xl tracking-tight md:text-5xl">Your business is scattered across too many tools.</h2>
+            <p className="max-w-md text-muted-foreground leading-relaxed">Research in one place, numbers in another, designs and plans somewhere else. Nothing connects, so every decision starts from scratch.</p>
+          </Reveal>
+          <Reveal delay={120} className="relative h-80 overflow-hidden sm:h-80 sm:overflow-visible">
+            {SCATTERED.map((c, i) => (
+              <div key={c.label} className="float-chip absolute flex items-center gap-2.5 rounded-xl border bg-card px-4 py-3 text-sm shadow-[0_20px_40px_-20px_rgb(0_0_0/0.9)]"
+                style={{ left: c.x, top: c.y, ["--r" as string]: c.r, animationDelay: `${i * 0.7}s` }}>
+                <c.icon className="size-4 text-muted-foreground" />{c.label}
+              </div>
             ))}
-          </ol>
+          </Reveal>
         </div>
       </section>
 
-      <section className="border-y border-white/[0.06] bg-surface">
-        <div className="mx-auto grid max-w-[1320px] gap-10 px-5 py-20 sm:px-8 lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-20 lg:py-24">
-          <div className="flex flex-col gap-5">
-            <span className="text-[12px] font-medium uppercase tracking-[0.12em] text-faint">Honest by design</span>
-            <h2 className="text-3xl font-semibold leading-[1.15] tracking-tight text-white">You always know where an answer came from.</h2>
-            <p className="max-w-md text-base leading-relaxed text-muted">A simulated buyer is not a customer, and a model&apos;s draft is not a fact. Every claim in Aitherly carries its source, so you can tell what is proven from what still needs testing.</p>
+      {/* 3. One workspace */}
+      <section id="workspace" className="relative mx-auto max-w-6xl scroll-mt-24 border-x px-5 py-24 sm:px-8 lg:py-32">
+        <FullWidthDivider position="top" />
+        <Reveal className="mx-auto max-w-2xl text-center">
+          <span className="text-spruce text-xs uppercase tracking-[0.18em]">One workspace</span>
+          <h2 className="mt-3 font-heading font-semibold text-3xl tracking-tight md:text-5xl">Everything about your venture, connected.</h2>
+          <p className="mt-4 text-muted-foreground leading-relaxed">What you learn in research shapes how you validate, what you design and the work your AI specialists take on next.</p>
+        </Reveal>
+        {/* Desktop: the venture at the centre with its five areas around it */}
+        <Reveal delay={100} className="relative mx-auto mt-16 hidden aspect-[16/9] max-w-4xl md:block">
+          <svg aria-hidden="true" className="absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+            {ORBIT.map((o) => <line key={o.title} x1="50" y1="50" x2={o.x} y2={o.y} stroke="rgb(111 181 154 / 0.35)" strokeWidth="0.25" strokeDasharray="1 1.4" vectorEffect="non-scaling-stroke" className="orbit-line" />)}
+          </svg>
+          <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2 rounded-2xl border border-spruce/40 bg-card px-6 py-5 shadow-[0_0_80px_-10px_rgb(111_181_154/0.5)]">
+            <span className="text-foreground"><Logo size={22} withWord={false} /></span>
+            <span className="text-sm font-semibold">Your venture</span>
+            <span className="text-[12px] text-muted-foreground">One brief, one workspace</span>
           </div>
-          <ul className="flex flex-col gap-3">
-            {([["verified", "Backed by evidence you recorded"], ["assumption", "Your belief, still to test"], ["simulated", "Simulated buyers: an upper bound, never evidence"], ["ai_generated", "Drafted by a model: review it"], ["calculated", "Computed from your own inputs"]] as const).map(([k, t]) => (
-              <li key={k} className="flex items-center gap-4 rounded-xl border border-white/[0.06] bg-paper px-4 py-3"><Provenance kind={k} /><span className="text-sm text-ink-2">{t}</span></li>
-            ))}
-          </ul>
+          {ORBIT.map((o) => (
+            <div key={o.title} className="absolute flex w-44 -translate-x-1/2 lg:w-52 -translate-y-1/2 items-start gap-3 rounded-xl border bg-background/90 p-3 backdrop-blur-sm transition-colors hover:border-spruce/40" style={{ left: `${o.x}%`, top: `${o.y}%` }}>
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-secondary/50"><o.icon className="size-4 text-spruce" /></span>
+              <span className="flex flex-col"><span className="text-[13.5px] font-medium">{o.title}</span><span className="text-[12px] text-muted-foreground">{o.body}</span></span>
+            </div>
+          ))}
+        </Reveal>
+        {/* Mobile and small tablets: a vertical chain instead of a squeezed diagram */}
+        <ol className="mx-auto mt-12 flex max-w-sm flex-col gap-2 md:hidden">
+          {ORBIT.map((o, i) => (
+            <Reveal as="li" key={o.title} delay={i * 60} className="flex items-start gap-3 rounded-xl border bg-card/60 p-3">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-secondary/50"><o.icon className="size-4 text-spruce" /></span>
+              <span className="flex flex-col"><span className="text-[14px] font-medium">{o.title}</span><span className="text-[12.5px] text-muted-foreground">{o.body}</span></span>
+            </Reveal>
+          ))}
+        </ol>
+      </section>
+
+      {/* 4. Capabilities (AI Agents included here) */}
+      <div className="relative mx-auto max-w-6xl border-x"><FullWidthDivider position="top" /><FeatureSection id="capabilities" /></div>
+
+      {/* 5. Founder Intelligence */}
+      <section className="relative mx-auto max-w-6xl border-x px-5 py-24 sm:px-8 lg:py-32">
+        <FullWidthDivider position="top" />
+        <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
+          <Reveal>
+            <span className="text-spruce text-xs uppercase tracking-[0.18em]">Founder Intelligence</span>
+            <h2 className="mt-3 font-heading font-semibold text-3xl tracking-tight md:text-4xl">Understand the opportunity before you build.</h2>
+            <p className="mt-4 max-w-md text-muted-foreground leading-relaxed">Work through your idea in the order that matters, with every step feeding the next.</p>
+            <ul className="mt-6 flex flex-col gap-3">
+              {["Explore the market and the opportunity", "See the competitors your customers already use", "Hear customer objections with a buyer panel", "Test a price and shape the offer", "Turn it all into a business plan"].map((p) => (
+                <li key={p} className="flex items-start gap-3 text-foreground/85"><CheckIcon className="mt-0.5 size-4 shrink-0 text-spruce" />{p}</li>
+              ))}
+            </ul>
+            <Link href="/solutions/founder-intelligence" className="group mt-7 inline-flex items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline">Explore Founder Intelligence<ArrowRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" /></Link>
+          </Reveal>
+          <Reveal delay={120}><FounderPreview /></Reveal>
         </div>
       </section>
 
-      <section className="mx-auto flex max-w-[1320px] flex-col items-start gap-6 px-5 py-24 sm:px-8 lg:flex-row lg:items-end lg:justify-between lg:py-28">
-        <div className="flex max-w-xl flex-col gap-4">
-          <h2 className="text-3xl font-semibold leading-[1.15] tracking-tight text-white sm:text-4xl">Start with the idea you already have.</h2>
-          <p className="text-base leading-relaxed text-muted">Create your venture workspace and move from idea to validated plan, product design and first customers, with every result labelled by where it came from.</p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <Link href={signedIn ? "/app" : "/login?mode=new"} className="rounded-full bg-white px-6 py-3 text-sm font-medium text-black transition-opacity hover:opacity-90">{signedIn ? "Open your workspace" : "Start building"}</Link>
-          <Link href="/product" className="rounded-full border border-white/15 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-white/[0.06]">Explore Aitherly</Link>
+      {/* 6. Design Studio */}
+      <section className="relative mx-auto max-w-6xl overflow-hidden border-x px-5 py-24 sm:px-8 lg:py-32">
+        <FullWidthDivider position="top" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_60%_at_80%_40%,rgb(111_181_154/0.12),transparent)]" />
+        <div className="relative grid items-center gap-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-16">
+          <Reveal delay={120} className="lg:order-1"><DesignPreview /></Reveal>
+          <Reveal className="lg:order-2">
+            <span className="inline-flex items-center gap-1.5 text-spruce text-xs uppercase tracking-[0.18em]"><SparkleIcon className="size-3.5" />Design Studio</span>
+            <h2 className="mt-3 font-heading font-semibold text-3xl tracking-tight md:text-4xl">See your product while it is still an idea.</h2>
+            <p className="mt-4 max-w-md text-muted-foreground leading-relaxed">Generate real web and mobile screens from your brief, then refine them visually until they feel right.</p>
+            <ul className="mt-6 flex flex-col gap-3">
+              {["Screens generated from what you already wrote", "A visual editor for copy, layout and style", "Versions you can compare and restore", "Share a preview or export when you are ready"].map((p) => (
+                <li key={p} className="flex items-start gap-3 text-foreground/85"><CheckIcon className="mt-0.5 size-4 shrink-0 text-spruce" />{p}</li>
+              ))}
+            </ul>
+            <Link href="/solutions/design-studio" className="group mt-7 inline-flex items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline">Explore Design Studio<ArrowRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" /></Link>
+          </Reveal>
         </div>
       </section>
+
+      {/* 7. Final CTA */}
+      <div className="relative mx-auto max-w-6xl border-x"><FullWidthDivider position="top" /><CallToAction signedIn={signedIn} /></div>
     </>
   );
 }

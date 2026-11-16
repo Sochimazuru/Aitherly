@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { billing, can } from "@aitherly/core";
-import { usageSummary } from "@aitherly/infra";
+import { getAgent, usageSummary } from "@aitherly/infra";
 import { Badge, Card, CardHeader, Credits, KeyValue, PageHeader, Section, cx, timeAgo } from "@/components/ui";
 import { requireWorkspace, wsTx } from "@/lib/server/auth";
 import { Checkout, CancelPlan } from "./checkout-buttons";
@@ -77,7 +77,7 @@ export default async function Billing({ params }: { params: Promise<{ ws: string
           <table className="w-full min-w-[620px] text-[13px]">
             <thead><tr className="border-b border-line text-left text-[12px] text-muted"><th className="px-4 py-2 font-medium">When</th><th className="px-2 font-medium">Kind</th><th className="px-2 font-medium">Memo</th><th className="px-4 text-right font-medium">Credits</th></tr></thead>
             <tbody className="divide-y divide-line">{d.ledger.map((l: any) => (
-              <tr key={l.id}><td className="px-4 py-2 text-muted">{timeAgo(l.at)}</td><td className="px-2"><Badge tone={l.kind === "grant" ? "spruce" : l.kind === "expire" ? "amber" : "neutral"}>{l.kind}</Badge></td><td className="px-2 text-ink-2">{l.memo}</td><td className={cx("mono px-4 text-right", l.amount > 0 ? "text-spruce" : "text-ink")}>{l.amount > 0 ? "+" : ""}{l.amount}</td></tr>))}</tbody>
+              <tr key={l.id}><td className="px-4 py-2 text-muted">{timeAgo(l.at)}</td><td className="px-2"><Badge tone={l.kind === "grant" ? "spruce" : l.kind === "expire" ? "amber" : "neutral"}>{l.kind}</Badge></td><td className="px-2 text-ink-2">{friendlyMemo(l.memo)}</td><td className={cx("mono px-4 text-right", l.amount > 0 ? "text-spruce" : "text-ink")}>{l.amount > 0 ? "+" : ""}{l.amount}</td></tr>))}</tbody>
           </table>
         </div>
       </Section>
@@ -130,4 +130,9 @@ export default async function Billing({ params }: { params: Promise<{ ws: string
       </Section>
     </div>
   );
+}
+
+/** Ledger memos keep internal agent keys for the audit trail; show the specialist's name instead. */
+function friendlyMemo(memo: string | null) {
+  return (memo ?? "").replace(/\b(?:founder|agents|design|growth)\.[a-z_]+\b/g, (k) => getAgent(k)?.displayName ?? "AI task");
 }

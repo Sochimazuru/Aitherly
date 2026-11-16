@@ -4,12 +4,14 @@ import { can, listProjects } from "@aitherly/core";
 import { getAgent, listThreads, listRuns } from "@aitherly/infra";
 import { agentsService } from "@aitherly/module-agents";
 import { Badge, Card, CardHeader, EmptyState, PageHeader, Section, StatusPill, timeAgo, ButtonLink } from "@/components/ui";
+import { toolInfo } from "@/lib/agent-tools";
 import { requireWorkspace, wsTx } from "@/lib/server/auth";
 import { StartTask, TeamEditor, TaskBoard } from "./agents-client";
 
+const MODULE_LABEL: Record<string, string> = { founder: "In Founder Intelligence", design: "In Design Studio", growth: "In Growth", agents: "In AI Agents" };
+
 export const metadata: Metadata = { title: "Agents" };
 
-const STRATEGY: Record<string, string> = { single: "Single agent", router: "Router", fanout: "Fan-out", handoff: "Hand-off", pipeline: "Pipeline" };
 
 export default async function Agents({ params }: { params: Promise<{ ws: string }> }) {
   const { ws } = await params;
@@ -41,6 +43,7 @@ export default async function Agents({ params }: { params: Promise<{ ws: string 
               </ul>
             ) : <EmptyState compact title="No threads yet" description="Start a task above. The thread keeps the conversation and every run it triggered." />}
           </Section>
+          <div id="tasks" className="scroll-mt-6" />
           <TaskBoard ws={ws} tasks={tasks.map((t: any) => ({ id: t.id, title: t.title, status: t.status, assignee: t.assignee_agent, fromRun: t.created_by_run_id, created_at: t.created_at }))} canWrite={can(principal, "project.write")} />
         </div>
         <div className="flex flex-col gap-6">
@@ -53,22 +56,25 @@ export default async function Agents({ params }: { params: Promise<{ ws: string 
         </div>
       </div>
 
-      <Section title="Agent registry" description="Defined in code and mirrored to the database at deploy. Workspaces can rename team members and switch them off, but never change their prompts or tools.">
+      <Section title="Your specialists" description="The AI specialists that work inside Aitherly. Each one has a clear job, works within your credits and asks you before anything important happens.">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {registry.map((a) => (
+          {registry.filter((a) => a.startableVia !== "internal").map((a) => (
             <Card key={a.key} className="flex flex-col gap-3 p-4">
               <div className="flex items-start justify-between gap-2">
-                <div className="flex min-w-0 flex-col"><span className="title-card">{a.displayName}</span><span className="mono truncate text-[11px] text-faint">{a.key} · v{a.version}</span></div>
-                <Badge tone={a.startableVia === "api" ? "spruce" : a.startableVia === "module" ? "neutral" : "slate"}>{a.startableVia === "api" ? "Startable here" : a.startableVia === "module" ? `From ${a.module}` : "Internal"}</Badge>
+                <span className="title-card">{a.displayName}</span>
+                {a.startableVia === "api" ? <Badge tone="spruce">Start it here</Badge> : <Badge>{MODULE_LABEL[a.module] ?? "In your workspace"}</Badge>}
               </div>
               <p className="text-[13px] text-ink-2">{a.description}</p>
-              <div className="flex flex-wrap gap-1.5">{a.capabilities.map((c) => <Badge key={c}>{c}</Badge>)}</div>
-              <dl className="grid grid-cols-3 gap-2 border-t border-line pt-3 text-[12px]">
-                <div><dt className="text-muted">Pattern</dt><dd className="text-ink-2">{STRATEGY[a.strategy]}</dd></div>
-                <div><dt className="text-muted">Budget</dt><dd className="mono text-ink-2">{a.budget.maxCredits} cr</dd></div>
-                <div><dt className="text-muted">Approval for</dt><dd className="text-ink-2">{a.approvalPolicy.requireFor.length ? a.approvalPolicy.requireFor.join(", ").replace("external_message", "messages") : "none"}</dd></div>
-              </dl>
-              {a.tools.length > 0 && <p className="mono text-[11px] text-muted">tools: {a.tools.join(", ")}</p>}
+              {a.tools.length > 0 && (
+                <ul className="flex flex-col gap-2 border-t border-line pt-3">
+                  {a.tools.map((t) => { const info = toolInfo(t); const Icon = info.icon; return (
+                    <li key={t} className="flex items-start gap-2.5">
+                      <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md border border-line bg-paper-2"><Icon className="size-3.5 text-spruce" /></span>
+                      <span className="flex min-w-0 flex-col"><span className="text-[13px] font-medium">{info.title}</span><span className="caption">{info.description}</span></span>
+                    </li>); })}
+                </ul>
+              )}
+              <p className="mt-auto text-[12px] text-muted">{a.approvalPolicy.requireFor.length ? "Asks for your approval before publishing or sending anything." : "Works within your credit budget."}</p>
             </Card>
           ))}
         </div>

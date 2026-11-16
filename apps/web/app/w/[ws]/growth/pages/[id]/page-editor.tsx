@@ -40,7 +40,7 @@ export function PageEditor({ ws, page, url, entries, liveRunId, canWrite, canRun
         <Card>
           <CardHeader title="Content" meta={dirty ? "Unsaved changes" : "Saved"} actions={canWrite && <Button size="sm" variant="primary" onClick={save} loading={busy} disabled={!dirty} data-testid="save-page">Save</Button>} />
           <div className="flex max-h-[78vh] flex-col gap-4 overflow-y-auto p-4">
-            {canRun && <RunAction ws={ws} endpoint={`/api/v1/w/${ws}/growth/pages/${page.id}/copy`} label="Draft hero copy" icon={<MagicWand size={15} />} variant="secondary" estimate="2 credits · review before publishing" title="Landing copywriter" />}
+            {canRun && <RunAction ws={ws} endpoint={`/api/v1/w/${ws}/growth/pages/${page.id}/copy`} label="Draft hero copy" icon={<MagicWand size={15} />} variant="secondary" estimate="2 credits · review before publishing" title="Landing Page Copywriter" />}
             <Field label="Page title"><Input value={title} disabled={!canWrite} onChange={(e) => setTitle(e.target.value)} maxLength={80} /></Field>
             <Field label="Headline" hint="Outcome plus audience"><Input value={c.headline} disabled={!canWrite} onChange={(e) => up({ headline: e.target.value })} maxLength={120} data-testid="page-headline" /></Field>
             <Field label="Subheadline"><Textarea value={c.subheadline} disabled={!canWrite} onChange={(e) => up({ subheadline: e.target.value })} maxLength={300} rows={2} /></Field>
@@ -70,7 +70,7 @@ export function PageEditor({ ws, page, url, entries, liveRunId, canWrite, canRun
           </Card>
           <Card className="flex flex-col gap-3 p-4">
             <div className="flex flex-col gap-1"><span className="title-card">Publish</span><p className="text-[13px] text-muted">{page.status === "published" ? `Live on the local site host at ${url}. Publishing again replaces it with a new immutable version.` : "The first publish waits for an owner or admin to approve it. The page will be served on the local site host only."}</p></div>
-            {canRun && <RunAction ws={ws} endpoint={`/api/v1/w/${ws}/growth/pages/${page.id}/publish`} label={page.status === "published" ? "Publish update" : "Publish page"} icon={<Globe size={15} />} estimate={page.status === "published" ? "No approval needed for updates" : "Needs approval · uses 1 published page"} title="Page publisher" disabled={dirty} disabledReason={dirty ? "Save first" : undefined} initialRunId={liveRunId} />}
+            {canRun && <RunAction ws={ws} endpoint={`/api/v1/w/${ws}/growth/pages/${page.id}/publish`} label={page.status === "published" ? "Publish update" : "Publish page"} icon={<Globe size={15} />} estimate={page.status === "published" ? "No approval needed for updates" : "Needs approval · uses 1 published page"} title="Landing Page Publisher" disabled={dirty} disabledReason={dirty ? "Save first" : undefined} initialRunId={liveRunId} />}
           </Card>
         </div>
       </div>

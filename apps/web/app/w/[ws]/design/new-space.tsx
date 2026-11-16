@@ -26,7 +26,7 @@ export function NewSpace({ ws, projects, disabledReason }: { ws: string; project
           <Field label="Venture"><Select value={f.projectId} onChange={(e) => setF({ ...f, projectId: e.target.value })}>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
           <Field label="Name"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={80} placeholder="Marketing site" /></Field>
           <div className="flex flex-col gap-1.5"><span className="text-[13px] font-medium">Platform</span><Segmented label="Platform" value={f.platform} onChange={(platform) => setF({ ...f, platform })} options={[{ value: "web", label: "Web" }, { value: "mobile", label: "Mobile" }]} /></div>
-          <Field label="What is it for?" hint="Optional. The screen designer reads this with your venture brief."><Textarea value={f.brief} onChange={(e) => setF({ ...f, brief: e.target.value })} maxLength={2000} /></Field>
+          <Field label="What is it for?" hint="Optional. The Product Designer reads this with your venture brief."><Textarea value={f.brief} onChange={(e) => setF({ ...f, brief: e.target.value })} maxLength={2000} /></Field>
         </div>
       </Dialog>
     </>

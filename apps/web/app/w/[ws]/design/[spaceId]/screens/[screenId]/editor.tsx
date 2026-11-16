@@ -18,7 +18,7 @@ import {
 } from "@phosphor-icons/react";
 import { FrameOutbound, type EditOp, type FrameInbound } from "@aitherly/contracts";
 import { applyOpsToHtml, makeAid, outline, OpError } from "@aitherly/module-design/client";
-import { Badge, Provenance, cx, timeAgo } from "@/components/ui";
+import { Badge, cx, timeAgo } from "@/components/ui";
 import { Button, Dialog, Input, Segmented, Select, Textarea, useToast } from "@/components/ui/client";
 import { RunLive } from "@/components/run-live";
 import { api, ApiError } from "@/lib/client/api";
@@ -385,7 +385,7 @@ export function Editor(props: Props) {
                     </Group>
                   )}
                   {props.canRun && (
-                    <Group title={<span className="flex items-center gap-2">AI edit <Provenance kind="ai_generated" /></span>}>
+                    <Group title={<span className="flex items-center gap-2">AI edit </span>}>
                       <Input value={instruction} onChange={(e) => setInstruction(e.target.value)} placeholder="Make it shorter and more direct" maxLength={500} />
                       <Button size="sm" variant="accent" onClick={aiEdit} disabled={instruction.trim().length < 3}><MagicWand size={14} />Rewrite this element · 2 cr</Button>
                       {aiRun && <RunLive ws={ws} runId={aiRun} title="Copy editor" compact onDone={(s) => { if (s === "succeeded") reloadFromServer(); }} />}

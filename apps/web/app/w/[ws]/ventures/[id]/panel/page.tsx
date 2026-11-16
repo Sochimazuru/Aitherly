@@ -1,7 +1,8 @@
 import { billing, can } from "@aitherly/core";
 import { founder } from "@aitherly/module-founder";
 import { UsersThree, Info } from "@/components/icons";
-import { Badge, Card, CardHeader, EmptyState, Provenance, Section, cx, timeAgo } from "@/components/ui";
+import { Badge, Card, CardHeader, EmptyState, Section, cx, timeAgo } from "@/components/ui";
+import { serviceFacts } from "@/lib/server/site-facts";
 import { requireWorkspace, wsTx } from "@/lib/server/auth";
 import { latestRun, isLive } from "@/lib/server/insights";
 import { PanelLauncher } from "./launcher";
@@ -20,15 +21,15 @@ export default async function Panel({ params }: { params: Promise<{ ws: string; 
   const pos = (v: number) => `${((v - lo) / (hi - lo || 1)) * 100}%`;
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex items-start gap-3 rounded-xl border border-slate/20 bg-slate-soft px-4 py-3 text-[13px] text-slate">
-        <Info size={18} className="mt-0.5 shrink-0" />
-        <p><span className="font-semibold">Simulated buyers are not customers.</span> Each answer comes from a persona card dealt from your segments and answered by a model (mock in this build). Use the panel to find objections and a price range to test, then confirm with real people.</p>
-      </div>
+      <p className="flex items-start gap-2 text-[13px] text-muted">
+        <Info size={16} className="mt-0.5 shrink-0 text-faint" />
+        <span>How the panel works: customer personas built from your segments react to your offer and price{serviceFacts().aiLive ? "" : " (offline test responses in this environment)"}. Use it to find objections and a price range, then confirm with real customers.</span>
+      </p>
       {can(principal, "run.start") && <PanelLauncher ws={ws} projectId={id} defaultPrice={numbers?.spec?.price ?? 25} maxSize={plan.quotas.panel_size_max ?? 20} planName={plan.name} liveRunId={run && isLive(run.status) ? run.id : null} />}
       {!s ? <EmptyState icon={<UsersThree size={18} />} title="No panel yet" description="Run a panel of 10 or 20 simulated buyers first. Each persona costs 1 credit." /> : (
         <>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
-            <Card className="flex flex-col gap-1 p-4 md:col-span-1"><span className="caption">Would buy</span><span className="mono text-3xl font-semibold tracking-tight">{Math.round(s.buy_rate * 100)}%</span><span className="caption">{s.buys} of {s.answered} personas · upper bound</span><Provenance kind="simulated" className="mt-1 self-start" /></Card>
+            <Card className="flex flex-col gap-1 p-4 md:col-span-1"><span className="caption">Would buy</span><span className="mono text-3xl font-semibold tracking-tight">{Math.round(s.buy_rate * 100)}%</span><span className="caption">{s.buys} of {s.answered} personas · upper bound</span></Card>
             <Card className="flex flex-col gap-1 p-4"><span className="caption">Purchases in month one</span><span className="mono text-3xl font-semibold tracking-tight">{s.purchases_first_month}</span><span className="caption">from yes answers</span></Card>
             <Card className="flex flex-col gap-1 p-4"><span className="caption">Price tested</span><span className="mono text-3xl font-semibold tracking-tight">${Number(s.price).toFixed(2)}</span><span className="caption">seed {s.seed} · {timeAgo(panel!.summary.created_at)}</span></Card>
             <Card className="flex flex-col gap-1 p-4"><span className="caption">Invalid answers dropped</span><span className="mono text-3xl font-semibold tracking-tight">{s.invalid}</span><span className="caption">validated before tallying</span></Card>
@@ -36,7 +37,7 @@ export default async function Panel({ params }: { params: Promise<{ ws: string; 
 
           {pts && (
             <Card>
-              <CardHeader title="Price range to test" meta={`Van Westendorp, ${panel!.pricing.n} answers${panel!.pricing.dropped ? `, ${panel!.pricing.dropped} dropped` : ""}`} actions={<div className="flex gap-1.5"><Provenance kind="calculated" /><Provenance kind="simulated" /></div>} />
+              <CardHeader title="Price range to test" meta={`Van Westendorp, ${panel!.pricing.n} answers${panel!.pricing.dropped ? `, ${panel!.pricing.dropped} dropped` : ""}`} actions={<div className="flex gap-1.5"></div>} />
               <div className="flex flex-col gap-6 p-5">
                 <div className="relative mx-6 h-16">
                   <div className="absolute inset-x-0 top-7 h-1.5 rounded-full bg-paper-2" />
@@ -55,11 +56,11 @@ export default async function Panel({ params }: { params: Promise<{ ws: string; 
           )}
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <Card><CardHeader title="Buy rate by segment" actions={<Provenance kind="simulated" />} />
+            <Card><CardHeader title="Buy rate by segment" />
               <ul className="flex flex-col gap-3 p-4">{s.by_segment.map((g: any) => (
                 <li key={g.key} className="flex flex-col gap-1"><div className="flex justify-between text-[13px]"><span className="text-ink-2">{g.key} <span className="caption">({g.n})</span></span><span className="mono">{Math.round(g.buy_rate * 100)}%</span></div>
                   <div className="h-1.5 overflow-hidden rounded-full bg-paper-2"><div className="hatch h-full rounded-full bg-slate/60" style={{ width: `${g.buy_rate * 100}%` }} /></div></li>))}</ul></Card>
-            <Card><CardHeader title="Why people said no" actions={<Provenance kind="simulated" />} />
+            <Card><CardHeader title="Why people said no" />
               <ul className="flex flex-col gap-2 p-4">{s.reasons_no.map((g: any) => <li key={g.key} className="flex items-center justify-between text-[13px]"><Badge tone="slate">{g.key}</Badge><span className="mono text-muted">{g.n}</span></li>)}</ul>
               <p className="caption px-4 pb-4">{s.caveat}</p></Card>
           </div>

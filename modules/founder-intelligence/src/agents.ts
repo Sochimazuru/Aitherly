@@ -134,7 +134,7 @@ export const founderTools = [saveAnalysisTool, saveCompetitorsTool, saveBoardToo
 const ctxOf = (c: { run: { projectId: string | null }; db: any }) => c.db("app_founder", (tx: any) => ventureContext(tx, requireProject(c.run.projectId)));
 
 export const validationAgent: AgentDefinition<Record<string, never>, { summary: string; opportunityScore: number }> = {
-  key: "founder.validation", version: 1, module: "founder", displayName: "Validation analyst",
+  key: "founder.validation", version: 1, module: "founder", displayName: "Idea Validator",
   description: "Researches the market, maps competitor archetypes, segments customers and lists risks from your brief, then scores the opportunity.",
   capabilities: ["Market analysis", "Competitor map", "Customer segments", "Risk register", "Opportunity score"],
   strategy: "pipeline", startableVia: "module", inputSchema: ProjectRun as any,
@@ -177,7 +177,7 @@ export const validationAgent: AgentDefinition<Record<string, never>, { summary: 
 };
 
 export const boardLensAgent: AgentDefinition<{ lens: LensKey }, any> = {
-  key: "founder.board_lens", version: 1, module: "founder", displayName: "Advisory lens",
+  key: "founder.board_lens", version: 1, module: "founder", displayName: "Advisory Board Member",
   description: "One analytical perspective on the venture (no real person is impersonated).",
   capabilities: ["Review"], strategy: "single", startableVia: "internal",
   inputSchema: z.object({ lens: z.enum(Object.keys(LENSES) as [LensKey, ...LensKey[]]) }),
@@ -194,7 +194,7 @@ export const boardLensAgent: AgentDefinition<{ lens: LensKey }, any> = {
 };
 
 export const boardAgent: AgentDefinition<{ lenses?: LensKey[] }, { reviews: number; backing: number }> = {
-  key: "founder.board", version: 1, module: "founder", displayName: "Advisory board",
+  key: "founder.board", version: 1, module: "founder", displayName: "Business Advisory Board",
   description: "Runs your configured advisory lenses in parallel and records each stance. Lenses are analytical perspectives, not real people.",
   capabilities: ["Parallel review", "Stance per lens", "Synthesis"], strategy: "fanout", startableVia: "module",
   inputSchema: z.object({ lenses: z.array(z.enum(Object.keys(LENSES) as [LensKey, ...LensKey[]])).min(2).max(5).optional() }),
@@ -220,7 +220,7 @@ export const boardAgent: AgentDefinition<{ lenses?: LensKey[] }, { reviews: numb
 };
 
 export const buyerAgent: AgentDefinition<{ personaId: string; persona: any; pitch: string; price: number; panelRunId: string }, any> = {
-  key: "founder.buyer", version: 1, module: "founder", displayName: "Simulated buyer",
+  key: "founder.buyer", version: 1, module: "founder", displayName: "Customer Persona",
   description: "Answers as one simulated persona. Its answer is simulated opinion, never customer evidence.",
   capabilities: ["Simulated answer"], strategy: "single", startableVia: "internal",
   inputSchema: z.object({ personaId: z.string().uuid(), persona: z.any(), pitch: z.string(), price: z.number(), panelRunId: z.string().uuid() }),
@@ -236,7 +236,7 @@ export const buyerAgent: AgentDefinition<{ personaId: string; persona: any; pitc
 };
 
 export const panelAgent: AgentDefinition<{ size: number; price?: number; pitch?: string; seed?: number }, any> = {
-  key: "founder.buyer_panel", version: 1, module: "founder", displayName: "Buyer panel",
+  key: "founder.buyer_panel", version: 1, module: "founder", displayName: "Customer Insights Analyst",
   description: "Deals a panel of simulated buyers from your customer segments, asks each one, tallies who buys and why, and derives a price range to test.",
   capabilities: ["Persona dealing", "Fan-out answers", "Tally", "Price sensitivity"], strategy: "fanout", startableVia: "module",
   inputSchema: z.object({ size: z.number().int().refine((n) => [10, 20, 50, 100].includes(n), "size must be 10, 20, 50 or 100"), price: z.number().positive().optional(), pitch: z.string().max(2000).optional(), seed: z.number().int().optional() }),
@@ -284,7 +284,7 @@ export const panelAgent: AgentDefinition<{ size: number; price?: number; pitch?:
 export const STRATEGY_SECTIONS = ["value_proposition", "positioning", "pricing", "offer", "business_model", "gtm", "launch", "operations"] as const;
 
 export const strategyAgent: AgentDefinition<{ sections?: string[] }, { sections: number }> = {
-  key: "founder.strategy", version: 1, module: "founder", displayName: "Strategist",
+  key: "founder.strategy", version: 1, module: "founder", displayName: "Business Strategist",
   description: "Drafts value proposition, positioning, pricing, offer, business model, go-to-market, launch and operations from your saved work.",
   capabilities: ["Value proposition", "Positioning", "Pricing", "Offer", "Go to market", "Launch", "Operations"], strategy: "pipeline", startableVia: "module",
   inputSchema: z.object({ sections: z.array(z.enum(STRATEGY_SECTIONS)).min(1).optional() }),
@@ -310,7 +310,7 @@ export const strategyAgent: AgentDefinition<{ sections?: string[] }, { sections:
 };
 
 export const planAgent: AgentDefinition<Record<string, never>, { version: number; verdict: string }> = {
-  key: "founder.plan_compiler", version: 1, module: "founder", displayName: "Plan compiler",
+  key: "founder.plan_compiler", version: 1, module: "founder", displayName: "Business Plan Advisor",
   description: "Assembles a structured business plan from saved venture data. The verdict is computed from your numbers and panel, never written by a model.",
   capabilities: ["Computed verdict", "Plan assembly", "Version history"], strategy: "pipeline", startableVia: "module",
   inputSchema: ProjectRun as any, outputSchema: z.object({ version: z.number(), verdict: z.string() }),

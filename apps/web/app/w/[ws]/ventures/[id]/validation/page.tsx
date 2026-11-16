@@ -1,8 +1,9 @@
 import { can } from "@aitherly/core";
 import { founder } from "@aitherly/module-founder";
 import { MagnifyingGlass, Warning, Target, TrendUp } from "@/components/icons";
-import { Badge, Card, CardHeader, EmptyState, Provenance, Section, cx, timeAgo } from "@/components/ui";
+import { Badge, Card, CardHeader, EmptyState, Section, cx, timeAgo } from "@/components/ui";
 import { RunAction } from "@/components/run-action";
+import { serviceFacts } from "@/lib/server/site-facts";
 import { requireWorkspace, wsTx } from "@/lib/server/auth";
 import { latestRun, isLive } from "@/lib/server/insights";
 
@@ -18,12 +19,12 @@ export default async function Validation({ params }: { params: Promise<{ ws: str
       <div className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-1">
           <h2 className="heading-section">Research and validation</h2>
-          <p className="max-w-[640px] text-[13px] text-muted">The validation analyst reads your brief and assumptions, then maps the market, the alternatives, customer segments and risks. It does not look anything up: figures it cannot know are left as labelled placeholders for you to fill.</p>
+          <p className="max-w-[640px] text-[13px] text-muted">The Idea Validator reads your brief and assumptions, then maps the market, the alternatives, customer segments and risks. It does not look anything up: figures it cannot know are left as labelled placeholders for you to fill.</p>
           {run && <p className="caption">Last run {timeAgo(run.created_at)} · {run.credits_consumed} credits</p>}
         </div>
         {can(principal, "run.start") && (
           <div className="shrink-0 sm:w-[340px]">
-            <RunAction ws={ws} endpoint={`/api/v1/w/${ws}/founder/${id}/validation`} label={m ? "Run validation again" : "Run validation"} icon={<MagnifyingGlass size={16} />} estimate="Up to 8 credits" title="Validation analyst" initialRunId={run && isLive(run.status) ? run.id : null} />
+            <RunAction ws={ws} endpoint={`/api/v1/w/${ws}/founder/${id}/validation`} label={m ? "Run validation again" : "Run validation"} icon={<MagnifyingGlass size={16} />} estimate="Up to 8 credits" title="Idea Validator" initialRunId={run && isLive(run.status) ? run.id : null} />
           </div>
         )}
       </div>
@@ -32,19 +33,19 @@ export default async function Validation({ params }: { params: Promise<{ ws: str
         <>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
             <Card>
-              <CardHeader title="Market analysis" actions={<Provenance kind="ai_generated" />} />
+              <CardHeader title="Market analysis" />
               <div className="flex flex-col gap-4 p-4">
                 <p className="text-sm leading-6 text-ink-2">{m.summary}</p>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="flex flex-col gap-2"><div className="eyebrow">What is changing</div><ul className="flex flex-col gap-2 text-[13px] text-ink-2">{m.trends.map((t: string, i: number) => <li key={i} className="flex gap-2"><TrendUp size={15} className="mt-0.5 shrink-0 text-spruce" />{t}</li>)}</ul></div>
                   <div className="flex flex-col gap-2"><div className="eyebrow">Demand signals to collect</div><ul className="flex flex-col gap-2 text-[13px] text-ink-2">{m.demand_signals.map((d: any, i: number) => <li key={i}><span className="font-medium text-ink">{d.signal}.</span> {d.how}</li>)}</ul></div>
                 </div>
-                <div className="card-inset flex flex-col gap-1 p-3 text-[13px]"><div className="flex items-center gap-2"><span className="font-medium">Market sizing</span><Provenance kind="assumption" /></div><span className="mono text-ink-2">{m.sizing.formula}</span><span className="text-ink-2">{m.sizing.example}</span><span className="caption">{m.sizing.note}</span></div>
+                <div className="card-inset flex flex-col gap-1 p-3 text-[13px]"><div className="flex items-center gap-2"><span className="font-medium">Market sizing</span></div><span className="mono text-ink-2">{m.sizing.formula}</span><span className="text-ink-2">{m.sizing.example}</span><span className="caption">{m.sizing.note}</span></div>
               </div>
             </Card>
             {opp && (
               <Card>
-                <CardHeader title="Opportunity score" actions={<Provenance kind="calculated" />} />
+                <CardHeader title="Opportunity score" />
                 <div className="flex flex-col gap-4 p-4">
                   <div className="flex items-baseline gap-1"><span className="mono text-4xl font-semibold tracking-tight">{opp.score}</span><span className="mono text-muted">/100</span></div>
                   <ul className="flex flex-col gap-2.5">{opp.components.map((c: any) => (
@@ -56,7 +57,7 @@ export default async function Validation({ params }: { params: Promise<{ ws: str
             )}
           </div>
 
-          <Section title="Alternatives your customers have" description={comps[0] ? "Archetypes, not researched companies. Replace them with real names you have checked." : undefined} actions={<Provenance kind="ai_generated" />}>
+          <Section title="Alternatives your customers have" description={comps[0] ? "Archetypes, not researched companies. Replace them with real names you have checked." : undefined}>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {comps.map((c: any) => (
                 <Card key={c.id} className="flex flex-col gap-3 p-4">
@@ -70,7 +71,7 @@ export default async function Validation({ params }: { params: Promise<{ ws: str
           </Section>
 
           {seg && (
-            <Section title="Customer segments" description="Shares are working assumptions that feed the simulated buyer panel." actions={<Provenance kind="ai_generated" />}>
+            <Section title="Customer segments" description="Shares are working assumptions that feed the simulated buyer panel.">
               <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 {seg.segments.map((s: any) => (
                   <Card key={s.name} className="flex flex-col gap-2 p-4"><div className="flex items-center justify-between"><span className="title-card">{s.name}</span><span className="mono text-[13px] text-muted">{Math.round(s.share * 100)}%</span></div>
@@ -82,7 +83,7 @@ export default async function Validation({ params }: { params: Promise<{ ws: str
           )}
 
           {risks && (
-            <Section title="Market risks" actions={<Provenance kind="ai_generated" />}>
+            <Section title="Market risks">
               <div className="card overflow-x-auto">
                 <table className="w-full min-w-[640px] text-[13px]">
                   <thead><tr className="border-b border-line text-left text-[12px] text-muted"><th className="px-4 py-2 font-medium">Risk</th><th className="px-2 py-2 font-medium">Likelihood</th><th className="px-2 py-2 font-medium">Impact</th><th className="px-4 py-2 font-medium">Cheapest test</th></tr></thead>
@@ -96,7 +97,7 @@ export default async function Validation({ params }: { params: Promise<{ ws: str
           )}
         </>
       )}
-      <p className="caption flex items-center gap-1.5"><Target size={13} />AI generated sections come from the mock model provider in this build.</p>
+      {!serviceFacts().aiLive && <p className="caption flex items-center gap-1.5"><Target size={13} />Analysis in this environment comes from offline test responses, not a live model.</p>}
     </div>
   );
 }

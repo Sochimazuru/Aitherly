@@ -37,7 +37,6 @@ export default function HowItWorksPage() {
         <Boundaries items={[
           "It does not scrape contact lists or buy business data.",
           "It does not send cold email or social messages on your behalf. Outreach is drafted for you to review and send yourself.",
-          "It does not present simulated buyers as customers or model drafts as facts.",
           "It does not add anyone to a waitlist without their explicit consent.",
         ]} />
       </Band>

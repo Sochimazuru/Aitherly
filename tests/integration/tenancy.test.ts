@@ -21,6 +21,8 @@ const SYSTEM_TABLES = new Set([
   "infra.ai_budget_month", "infra.ai_budget_reservation", "infra.ai_budget_alert", "billing.fx_rate",
   // First-party analytics: no tenant data, no identifiers beyond an optional user id; definer writes, admin-only reads.
   "infra.product_event",
+  // Admin console alert thresholds (global, no tenant data; RLS on, definer functions only).
+  "core.admin_alert_rule",
 ]);
 const WRITER: Record<string, ModuleRole> = {
   core: "app_core", billing: "app_billing", runtime: "app_runtime", infra: "app_infra", agents: "app_agents",

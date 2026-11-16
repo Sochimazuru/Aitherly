@@ -6,10 +6,10 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomBytes } from "node:crypto";
-import { auth, requireAdmin, adminTx, admin, contributionMargin, trackEvent } from "@aitherly/core";
+import { auth, requireAdmin, adminTx, admin, contributionMargin, trackEvent, resolveSession, assertAdminCan, ADMIN_ROLES } from "@aitherly/core";
 import { resetEnvForTests } from "@aitherly/config";
 import { withTx } from "@aitherly/db";
-import { boot, owner, newUser } from "./helpers";
+import { boot, owner, newUser, newTenant } from "./helpers";
 
 const meta = { ip: "10.3.3.3", userAgent: "vitest" };
 async function realUser() {
@@ -109,5 +109,91 @@ describe("product analytics", () => {
     const an = await adminTx(a, "view", "analytics", (tx) => admin.analytics(tx, 30));
     expect(an.funnel.signed_up).toBeGreaterThanOrEqual(1);
     expect(an.events.signup_completed).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("admin console (0022)", () => {
+  const range = () => ({ from: new Date(Date.now() - 30 * 864e5), to: new Date(Date.now() + 60_000) });
+
+  it("records a signed-in non-admin who tries the admin area, and denies by default", async () => {
+    const other = await realUser();
+    await expect(requireAdmin(other.userId, "/admin/payments")).rejects.toThrow(/Not available/);
+    const ev = await owner(async (c) => (await c.query("SELECT target_id FROM audit.events WHERE action = 'admin.access_denied' AND actor_id = $1", [other.userId])).rows);
+    expect(ev.map((e) => e.target_id)).toContain("/admin/payments");
+  });
+
+  it("roles are deny-by-default: narrower roles cannot adjust credits or see finance", () => {
+    const support = { userId: "x", email: "s@test.example", role: "support" as const, permissions: new Set(ADMIN_ROLES.support) };
+    expect(() => assertAdminCan(support, "adjust_credits")).toThrow(/does not allow/);
+    expect(() => assertAdminCan(support, "view_finance")).toThrow(/does not allow/);
+    expect(() => assertAdminCan(support, "manage_users")).not.toThrow();
+  });
+
+  it("every analytics function answers as app_admin and none is callable by application roles", async () => {
+    const a = await requireAdmin(boss.userId);
+    const r = range();
+    const d = await adminTx(a, "view", "all", async (tx) => ({
+      exec: await admin.exec(tx, r), pay: await admin.paymentMetrics(tx, r), cr: await admin.credits(tx, r), ai: await admin.ai(tx, r), ag: await admin.agents(tx, r),
+      mod: await admin.modules(tx, r), gr: await admin.growth(tx, r), h: await admin.health(tx), integ: await admin.integrations(tx), pc: await admin.planChanges(tx, r),
+      users: await admin.userList(tx, { q: boss.email, limit: 5, offset: 0 }), subs: await admin.subscriptions(tx, null, 5), runs: await admin.runList(tx, r, { limit: 5, offset: 0 }),
+      audit: await admin.auditSearch(tx, { action: "admin.", limit: 5, offset: 0 }),
+    }));
+    expect(d.exec.period).toHaveProperty("new_users");
+    expect(d.exec.previous).toHaveProperty("new_users");
+    expect(d.users[0].email).toBe(boss.email);
+    expect(Object.keys(d.users[0]).join(",")).not.toMatch(/hash|token|password/);
+    expect(d.h.alert_rules.length).toBeGreaterThanOrEqual(9);
+    for (const call of ["core.admin_exec(now(), now())", "core.admin_health()", "core.admin_user_detail(gen_random_uuid())"]) {
+      await expect(withTx({ role: "app_core" }, (tx) => tx.one(`SELECT ${call}`)), call).rejects.toThrow(/permission denied/);
+    }
+  });
+
+  it("credit adjustments go through the ledger, are idempotent and never touch held credits", async () => {
+    const t = await newTenant("builder");
+    const a = await requireAdmin(boss.userId);
+    const bal = () => owner(async (c) => (await c.query("SELECT available, held FROM billing.v_balance WHERE workspace_id = $1", [t.workspaceId])).rows[0]);
+    const before = await bal();
+    expect(await adminTx(a, "credit_adjustment", t.workspaceId, (tx) => admin.adjustCredits(tx, a.userId, t.workspaceId, 40, "Goodwill for outage", "admin:k-plus"))).toBe(40);
+    expect(await adminTx(a, "credit_adjustment", t.workspaceId, (tx) => admin.adjustCredits(tx, a.userId, t.workspaceId, 40, "Goodwill for outage", "admin:k-plus"))).toBe(0);
+    expect((await bal()).available).toBe(before.available + 40);
+    await owner((c) => c.query("UPDATE billing.credit_balance SET held = held + 25 WHERE workspace_id = $1", [t.workspaceId]));
+    const held = await bal();
+    const removed = await adminTx(a, "credit_adjustment", t.workspaceId, (tx) => admin.adjustCredits(tx, a.userId, t.workspaceId, -1_000_00, "Correction", "admin:k-minus"));
+    expect(removed).toBe(-held.available);
+    const after = await bal();
+    expect(after.available).toBe(0);
+    expect(after.held).toBe(held.held);
+    expect(await adminTx(a, "credit_adjustment", t.workspaceId, (tx) => admin.adjustCredits(tx, a.userId, t.workspaceId, -5, "Correction", "admin:k-minus"))).toBe(0);
+    const ledger = await owner(async (c) => (await c.query("SELECT kind, amount, memo FROM billing.ledger_entry WHERE workspace_id = $1 AND memo LIKE 'Admin adjustment:%' ORDER BY id", [t.workspaceId])).rows);
+    expect(ledger[0]).toMatchObject({ kind: "grant", amount: 40 });
+    expect(ledger.slice(1).every((l) => l.kind === "adjust" && l.amount < 0)).toBe(true);
+    const audits = await owner(async (c) => (await c.query("SELECT data FROM audit.events WHERE action = 'admin.credits_adjusted' AND workspace_id = $1 ORDER BY id", [t.workspaceId])).rows);
+    expect(audits.map((x) => x.data.applied)).toEqual([40, removed]);
+    await owner((c) => c.query("UPDATE billing.credit_balance SET held = held - 25 WHERE workspace_id = $1", [t.workspaceId]));
+  });
+
+  it("suspension signs the user out everywhere, blocks sessions, refuses self-suspension and is reversible", async () => {
+    const victim = await realUser();
+    const a = await requireAdmin(boss.userId);
+    expect(await resolveSession(victim.token)).not.toBeNull();
+    expect(await adminTx(a, "user_suspension", boss.userId, (tx) => admin.setSuspended(tx, a.userId, a.userId, true, "self"))).toBe(false);
+    expect(await adminTx(a, "user_suspension", victim.userId, (tx) => admin.setSuspended(tx, a.userId, victim.userId, true, "Chargeback abuse"))).toBe(true);
+    expect(await resolveSession(victim.token)).toBeNull();
+    const fresh = await owner(async (c) => (await c.query("SELECT count(*)::int n FROM core.session WHERE user_id = $1 AND revoked_at IS NULL", [victim.userId])).rows[0].n);
+    expect(fresh).toBe(0);
+    expect(await adminTx(a, "user_suspension", victim.userId, (tx) => admin.setSuspended(tx, a.userId, victim.userId, false, "Resolved"))).toBe(true);
+    const ev = await owner(async (c) => (await c.query("SELECT action, data FROM audit.events WHERE target_id = $1 AND action IN ('admin.user_suspended', 'admin.user_restored') ORDER BY id", [victim.userId])).rows);
+    expect(ev.map((e) => e.action)).toEqual(["admin.user_suspended", "admin.user_restored"]);
+    expect(ev[0].data.reason).toBe("Chargeback abuse");
+  });
+
+  it("alert thresholds are validated and audited", async () => {
+    const a = await requireAdmin(boss.userId);
+    expect(await adminTx(a, "alert_rule", "x", (tx) => admin.setAlertRule(tx, a.userId, "queue_backlog", 12, true))).toBe(true);
+    expect(await adminTx(a, "alert_rule", "x", (tx) => admin.setAlertRule(tx, a.userId, "no_such_rule", 1, true))).toBe(false);
+    expect(await adminTx(a, "alert_rule", "x", (tx) => admin.setAlertRule(tx, a.userId, "queue_backlog", -1, true))).toBe(false);
+    const ev = await owner(async (c) => (await c.query("SELECT data FROM audit.events WHERE action = 'admin.alert_rule_changed' AND target_id = 'queue_backlog' ORDER BY id DESC LIMIT 1")).rows[0]);
+    expect(ev.data).toEqual({ threshold: 12, enabled: true });
+    await adminTx(a, "alert_rule", "x", (tx) => admin.setAlertRule(tx, a.userId, "queue_backlog", 5, true));
   });
 });

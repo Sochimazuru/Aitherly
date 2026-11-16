@@ -10,16 +10,16 @@ export function Footer() {
     <footer className={cn("relative mx-auto max-w-6xl lg:border-x", "bg-[radial-gradient(35%_80%_at_15%_0%,rgb(111_181_154/0.10),transparent)]")}>
       <FullWidthDivider position="top" />
       <div className="grid grid-cols-6 gap-8 px-5 py-12 sm:px-8">
-        <div className="col-span-6 flex flex-col gap-4 md:col-span-3">
+        <div className="col-span-6 flex flex-col gap-4 lg:col-span-3">
           <Link className="w-max text-foreground" href="/" aria-label="Aitherly home"><Logo size={24} /></Link>
           <p className="max-w-sm text-balance text-muted-foreground text-sm leading-relaxed">One workspace for turning ideas into businesses.</p>
           <SocialIcons className="-ml-2.5" />
         </div>
         {COLUMNS.map((col) => (
-          <nav aria-label={col.title} className="col-span-3 flex flex-col gap-2.5 sm:col-span-2 md:col-span-1" key={col.title}>
+          <nav aria-label={col.title} className="col-span-3 flex min-w-0 flex-col gap-2.5 sm:col-span-2 lg:col-span-1" key={col.title}>
             <span className="text-muted-foreground text-xs uppercase tracking-[0.12em]">{col.title}</span>
             {col.links.map(({ href, title }) => (
-              <Link className="w-max text-sm text-foreground/80 transition-colors hover:text-foreground" href={href} key={href}>{title}</Link>
+              <Link className="text-sm text-foreground/80 transition-colors hover:text-foreground" href={href} key={href}>{title}</Link>
             ))}
           </nav>
         ))}

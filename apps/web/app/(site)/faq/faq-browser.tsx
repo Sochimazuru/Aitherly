@@ -40,9 +40,9 @@ export function FaqBrowser({ categories, compact = false }: { categories: FaqCat
   const toggle = (id: string) => setOpen((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   return (
-    <div className={compact ? "flex flex-col gap-6" : "grid gap-10 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-16"}>
+    <div className={compact ? "flex flex-col gap-6" : "grid grid-cols-1 gap-10 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-16"}>
       {!compact && (
-        <nav aria-label="FAQ topics" className="lg:sticky lg:top-28 lg:self-start">
+        <nav aria-label="FAQ topics" className="min-w-0 lg:sticky lg:top-28 lg:self-start">
           <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:flex-col lg:gap-1 lg:overflow-visible">
             {categories.map((c) => (
               <li key={c.id} className="shrink-0"><a href={`#topic-${c.id}`} className="block rounded-full border border-border px-3 py-1.5 text-[13px] text-muted-foreground transition-colors hover:border-spruce/40 hover:text-foreground lg:rounded-lg lg:border-0 lg:px-2.5 lg:py-1.5 lg:hover:bg-secondary">{c.title}</a></li>

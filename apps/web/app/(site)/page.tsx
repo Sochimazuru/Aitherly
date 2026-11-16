@@ -26,10 +26,10 @@ const HEADLINE = "Your next big idea deserves a place to grow.";
 
 const SCATTERED = [
   { icon: NotebookPenIcon, label: "Research notes", x: "4%", y: "10%", r: "-6deg" },
-  { icon: SheetIcon, label: "Numbers spreadsheet", x: "56%", y: "4%", r: "5deg" },
-  { icon: LayersIcon, label: "Design files", x: "64%", y: "62%", r: "-4deg" },
+  { icon: SheetIcon, label: "Spreadsheet", x: "50%", y: "4%", r: "5deg" },
+  { icon: LayersIcon, label: "Design files", x: "48%", y: "64%", r: "-4deg" },
   { icon: MessagesSquareIcon, label: "Chat threads", x: "0%", y: "66%", r: "4deg" },
-  { icon: FileTextIcon, label: "Plan drafts", x: "30%", y: "38%", r: "-2deg" },
+  { icon: FileTextIcon, label: "Plan drafts", x: "22%", y: "36%", r: "-2deg" },
 ];
 
 /** One workspace: the venture at the centre, the work around it. Positions are percentages of the diagram box. */
@@ -85,7 +85,7 @@ export default async function Home() {
             <h2 className="font-heading font-semibold text-3xl tracking-tight md:text-5xl">Your business is scattered across too many tools.</h2>
             <p className="max-w-md text-muted-foreground leading-relaxed">Research in one place, numbers in another, designs and plans somewhere else. Nothing connects, so every decision starts from scratch.</p>
           </Reveal>
-          <Reveal delay={120} className="relative h-72 sm:h-80" >
+          <Reveal delay={120} className="relative h-80 overflow-hidden sm:h-80 sm:overflow-visible">
             {SCATTERED.map((c, i) => (
               <div key={c.label} className="float-chip absolute flex items-center gap-2.5 rounded-xl border bg-card px-4 py-3 text-sm shadow-[0_20px_40px_-20px_rgb(0_0_0/0.9)]"
                 style={{ left: c.x, top: c.y, ["--r" as string]: c.r, animationDelay: `${i * 0.7}s` }}>

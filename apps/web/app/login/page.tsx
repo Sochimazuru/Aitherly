@@ -28,7 +28,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     return { id: u.user_id, name: u.display_name, email: u.email, title: u.title ?? "", workspaces: ws.map((w) => ({ name: w.name, role: ROLE_LABEL[w.role] })) };
   }));
   return (
-    <main id="main" className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)]">
+    <main id="main" className="grid min-h-screen overflow-x-clip lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)]">
       <section className="relative hidden flex-col justify-between overflow-hidden border-r border-line bg-paper-2 p-12 lg:flex">
         <div aria-hidden="true" className="hero-orb hero-orb-a" style={{ width: 620, height: 620, left: "-20%", top: "-25%" }} />
         <div aria-hidden="true" className="hero-grid pointer-events-none absolute inset-0" />

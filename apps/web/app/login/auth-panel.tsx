@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { Eye, EyeSlash } from "@phosphor-icons/react";
+import { EyeIcon, EyeOffIcon } from "lucide-react";
+import { AuthDivider } from "@/components/auth-divider";
 import { Button, Field, Input } from "@/components/ui/client";
 import { ProviderButtons, type ProviderState } from "@/components/auth/provider-buttons";
 import { api } from "@/lib/client/api";
@@ -60,7 +61,7 @@ export function AuthPanel({ initialMode, initialEmail, providers, error, errorMe
     return (
       <div className="flex flex-col gap-5 animate-enter" data-testid="auth-check-email">
         <div className="flex flex-col gap-2">
-          <h1 className="heading-page">Check your email</h1>
+          <h1 className="font-heading text-2xl font-semibold tracking-tight">Check your email</h1>
           <p className="text-sm leading-6 text-ink-2">
             {sent.kind === "verify"
               ? <>If <span className="font-medium text-ink">{sent.email}</span> can be used for a new account, we have sent a link to confirm it. The link works once and expires in 24 hours.</>
@@ -79,7 +80,7 @@ export function AuthPanel({ initialMode, initialEmail, providers, error, errorMe
   return (
     <div className="flex flex-col gap-6 animate-enter">
       <div className="flex flex-col gap-1.5">
-        <h1 className="heading-page">{heading}</h1>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">{heading}</h1>
         <p className="text-sm text-muted">
           {mode === "signup" ? "Start with Google, GitHub or your email. Every method leads to the same workspace."
             : mode === "forgot" ? "Enter your account email and we will send you a reset link."
@@ -90,7 +91,7 @@ export function AuthPanel({ initialMode, initialEmail, providers, error, errorMe
       {mode !== "forgot" && (
         <>
           <ProviderButtons status={providers} />
-          <div className="flex items-center gap-3 text-[12px] uppercase tracking-[0.12em] text-faint" aria-hidden="true"><span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" /></div>
+          <AuthDivider>or</AuthDivider>
         </>
       )}
 
@@ -106,7 +107,7 @@ export function AuthPanel({ initialMode, initialEmail, providers, error, errorMe
                 autoComplete={mode === "signup" ? "new-password" : "current-password"} className="pr-11" />
               <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? "Hide password" : "Show password"} aria-pressed={show}
                 className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-faint transition-colors hover:text-ink">
-                {show ? <EyeSlash size={18} /> : <Eye size={18} />}
+                {show ? <EyeOffIcon className="size-[18px]" /> : <EyeIcon className="size-[18px]" />}
               </button>
             </div>
           </Field>
@@ -116,7 +117,7 @@ export function AuthPanel({ initialMode, initialEmail, providers, error, errorMe
         )}
         {mode === "signup" && (
           <label className="flex items-start gap-3 text-[13px] leading-5 text-ink-2">
-            <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} required className="mt-0.5 size-4 shrink-0 accent-white" />
+            <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} required className="mt-0.5 size-4 shrink-0 accent-[var(--spruce)]" />
             <span>I agree to the <Link href="/legal/terms" className="text-ink underline underline-offset-4" target="_blank">Terms of Service</Link> and have read the <Link href="/legal/privacy" className="text-ink underline underline-offset-4" target="_blank">Privacy Policy</Link>.</span>
           </label>
         )}

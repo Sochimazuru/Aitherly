@@ -55,7 +55,7 @@ export function DashboardPreview() {
         <div className="flex min-w-0 flex-1 flex-col gap-3 p-3 sm:p-4">
           <div className="flex items-center justify-between">
             <span className="text-[13px] font-semibold text-white sm:text-[15px]">Good morning</span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#6fb59a] px-3 py-1 text-[10.5px] font-medium text-[#04110c]">New venture<SendIcon className="size-3" /></span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#6fb59a] px-3 py-1 text-[10.5px] font-medium text-[#04110c]">Start building<SendIcon className="size-3" /></span>
           </div>
           <div className="relative overflow-hidden rounded-xl border border-white/[0.08] bg-[#0b0b0b] p-3 sm:p-4">
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_90%_at_0%_0%,rgb(111_181_154/0.16),transparent)]" />

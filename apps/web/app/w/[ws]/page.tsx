@@ -128,9 +128,9 @@ export default async function Dashboard({ params }: { params: Promise<{ ws: stri
       {attention.length > 0 && (
         <section aria-labelledby="ws-attention" className="flex flex-col gap-3">
           <h2 id="ws-attention" className="heading-section">Needs your attention</h2>
-          <ul className="grid gap-2 md:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
             {attention.map((a, i) => (
-              <li key={i}>
+              <li key={i} className="min-w-0">
                 <Link href={a.href} className="group flex items-center gap-3 rounded-xl border border-line bg-surface px-3.5 py-3 transition-colors hover:border-line-strong hover:bg-surface-2">
                   <span className={cx("flex size-8 shrink-0 items-center justify-center rounded-lg", a.tone === "ember" ? "bg-ember-soft text-ember" : "bg-amber-soft text-amber")}><a.icon className="size-4" /></span>
                   <span className="flex min-w-0 flex-1 flex-col"><span className="truncate text-sm font-medium">{a.title}</span><span className="truncate text-[13px] text-muted">{a.detail}</span></span>

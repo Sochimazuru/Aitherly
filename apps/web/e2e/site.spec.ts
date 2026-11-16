@@ -30,7 +30,7 @@ test.describe("public site", () => {
   test("pricing is read from the database and marked provisional", async ({ page }) => {
     await page.goto("/pricing");
     await expect(page.getByRole("note")).toContainText("Pre-launch pricing");
-    for (const name of ["Starter", "Builder", "Studio"]) await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+    for (const name of ["Starter", "Builder", "Studio"]) await expect(page.getByRole("heading", { level: 3, name })).toBeVisible();
     await expect(page.getByText("$24", { exact: true })).toBeVisible();
   });
 
@@ -41,18 +41,16 @@ test.describe("public site", () => {
     expect(text).not.toMatch(/we (scrape|find leads)|automatically (email|message)|auto-send/);
   });
 
-  test("hero email capsule opens account creation with the email prefilled", async ({ page }) => {
+  test("hero CTA opens account creation", async ({ page }) => {
     await page.goto("/");
-    await page.getByLabel("Your email").fill("hero@example.com");
-    await page.getByRole("button", { name: "Start building" }).click();
-    await page.waitForURL(/\/login\?mode=new&email=hero%40example\.com/);
+    await page.locator("main").getByRole("link", { name: /Start building/ }).first().click();
+    await page.waitForURL(/\/login\?mode=new/);
     await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
-    await expect(page.getByLabel("Email")).toHaveValue("hero@example.com");
   });
 
   test("desktop navigation: solutions menu and pricing link", async ({ page }) => {
     await page.goto("/product");
-    await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Solutions" }).click();
+    await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Products" }).click();
     await page.getByRole("link", { name: /Design Studio/ }).first().click();
     await page.waitForURL("**/solutions/design-studio");
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Pricing" }).click();

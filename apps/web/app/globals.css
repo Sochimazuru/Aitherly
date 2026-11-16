@@ -280,3 +280,7 @@ html { scroll-padding-top: 88px; }
   .hero-orb, .cta-glow, .float-chip { animation: none !important; }
   .word-in { animation: none !important; opacity: 1; transform: none; filter: none; }
 }
+
+/* One-workspace diagram: the connectors flow gently towards the centre. */
+@keyframes orbit-flow { to { stroke-dashoffset: -12; } }
+@media (prefers-reduced-motion: no-preference) { .orbit-line { animation: orbit-flow 3s linear infinite; } }

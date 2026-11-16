@@ -43,7 +43,7 @@ export function PricingSection({ plans, signedIn = false, heading = true }: { pl
               <PricingCard.Card className={cn("h-full w-full max-w-full transition-transform duration-300", popular && "border-spruce/40 md:-translate-y-2 md:shadow-[0_30px_80px_-30px_rgb(111_181_154/0.45)]")}>
                 <PricingCard.Header isPopular={popular}>
                   <PricingCard.Plan>
-                    <PricingCard.PlanName><span className="text-spruce [&_svg]:size-4">{ICON[plan.key] ?? <Sprout />}</span><span>{plan.name}</span></PricingCard.PlanName>
+                    <PricingCard.PlanName><span className="text-spruce [&_svg]:size-4">{ICON[plan.key] ?? <Sprout />}</span><h3>{plan.name}</h3></PricingCard.PlanName>
                     {popular && <PricingCard.Badge className="border-spruce/40 text-spruce">Most chosen</PricingCard.Badge>}
                   </PricingCard.Plan>
                   <PricingCard.Price>

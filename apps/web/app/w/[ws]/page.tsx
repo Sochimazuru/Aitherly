@@ -66,7 +66,7 @@ export default async function Dashboard({ params }: { params: Promise<{ ws: stri
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button asChild variant="outline" className="rounded-full"><Link href={`${base}/agents`}><BotIcon data-icon="inline-start" />Start an agent task</Link></Button>
-          <span data-tour="start"><PlaneCta href={`${base}/projects?new=1`} label="New venture" /></span>
+          <span data-tour="start"><PlaneCta href={`${base}/projects?new=1`} label="Start building" /></span>
         </div>
       </header>
 
@@ -77,7 +77,7 @@ export default async function Dashboard({ params }: { params: Promise<{ ws: stri
           <div className="relative grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-10">
             <div className="flex min-w-0 flex-col gap-5">
               <div className="flex flex-col gap-1">
-                <span className="eyebrow text-spruce">You are building</span>
+                <span className="eyebrow text-spruce">Current project</span>
                 <h2 id="ws-current" className="truncate font-heading text-2xl font-semibold tracking-tight">{current.project.name}</h2>
                 <p className="line-clamp-2 text-sm text-muted">{current.project.tagline || "Add a one-line description in the brief."}</p>
               </div>
@@ -108,7 +108,7 @@ export default async function Dashboard({ params }: { params: Promise<{ ws: stri
                   <><span className="text-[15px] font-medium">Every step is complete</span><span className="text-[13px] text-muted">Re-run validation with what you have learned, or publish a new page.</span></>
                 )}
               </div>
-              <Button asChild className="w-full rounded-full"><Link href={next ? ventureHref(current.project.id, next.href) : `${base}/projects/${current.project.id}`}>{next ? "Continue" : "Open venture"}<ArrowRightIcon data-icon="inline-end" /></Link></Button>
+              <PlaneCta href={next ? ventureHref(current.project.id, next.href) : `${base}/projects/${current.project.id}`} label={next ? "Continue" : "Open venture"} hoverLabel={next ? "Keep the momentum" : "Back to it"} className="w-full justify-center" />
             </div>
           </div>
         </section>
@@ -117,9 +117,9 @@ export default async function Dashboard({ params }: { params: Promise<{ ws: stri
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_90%_at_0%_0%,rgb(111_181_154/0.14),transparent)]" />
           <div className="relative flex max-w-xl flex-col gap-3">
             <span className="flex size-10 items-center justify-center rounded-xl border border-line bg-paper"><LightbulbIcon className="size-5 text-spruce" /></span>
-            <h2 className="font-heading text-2xl font-semibold tracking-tight">Start with the idea you already have.</h2>
+            <h2 className="font-heading text-2xl font-semibold tracking-tight">Start your first project.</h2>
             <p className="text-sm text-muted">A venture holds one idea: its brief, research, numbers, designs and launch page. Create one and Aitherly will guide you through each step.</p>
-            <div className="mt-2"><PlaneCta href={`${base}/projects?new=1`} label="Create your first venture" /></div>
+            <div className="mt-2"><PlaneCta href={`${base}/projects?new=1`} label="Start building" /></div>
           </div>
         </section>
       )}

@@ -45,7 +45,7 @@ export function PageTitle({ title, description, actions }: { title: string; desc
 
 /** Efferd's hairline grid: cards separated by 1px borders. */
 export function Grid({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <div className={cn("grid grid-cols-1 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-2 lg:grid-cols-4", className)}>{children}</div>;
+  return <div className={cn("grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border lg:grid-cols-4", className)}>{children}</div>;
 }
 
 export function Panel({ title, description, action, className, children, flush }: { title?: React.ReactNode; description?: React.ReactNode; action?: React.ReactNode; className?: string; children: React.ReactNode; flush?: boolean }) {

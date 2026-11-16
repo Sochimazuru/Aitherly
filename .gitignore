@@ -59,3 +59,6 @@ logs/
 
 # Owner media (reference videos, voice inspiration): large and third-party; never pushed
 Product_lunch_vids/
+
+# Owner-run migration evidence (no secrets, but kept out of Git like the bootstrap result)
+deploy/*/migrate-*-result.json

@@ -17,7 +17,7 @@ export function AdminHeader({ environment, paymentMode }: { environment: string;
           <span className="truncate font-medium">{label || "Admin"}</span>
         </nav>
       </div>
-      <div className="flex items-center gap-2 text-[11px]">
+      <div className="hidden items-center gap-2 text-[11px] sm:flex">
         <span className="rounded-full border px-2 py-0.5 capitalize text-muted-foreground">{environment}</span>
         <span className={paymentMode === "live" ? "rounded-full border border-spruce/40 bg-spruce/10 px-2 py-0.5 text-spruce" : "rounded-full border px-2 py-0.5 text-muted-foreground"}>Payments: {paymentMode}</span>
       </div>

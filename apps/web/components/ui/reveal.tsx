@@ -14,7 +14,7 @@ function io() {
   return observer;
 }
 
-export function Reveal({ children, className, as: Tag = "div" }: { children: ReactNode; className?: string; as?: "div" | "section" | "li" }) {
+export function Reveal({ children, className, as: Tag = "div", delay = 0 }: { children: ReactNode; className?: string; as?: "div" | "section" | "li"; delay?: number }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -24,5 +24,5 @@ export function Reveal({ children, className, as: Tag = "div" }: { children: Rea
     io().observe(el);
     return () => io().unobserve(el);
   }, []);
-  return <Tag ref={ref as never} className={className}>{children}</Tag>;
+  return <Tag ref={ref as never} className={className} style={delay ? { transitionDelay: `${delay}ms` } : undefined}>{children}</Tag>;
 }

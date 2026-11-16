@@ -31,7 +31,7 @@ export default function Page() {
       { title: "Save and restore", body: "Keep the versions that work and restore the ones you miss." },
     ],
     boundaries: [
-      "Generated screens are drafts labelled AI generated, not finished design.",
+      "Generated screens are a strong starting point that you refine, not a finished design.",
       "Previews cannot run untrusted scripts against your workspace.",
       "Nothing is published until you choose to publish it.",
     ],

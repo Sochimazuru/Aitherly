@@ -48,11 +48,11 @@ export function SolutionPage({ s }: { s: Solution }) {
   );
 }
 
-/** A quiet product-surface illustration for the intro aside: labelled, never presented as customer data. */
-export function SurfaceCard({ title, rows, note = "Illustrative example" }: { title: string; rows: { label: string; value: ReactNode; tone?: "on" | "live" | "off" }[]; note?: string }) {
+/** A quiet product-surface illustration for the intro aside: workflow states only, never invented metrics. */
+export function SurfaceCard({ title, rows }: { title: string; rows: { label: string; value: ReactNode; tone?: "on" | "live" | "off" }[] }) {
   return (
     <div className="glass w-full max-w-md justify-self-end rounded-2xl p-6">
-      <div className="mb-4 flex items-center justify-between"><span className="text-sm font-semibold text-white">{title}</span><span className="text-[11px] text-white/45">{note}</span></div>
+      <div className="mb-4 flex items-center justify-between"><span className="text-sm font-semibold text-white">{title}</span></div>
       <ul className="flex flex-col divide-y divide-white/[0.06]">
         {rows.map((r) => (
           <li key={r.label} className="flex items-center justify-between gap-4 py-3 text-sm">

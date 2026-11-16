@@ -45,7 +45,7 @@ export default function ProductPage() {
         <FeatureList items={[
           { title: "A venture is the unit", body: "Brief, assumptions, numbers, screens, runs and pages all hang off one venture, so context is never lost between tools." },
           { title: "Versions, not overwrites", body: "Briefs, screens and plans keep their history, so you can see what changed and go back." },
-          { title: "Labelled sources", body: "Every claim says whether it is verified, an assumption, simulated, AI generated or calculated from your inputs." },
+          { title: "Clear next steps", body: "Each venture shows what is done and what comes next, so momentum is never lost between sessions." },
           { title: "Shared with your team", body: "Owners, admins, members and viewers each see and do what their role allows, enforced in the database." },
         ]} />
       </Band>

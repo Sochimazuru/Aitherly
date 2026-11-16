@@ -161,6 +161,7 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --font-heading: "Geist", var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
@@ -239,4 +240,43 @@ html { scroll-padding-top: 88px; }
   .live-dot, .stream-caret::after, .skeleton, .route-enter, .thinking-dot { animation: none; }
   [data-reveal] { opacity: 1 !important; transform: none !important; }
   *, *::before, *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Primary CTA paper plane: takes off past the button edge, re-enters from behind and repeats while hovered/focused.
+   Transform and opacity only, so the button never changes size. Touch: one flight on press. Reduced motion: none. */
+@keyframes plane-takeoff {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  38% { transform: translate(34px, -26px) rotate(-14deg) scale(0.9); opacity: 0; }
+  39% { transform: translate(-30px, 22px) rotate(0deg) scale(0.9); opacity: 0; }
+  70%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) {
+    [data-plane-cta]:hover .plane-icon, [data-plane-cta]:focus-visible .plane-icon { animation: plane-takeoff 1.5s var(--ease-move) infinite; }
+  }
+  @media (hover: none) {
+    [data-plane-cta]:active .plane-icon { animation: plane-takeoff 0.9s var(--ease-move) 1; }
+  }
+}
+
+/* ── Landing motion ─────────────────────────────────────────────────────────────────────────
+   Decorative and storytelling motion only: transform and opacity, no layout shift. Text is never held back for
+   long (≤ 0.7 s total), everything is visible without JS, and reduced motion turns it all off. */
+@keyframes orb-drift-a { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(6%, 4%, 0) scale(1.08); } }
+@keyframes orb-drift-b { 0%, 100% { transform: translate3d(0, 0, 0) scale(1.05); } 50% { transform: translate3d(-5%, -6%, 0) scale(0.95); } }
+@keyframes word-in { from { opacity: 0; transform: translateY(0.35em); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes glow-pan { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes chip-float { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-6px) rotate(var(--r, 0deg)); } }
+
+.hero-orb { position: absolute; border-radius: 9999px; filter: blur(80px); opacity: 0.55; pointer-events: none; will-change: transform; }
+.hero-orb-a { background: radial-gradient(circle, rgb(111 181 154 / 0.55), transparent 65%); animation: orb-drift-a 16s var(--ease-move) infinite; }
+.hero-orb-b { background: radial-gradient(circle, rgb(140 202 176 / 0.30), transparent 65%); animation: orb-drift-b 20s var(--ease-move) infinite; }
+.hero-grid { background-image: linear-gradient(to right, rgb(255 255 255 / 0.04) 1px, transparent 1px), linear-gradient(to bottom, rgb(255 255 255 / 0.04) 1px, transparent 1px); background-size: 64px 64px; mask-image: radial-gradient(70% 60% at 50% 30%, #000 30%, transparent 75%); }
+.word-in { display: inline-block; animation: word-in 0.55s var(--ease-out) both; }
+.cta-glow { background: radial-gradient(60% 120% at 50% 0%, rgb(111 181 154 / 0.22), transparent 70%), linear-gradient(110deg, transparent 20%, rgb(111 181 154 / 0.08) 50%, transparent 80%); background-size: 100% 100%, 200% 100%; animation: glow-pan 9s ease-in-out infinite; }
+.float-chip { animation: chip-float 6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-orb, .cta-glow, .float-chip { animation: none !important; }
+  .word-in { animation: none !important; opacity: 1; transform: none; filter: none; }
 }

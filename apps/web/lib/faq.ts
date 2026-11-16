@@ -18,7 +18,7 @@ export const FAQ: FaqCategory[] = [
         "First-time and early-stage founders, solo builders and small teams who want to test an idea before spending heavily on it. It also suits consultants and studios who evaluate several ideas at once.",
       ], related: ["no-experience", "multiple-ventures"] },
       { id: "problems", q: "What problems does it solve?", a: [
-        "Early ideas usually live in scattered notes, spreadsheets, design files and waitlist tools, and it is hard to tell what has been proven from what is only believed. Aitherly keeps the whole venture in one place and labels every claim by its source: verified by you, an assumption, simulated, AI generated or calculated from your own numbers.",
+        "Early ideas usually live in scattered notes, spreadsheets, design files and waitlist tools, and it is hard to tell what has been proven from what is only believed. Aitherly keeps the whole venture in one place, so the research, the numbers, the designs and the next steps stay connected.",
       ], related: ["idea-to-business"] },
       { id: "idea-to-business", q: "How does Aitherly help someone turn an idea into a business?", a: [
         "You write a short brief, then work through validation (market analysis, competitor map, customer segments, a simulated buyer panel and unit economics), decide prices and strategy, design the product screens, publish a waitlist landing page and draft outreach to the people you want to talk to.",

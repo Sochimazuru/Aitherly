@@ -1,143 +1,79 @@
+import Link from "next/link";
+import { CheckCircle2, Sprout, Rocket, Building2 } from "lucide-react";
+import type { Plan } from "@aitherly/core";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import * as PricingCard from "@/components/pricing-card";
-import { CheckCircle2, Users, Briefcase, Building } from "lucide-react";
+import { Reveal } from "@/components/ui/reveal";
 
-export function PricingSection() {
-	return (
-		<section className="w-full">
-			<div className="mx-auto mb-4 max-w-md space-y-2">
-				<div className="flex justify-center">
-					<div className="rounded-md border px-4 py-1 text-sm">Pricing</div>
-				</div>
-				<h2 className="font-heading text-center font-bold text-2xl tracking-tight md:text-3xl lg:font-extrabold lg:text-4xl">
-					Plans that Scale with You
-				</h2>
-				<p className="text-center text-muted-foreground text-sm md:text-base">
-					Whether you're just starting out or growing fast, our flexible pricing
-					has you covered.
-				</p>
-			</div>
-			<div className="mx-auto grid w-full max-w-4xl gap-4 p-6 md:grid-cols-3">
-				{plans.map((plan, index) => (
-					<PricingCard.Card
-						className={cn("w-full max-w-full", index === 1 && "md:scale-105")}
-						key={plan.name}
-					>
-						<PricingCard.Header isPopular={index === 1}>
-							<PricingCard.Plan>
-								<PricingCard.PlanName>
-									{plan.icon}
-									<span>{plan.name}</span>
-								</PricingCard.PlanName>
-								{plan.badge && (
-									<PricingCard.Badge>{plan.badge}</PricingCard.Badge>
-								)}
-							</PricingCard.Plan>
-							<PricingCard.Price>
-								<PricingCard.MainPrice>{plan.price}</PricingCard.MainPrice>
-								<PricingCard.Period>{plan.period}</PricingCard.Period>
-								{plan.original && (
-									<PricingCard.OriginalPrice className="ml-auto">
-										{plan.original}
-									</PricingCard.OriginalPrice>
-								)}
-							</PricingCard.Price>
-							<Button
-								className={cn("w-full font-semibold")}
-								variant={plan.variant as "outline" | "default"}
-							>
-								Get Started
-							</Button>
-						</PricingCard.Header>
+/**
+ * Pricing (Efferd pricing-3 adapted). Plans, prices, credits and quotas come straight from the billing catalogue
+ * (billing.plan), so what is shown always matches what checkout charges. Plans are billed monthly.
+ * Signed-in visitors go to their workspace billing page (the real checkout); others create an account first.
+ */
+const FEATURE_LABEL: Record<string, string> = {
+  founder: "Founder Intelligence", design: "Design Studio", agents: "AI Agents", growth: "Growth tools",
+  byok: "Bring your own AI provider key", exports: "Exports", team: "Team roles and permissions",
+};
+const SUMMARY: Record<string, string> = {
+  starter: "Explore every module on one idea.",
+  builder: "For a founder actively validating and launching.",
+  studio: "For small teams running several ventures.",
+};
+const ICON: Record<string, React.ReactNode> = { starter: <Sprout />, builder: <Rocket />, studio: <Building2 /> };
 
-						<PricingCard.Body>
-							<PricingCard.Description>
-								{plan.description}
-							</PricingCard.Description>
-							<PricingCard.List>
-								{plan.features.map((item) => (
-									<PricingCard.ListItem className="text-xs" key={item}>
-										<CheckCircle2 aria-hidden="true" className="size-4 text-foreground" />
-										<span>{item}</span>
-									</PricingCard.ListItem>
-								))}
-							</PricingCard.List>
-						</PricingCard.Body>
-					</PricingCard.Card>
-				))}
-			</div>
-		</section>
-	);
+export function PricingSection({ plans, signedIn = false, heading = true }: { plans: Plan[]; signedIn?: boolean; heading?: boolean }) {
+  const featured = plans.find((p) => p.key === "builder")?.key ?? plans[Math.min(1, plans.length - 1)]?.key;
+  return (
+    <section className="w-full px-5 sm:px-8" id="pricing">
+      {heading && (
+        <Reveal className="mx-auto mb-6 max-w-xl space-y-3 text-center">
+          <div className="flex justify-center"><div className="rounded-full border px-4 py-1 text-muted-foreground text-xs uppercase tracking-[0.16em]">Pricing</div></div>
+          <h2 className="font-heading font-semibold text-3xl tracking-tight md:text-4xl">Plans for every stage of the idea.</h2>
+          <p className="text-muted-foreground text-sm md:text-base">Every plan includes the core modules and a monthly credit allowance. Upgrade, downgrade or cancel from your workspace at any time.</p>
+        </Reveal>
+      )}
+      <div className="mx-auto grid w-full max-w-5xl gap-5 py-6 md:grid-cols-3 md:gap-4">
+        {plans.map((plan, i) => {
+          const popular = plan.key === featured;
+          const price = plan.price_cents === 0 ? "Free" : `$${(plan.price_cents / 100).toFixed(plan.price_cents % 100 ? 2 : 0)}`;
+          const href = signedIn ? "/app/billing" : "/login?mode=new";
+          return (
+            <Reveal key={plan.key} delay={i * 80} className="h-full">
+              <PricingCard.Card className={cn("h-full w-full max-w-full transition-transform duration-300", popular && "border-spruce/40 md:-translate-y-2 md:shadow-[0_30px_80px_-30px_rgb(111_181_154/0.45)]")}>
+                <PricingCard.Header isPopular={popular}>
+                  <PricingCard.Plan>
+                    <PricingCard.PlanName><span className="text-spruce [&_svg]:size-4">{ICON[plan.key] ?? <Sprout />}</span><span>{plan.name}</span></PricingCard.PlanName>
+                    {popular && <PricingCard.Badge className="border-spruce/40 text-spruce">Most chosen</PricingCard.Badge>}
+                  </PricingCard.Plan>
+                  <PricingCard.Price>
+                    <PricingCard.MainPrice>{price}</PricingCard.MainPrice>
+                    {plan.price_cents > 0 && <PricingCard.Period>/month</PricingCard.Period>}
+                  </PricingCard.Price>
+                  <p className="mb-4 text-sm text-foreground/80"><span className="mono text-foreground">{plan.monthly_credits.toLocaleString("en-US")}</span> credits every month</p>
+                  <Button asChild className="w-full font-semibold" variant={popular ? "default" : "outline"}>
+                    <Link href={href}>{signedIn ? (plan.price_cents ? `Choose ${plan.name}` : "Go to billing") : `Start with ${plan.name}`}</Link>
+                  </Button>
+                </PricingCard.Header>
+                <PricingCard.Body>
+                  <PricingCard.Description>{SUMMARY[plan.key] ?? ""}</PricingCard.Description>
+                  <PricingCard.List>
+                    {[...plan.features.map((f) => FEATURE_LABEL[f] ?? f),
+                      plan.quotas.published_pages != null ? `${plan.quotas.published_pages} published ${plan.quotas.published_pages === 1 ? "page" : "pages"}` : null,
+                      plan.quotas.design_spaces != null ? `${plan.quotas.design_spaces} design spaces` : null,
+                      plan.quotas.panel_size_max != null ? `Buyer panels up to ${plan.quotas.panel_size_max}` : null,
+                    ].filter(Boolean).map((item) => (
+                      <PricingCard.ListItem className="text-[13px]" key={item as string}>
+                        <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-spruce" /><span>{item}</span>
+                      </PricingCard.ListItem>
+                    ))}
+                  </PricingCard.List>
+                </PricingCard.Body>
+              </PricingCard.Card>
+            </Reveal>
+          );
+        })}
+      </div>
+    </section>
+  );
 }
-
-const plans = [
-	{
-		icon: (
-			<Users
-			/>
-		),
-		description: "Perfect for individuals",
-		name: "Basic",
-		price: "Free",
-		variant: "outline",
-		features: [
-			"Automated Meeting Scheduling",
-			"Basic Calendar Sync",
-			"Daily Schedule Overview",
-			"Email Reminders",
-			"Task Management",
-			"24/7 Customer Support",
-			"Single User Access",
-			"Basic Reporting",
-			"Mobile App Access",
-		],
-	},
-	{
-		icon: (
-			<Briefcase
-			/>
-		),
-		description: "Ideal for small teams",
-		name: "Pro",
-		badge: "Popular",
-		price: "$29",
-		original: "$39",
-		period: "/month",
-		variant: "default",
-		features: [
-			"All Basic Plan Features",
-			"Advanced Calendar Integrations",
-			"Customizable Notifications",
-			"Priority Support",
-			"Analytics and Insights",
-			"Group Scheduling",
-			"Multiple User Roles",
-			"Advanced Reporting",
-			"Custom Branding Options",
-		],
-	},
-	{
-		icon: (
-			<Building
-			/>
-		),
-		name: "Enterprise",
-		description: "Perfect for large scale companies",
-		price: "$99",
-		original: "$129",
-		period: "/month",
-		variant: "outline",
-		features: [
-			"All Pro Plan Features",
-			"Dedicated Account Manager",
-			"Custom Integrations",
-			"Advanced Security Features",
-			"Team Collaboration Tools",
-			"Onboarding and Training",
-			"Unlimited Users",
-			"API Access with Higher Limits",
-			"Advanced Audit Logs",
-		],
-	},
-];

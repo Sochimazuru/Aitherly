@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { can, notFound } from "@aitherly/core";
 import { getAgent, getRun, listEvents, runChildren, runSteps, runToolCalls } from "@aitherly/infra";
-import { Badge, Card, CardHeader, Credits, KeyValue, PageHeader, Provenance, StatusPill, timeAgo } from "@/components/ui";
+import { Badge, Card, CardHeader, Credits, KeyValue, PageHeader, StatusPill, timeAgo } from "@/components/ui";
 import { RunLive } from "@/components/run-live";
 import { stepDoneLabel } from "@/lib/run-labels";
 import { toolInfo } from "@/lib/agent-tools";
@@ -102,7 +102,7 @@ export default async function RunPage({ params }: { params: Promise<{ ws: string
 
       {run.output && (
         <Card>
-          <CardHeader title="Output" meta="Validated against the agent's output schema" actions={<Provenance kind="ai_generated" />} />
+          <CardHeader title="Output" meta="Validated against the agent's output schema" />
           <pre className="mono max-h-80 overflow-auto p-4 text-[12px] leading-5 text-ink-2">{JSON.stringify(run.output, null, 2)}</pre>
         </Card>
       )}

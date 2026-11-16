@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, X, Warning } from "@phosphor-icons/react";
 import { analyseNumbers, sensitivity, numbersToJson } from "@aitherly/module-founder/client";
-import { Card, CardHeader, Provenance, cx } from "@/components/ui";
+import { Card, CardHeader, cx } from "@/components/ui";
 import { Button, Field, Input, useToast } from "@/components/ui/client";
 import { api } from "@/lib/client/api";
 
@@ -91,7 +91,7 @@ export function NumbersEditor({ ws, projectId, initial, version, canWrite }: { w
           <div className="flex items-start gap-2 rounded-xl border border-danger/30 bg-danger-soft p-4 text-[13px] text-danger"><Warning size={16} className="mt-0.5" />{calc.error}</div>
         ) : a && (
           <>
-            <div className="flex items-center justify-between"><h2 className="heading-section">Results</h2><span className="flex items-center gap-2 caption">Computed in your browser and on the server with the same calculator <Provenance kind="calculated" /></span></div>
+            <div className="flex items-center justify-between"><h2 className="heading-section">Results</h2><span className="flex items-center gap-2 caption">Computed in your browser and on the server with the same calculator </span></div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {[
                 ["Contribution per " + a.unit, money(a.contribution, 2), `${Math.round(a.contribution_pct * 100)}% of price`],

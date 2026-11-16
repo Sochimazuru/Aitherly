@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Provenance, Section } from "@/components/ui";
+import { Section } from "@/components/ui";
 import { Button, Field, Textarea, useToast } from "@/components/ui/client";
 import { api } from "@/lib/client/api";
 
@@ -32,7 +32,7 @@ export function BriefEditor({ ws, projectId, initial, version, canWrite }: { ws:
     } catch (e) { toast({ tone: "error", text: (e as Error).message }); } finally { setBusy(false); }
   }
   return (
-    <Section title={<span className="flex items-center gap-2">Venture brief <Provenance kind="verified" /></span>}
+    <Section title={<span className="flex items-center gap-2">Venture brief </span>}
       description={`Your own words. Every agent reads this first. ${ver ? `Version ${ver}.` : "Not saved yet."}`}
       actions={canWrite && <Button variant="primary" size="sm" onClick={save} loading={busy} disabled={!dirty} data-testid="save-brief">Save brief</Button>}>
       <div className="card grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   ArrowRightIcon, CheckCircle2Icon, CircleIcon, CompassIcon, SearchCheckIcon, UsersIcon, CalculatorIcon, TargetIcon, FileTextIcon,
-  PenToolIcon, BotIcon, StampIcon, MessageCircleQuestionIcon, ActivityIcon, CreditCardIcon, SettingsIcon, BellIcon, LightbulbIcon, SparklesIcon,
+  PenToolIcon, BotIcon, StampIcon, MessageCircleQuestionIcon, ActivityIcon, CreditCardIcon, SettingsIcon, BellIcon, LightbulbIcon,
 } from "lucide-react";
 import { design } from "@aitherly/module-design";
 import { StatusPill, cx, timeAgo } from "@/components/ui";
@@ -65,7 +65,7 @@ export default async function Dashboard({ params }: { params: Promise<{ ws: stri
           <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-[28px]">{greet}, {user.display_name.split(" ")[0]}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="outline" className="rounded-full"><Link href={`${base}/agents`}><SparklesIcon data-icon="inline-start" />Start an agent task</Link></Button>
+          <Button asChild variant="outline" className="rounded-full"><Link href={`${base}/agents`}><BotIcon data-icon="inline-start" />Start an agent task</Link></Button>
           <span data-tour="start"><PlaneCta href={`${base}/projects?new=1`} label="New venture" /></span>
         </div>
       </header>

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Copy, CheckCircle, Trash, PencilSimple, EnvelopeSimple, Info } from "@phosphor-icons/react";
-import { Badge, Card, EmptyState, Provenance, Section, timeAgo } from "@/components/ui";
+import { Badge, Card, EmptyState, Section, timeAgo } from "@/components/ui";
 import { Button, Dialog, Field, Input, Select, Textarea, useToast } from "@/components/ui/client";
 import { RunLive } from "@/components/run-live";
 import { api } from "@/lib/client/api";
@@ -74,7 +74,7 @@ export function Drafts({ ws, drafts, projects, pages, canWrite, canRun }: { ws: 
             <Card key={d.id} className="flex flex-col gap-3 p-4" data-testid="draft-card">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 flex-col"><span className="title-card truncate">{d.subject || `${d.channel} message`}</span><span className="caption truncate">{d.project} · to {d.audience} · {timeAgo(d.created_at)}</span></div>
-                <div className="flex shrink-0 items-center gap-1.5"><Provenance kind="ai_generated" />{d.status === "sent_manually" ? <Badge tone="spruce">Sent by you</Badge> : d.status === "ready" ? <Badge tone="amber">Ready</Badge> : <Badge>Draft</Badge>}</div>
+                <div className="flex shrink-0 items-center gap-1.5">{d.status === "sent_manually" ? <Badge tone="spruce">Sent by you</Badge> : d.status === "ready" ? <Badge tone="amber">Ready</Badge> : <Badge>Draft</Badge>}</div>
               </div>
               <p className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded-lg bg-surface-2 px-3 py-2 text-[13px] leading-6 text-ink-2">{d.body}</p>
               <div className="flex flex-wrap gap-1.5">

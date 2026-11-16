@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useReducedMotion } from "motion/react";
 import type { FaqCategory, FaqItem } from "@/lib/faq";
 import { trackFaqSearch } from "@/components/analytics";
+import { SearchIcon } from "lucide-react";
 
 const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}\s]/gu, " ");
 
@@ -44,7 +45,7 @@ export function FaqBrowser({ categories, compact = false }: { categories: FaqCat
         <nav aria-label="FAQ topics" className="lg:sticky lg:top-28 lg:self-start">
           <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:flex-col lg:gap-1 lg:overflow-visible">
             {categories.map((c) => (
-              <li key={c.id} className="shrink-0"><a href={`#topic-${c.id}`} className="block rounded-full border border-white/10 px-3 py-1.5 text-[13px] text-white/70 transition-colors hover:border-white/25 hover:text-white lg:rounded-lg lg:border-0 lg:px-2 lg:py-1.5">{c.title}</a></li>
+              <li key={c.id} className="shrink-0"><a href={`#topic-${c.id}`} className="block rounded-full border border-border px-3 py-1.5 text-[13px] text-muted-foreground transition-colors hover:border-spruce/40 hover:text-foreground lg:rounded-lg lg:border-0 lg:px-2.5 lg:py-1.5 lg:hover:bg-secondary">{c.title}</a></li>
             ))}
           </ul>
         </nav>
@@ -52,30 +53,33 @@ export function FaqBrowser({ categories, compact = false }: { categories: FaqCat
       <div className="flex min-w-0 flex-col gap-10">
         <div className="flex flex-col gap-2">
           <label htmlFor="faq-search" className="sr-only">Search the FAQ</label>
-          <input id="faq-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search questions, for example “credits” or “refund”" autoComplete="off"
-            className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-[15px] text-white placeholder-white/35 outline-none transition-colors focus:border-white/30 focus:bg-white/[0.05]" data-testid="faq-search" />
+          <div className="relative">
+            <SearchIcon aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <input id="faq-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search questions, for example “credits” or “refund”" autoComplete="off"
+              className="w-full rounded-xl border border-input bg-background/60 py-3 pr-4 pl-10 text-[15px] text-foreground placeholder:text-muted-foreground/70 outline-none transition-[border-color,box-shadow] focus:border-spruce/60 focus:ring-[3px] focus:ring-ring/30" data-testid="faq-search" />
+          </div>
           <p className="text-[13px] text-faint" aria-live="polite" data-testid="faq-count">{terms.length ? (count ? `${count} matching question${count === 1 ? "" : "s"}` : "No matching questions.") : `${count} questions`}</p>
           {terms.length > 0 && !count && <p className="text-sm text-muted">Try fewer words, or <Link href="/contact?topic=support" className="text-white underline underline-offset-4">ask us directly</Link>.</p>}
         </div>
         {shown.map((c) => (
           <section key={c.id} id={`topic-${c.id}`} aria-labelledby={`topic-${c.id}-h`} className="scroll-mt-28 flex flex-col gap-3">
-            <h2 id={`topic-${c.id}-h`} className="text-xl font-semibold tracking-tight text-white">{c.title}</h2>
-            <ul className="divide-y divide-white/[0.06] rounded-2xl border border-white/[0.08]">
+            <h2 id={`topic-${c.id}-h`} className="font-heading text-xl font-semibold tracking-tight text-foreground">{c.title}</h2>
+            <ul className="flex flex-col gap-2">
               {c.items.map((i) => {
                 const isOpen = open.has(i.id) || (terms.length > 0 && count <= 3);
                 return (
-                  <li key={i.id} id={`faq-${i.id}`} className="scroll-mt-28">
+                  <li key={i.id} id={`faq-${i.id}`} className={`scroll-mt-28 rounded-xl border bg-card/60 transition-colors ${isOpen ? "border-line-strong" : "hover:border-line-strong"}`}>
                     <h3>
                       <button type="button" aria-expanded={isOpen} aria-controls={`faq-${i.id}-a`} onClick={() => toggle(i.id)} data-testid={`faq-q-${i.id}`}
-                        className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-[15px] font-medium text-white transition-colors hover:bg-white/[0.02]">
+                        className="flex w-full items-center justify-between gap-4 rounded-xl px-5 py-4 text-left text-[15px] font-medium text-foreground transition-colors">
                         <span>{i.q}</span>
-                        <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" className="shrink-0 text-white/50" style={{ transform: isOpen ? "rotate(45deg)" : "none", transition: reduce ? "none" : "transform 200ms" }}><path d="M8 2v12M2 8h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+                        <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" className="shrink-0 text-spruce" style={{ transform: isOpen ? "rotate(45deg)" : "none", transition: reduce ? "none" : "transform 200ms" }}><path d="M8 2v12M2 8h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
                       </button>
                     </h3>
                     <div id={`faq-${i.id}-a`} role="region" aria-labelledby={`faq-q-${i.id}`} hidden={!isOpen} className="px-5 pb-5">
                       <div className="flex flex-col gap-3 text-[14.5px] leading-relaxed text-muted" style={{ animation: reduce ? undefined : "enter-fade 200ms ease-out both" }}>
                         {i.a.map((p, k) => <p key={k}>{p}</p>)}
-                        {i.links?.length ? <p className="flex flex-wrap gap-x-4 gap-y-1">{i.links.map((l) => <Link key={l.href} href={l.href} className="text-white underline underline-offset-4">{l.label}</Link>)}</p> : null}
+                        {i.links?.length ? <p className="flex flex-wrap gap-x-4 gap-y-1">{i.links.map((l) => <Link key={l.href} href={l.href} className="text-primary underline-offset-4 hover:underline">{l.label}</Link>)}</p> : null}
                         {i.related?.length ? (
                           <div className="flex flex-col gap-1.5 pt-1">
                             <span className="text-[12px] font-medium uppercase tracking-[0.08em] text-faint">Related</span>

@@ -196,3 +196,23 @@ export const FAQ: FaqCategory[] = [
 ];
 
 export const FAQ_INDEX = new Map(FAQ.flatMap((c) => c.items.map((i) => [i.id, { ...i, category: c.id }] as const)));
+
+/** The FAQ page's topic order: the same questions, grouped the way founders look for answers. */
+const PAGE_GROUPS: [id: string, title: string, ids: string[]][] = [
+  ["getting-started", "Getting started", ["what-is-aitherly", "who-for", "problems", "idea-to-business", "no-experience", "modules-difference", "multiple-ventures", "create-venture", "create-project", "replay-tour"]],
+  ["founder-intelligence", "Founder Intelligence", ["founder-intelligence", "research-markets", "plans-content", "context"]],
+  ["design-studio", "Design Studio", ["design-studio", "landing-page", "publish", "custom-domain", "edit-published", "who-owns", "edit-export"]],
+  ["ai-agents", "AI Agents", ["how-ai-works", "which-models", "ai-fails", "ai-slow", "outreach", "ai-private", "share-ai"]],
+  ["credits", "Credits and usage", ["how-credits", "what-consumes", "credits-expire", "credits-changed", "usage-history"]],
+  ["payments", "Payments and subscriptions", ["free-vs-paid", "upgrade-downgrade", "recurring", "cancel", "payment-fails", "refund", "after-cancel"]],
+  ["account", "Account management", ["protected", "who-can-access", "delete-account", "export-data", "reset-password", "oauth", "not-loading", "report-problem", "contact-support", "feature-request"]],
+];
+export function faqPageGroups(): FaqCategory[] {
+  const byId = new Map(FAQ.flatMap((c) => c.items.map((i) => [i.id, i] as const)));
+  const used = new Set<string>();
+  const groups = PAGE_GROUPS.map(([id, title, ids]) => ({ id, title, items: ids.map((x) => { used.add(x); return byId.get(x); }).filter((x): x is FaqItem => !!x) }));
+  // Anything added to FAQ later but not yet filed above still appears, under its original topic.
+  const rest = FAQ.flatMap((c) => c.items.filter((i) => !used.has(i.id)));
+  if (rest.length) groups.push({ id: "more", title: "More questions", items: rest });
+  return groups;
+}

@@ -43,7 +43,7 @@ const COLUMNS = [
   { title: "Company", links: [
     { title: "About", href: "/about" },
     { title: "Contact", href: "/contact" },
-    { title: "Help and FAQ", href: "/faq" },
+    { title: "FAQ", href: "/faq" },
   ] },
   { title: "Legal", links: [
     { title: "Privacy Policy", href: "/legal/privacy" },

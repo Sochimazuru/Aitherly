@@ -2,11 +2,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import React from "react";
-import { XIcon, MenuIcon } from "lucide-react";
+import { XIcon, MenuIcon, ChevronDownIcon } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Portal, PortalBackdrop } from "@/components/portal";
-import { navLinks } from "@/components/header";
+import { navLinks, products } from "@/components/header";
 
 /** Mobile and tablet navigation: a full-height panel under the bar, large touch targets, closes on navigation and Escape. */
 export function MobileNav({ signedIn = false }: { signedIn?: boolean }) {
@@ -30,8 +31,23 @@ export function MobileNav({ signedIn = false }: { signedIn?: boolean }) {
       {open && (
         <Portal className="top-16" id="mobile-menu">
           <PortalBackdrop />
-          <div className={cn("data-[slot=open]:zoom-in-97 ease-out data-[slot=open]:animate-in", "flex size-full flex-col p-4")} data-slot="open">
+          <div className={cn("data-[slot=open]:zoom-in-97 ease-out data-[slot=open]:animate-in", "flex size-full flex-col overflow-y-auto p-4 pb-24")} data-slot="open">
             <div className="grid gap-y-1">
+              <Collapsible className="group/products">
+                <CollapsibleTrigger className="flex h-12 w-full items-center justify-between rounded-md px-4 text-left text-base font-medium hover:bg-accent">
+                  Products<ChevronDownIcon className="size-4 transition-transform duration-200 group-data-[state=open]/products:rotate-180" />
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <ul className="flex flex-col gap-1 py-1 pl-2">
+                    {products.map((p) => (
+                      <li key={p.href}><Link href={p.href} className="flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-secondary">
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-background"><p.icon className="size-4 text-spruce" /></span>
+                        <span className="flex flex-col"><span className="text-[15px] font-medium">{p.label}</span><span className="text-[13px] text-muted-foreground">{p.description}</span></span>
+                      </Link></li>
+                    ))}
+                  </ul>
+                </CollapsibleContent>
+              </Collapsible>
               {navLinks.map((link) => (
                 <Button asChild className="h-12 justify-start text-base" key={link.href} variant="ghost">
                   <Link href={link.href}>{link.label}</Link>

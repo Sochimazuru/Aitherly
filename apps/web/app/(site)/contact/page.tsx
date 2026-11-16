@@ -4,7 +4,7 @@ import { DecorIcon } from "@/components/decor-icon";
 import { ContactForm } from "./contact-form";
 import { SocialList } from "@/components/site/social-links";
 import Link from "next/link";
-import { contacts, COMPANY } from "@/lib/server/site-facts";
+import { contacts } from "@/lib/server/site-facts";
 
 export const metadata: Metadata = { title: "Contact", description: "Get in touch about Aitherly: questions, a walkthrough, pricing or partnerships." };
 
@@ -28,7 +28,6 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
                 {c.privacy && c.privacy !== c.support && <span>Privacy: <a className="text-white underline underline-offset-4" href={`mailto:${c.privacy}`}>{c.privacy}</a></span>}
               </dd></div>}
               <div><dt className="font-semibold text-white">Privacy and data requests</dt><dd className="mt-1 leading-relaxed text-muted">Choose “Privacy or data request” to access, correct, export or delete your data. See the <Link className="text-white underline underline-offset-4" href="/legal/privacy">Privacy Policy</Link>.</dd></div>
-              <div><dt className="font-semibold text-white">Company</dt><dd className="mt-1 leading-relaxed text-muted">Aitherly is operated by {COMPANY.identity}.</dd></div>
             </dl>
             <div className="flex flex-col gap-3 border-t border-white/[0.08] pt-6" data-testid="contact-social">
               <h2 className="text-sm font-semibold text-white">Follow Aitherly</h2>

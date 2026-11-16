@@ -45,7 +45,7 @@ const publishShareTool: ToolDefinition<{ screenId: string; slug: string }> = {
 export const designTools = [saveScreenTool, saveVersionTool, publishShareTool];
 
 export const generatorAgent: AgentDefinition<{ spaceId: string; prompt: string; count?: number }, { screens: string[] }> = {
-  key: "design.screen_generator", version: 1, module: "design", displayName: "Screen designer",
+  key: "design.screen_generator", version: 1, module: "design", displayName: "Product Designer",
   description: "Plans and draws screens from a description and your venture brief. Each screen is saved as soon as it is drawn.",
   capabilities: ["Screen planning", "Screen drawing", "Saved one screen at a time"], strategy: "pipeline", startableVia: "module",
   inputSchema: z.object({ spaceId: z.string().uuid(), prompt: z.string().min(3).max(2000), count: z.number().int().min(1).max(5).optional() }),
@@ -74,7 +74,7 @@ export const generatorAgent: AgentDefinition<{ spaceId: string; prompt: string; 
 };
 
 export const editorAgent: AgentDefinition<{ screenId: string; targetAid: string; instruction: string }, { versionId: string }> = {
-  key: "design.screen_editor", version: 1, module: "design", displayName: "Copy editor",
+  key: "design.screen_editor", version: 1, module: "design", displayName: "Design Editor",
   description: "Rewrites one selected element following your instruction and saves a new version.",
   capabilities: ["Element rewrite"], strategy: "single", startableVia: "module",
   inputSchema: z.object({ screenId: z.string().uuid(), targetAid: z.string().regex(/^[a-z0-9]{6,16}$/), instruction: z.string().min(3).max(500) }),
@@ -99,7 +99,7 @@ export const editorAgent: AgentDefinition<{ screenId: string; targetAid: string;
 };
 
 export const sharePublisherAgent: AgentDefinition<{ screenId: string; slug: string }, { url: string }> = {
-  key: "design.share_publisher", version: 1, module: "design", displayName: "Preview publisher",
+  key: "design.share_publisher", version: 1, module: "design", displayName: "Preview Publisher",
   description: "Publishes a read-only preview of a screen on the local site host after an admin approves it.",
   capabilities: ["Publish with approval"], strategy: "single", startableVia: "module",
   inputSchema: z.object({ screenId: z.string().uuid(), slug: z.string().regex(/^[a-z0-9][a-z0-9-]{2,62}$/) }),

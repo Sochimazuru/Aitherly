@@ -18,7 +18,7 @@ export function GeneratePanel({ ws, spaceId, liveRunId, hasScreens }: { ws: stri
         <Field label="Screens"><Select value={count} onChange={(e) => setCount(e.target.value)}>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}</Select></Field>
       </div>
       <RunAction ws={ws} endpoint={`/api/v1/w/${ws}/design/spaces/${spaceId}/generate`} body={{ prompt, count: Number(count) }} label="Generate" icon={<MagicWand size={16} />}
-        estimate={`Up to ${1 + 4 * Number(count)} credits`} title="Screen designer" disabled={prompt.trim().length < 3} initialRunId={liveRunId} />
+        estimate={`Up to ${1 + 4 * Number(count)} credits`} title="Product Designer" disabled={prompt.trim().length < 3} initialRunId={liveRunId} />
     </div>
   );
 }

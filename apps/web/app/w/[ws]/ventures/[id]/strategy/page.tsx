@@ -24,7 +24,7 @@ export default async function Strategy({ params }: { params: Promise<{ ws: strin
           <div className="flex shrink-0 flex-col gap-2 sm:w-[340px]">
             <RunAction ws={ws} endpoint={`/api/v1/w/${ws}/founder/${id}/strategy`} body={missing.length && missing.length < STRATEGY_SECTIONS.length ? { sections: missing } : {}}
               label={missing.length === STRATEGY_SECTIONS.length ? "Draft strategy" : missing.length ? `Draft ${missing.length} missing sections` : "Redraft all sections"} icon={<StrategyIcon size={16} />}
-              estimate={`Up to ${(missing.length || STRATEGY_SECTIONS.length) * 2} credits`} title="Strategist" initialRunId={run && isLive(run.status) ? run.id : null} />
+              estimate={`Up to ${(missing.length || STRATEGY_SECTIONS.length) * 2} credits`} title="Business Strategist" initialRunId={run && isLive(run.status) ? run.id : null} />
           </div>
         )}
       </div>

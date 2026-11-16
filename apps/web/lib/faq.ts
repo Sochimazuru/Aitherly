@@ -22,7 +22,7 @@ export const FAQ: FaqCategory[] = [
       ], related: ["idea-to-business"] },
       { id: "idea-to-business", q: "How does Aitherly help someone turn an idea into a business?", a: [
         "You write a short brief, then work through validation (market analysis, competitor map, customer segments, a simulated buyer panel and unit economics), decide prices and strategy, design the product screens, publish a waitlist landing page and draft outreach to the people you want to talk to.",
-        "Each step produces concrete output you can edit, and the plan compiler assembles it into a business plan you can download.",
+        "Each step produces concrete output you can edit, and the Business Plan Advisor assembles it into a business plan you can download.",
       ], links: [{ href: "/how-it-works", label: "How it works" }], related: ["founder-intelligence", "create-venture"] },
       { id: "no-experience", q: "Is Aitherly suitable for someone with no business experience?", a: [
         "Yes. The onboarding asks a few plain questions about your idea, and every module explains what it is doing and why. Calculations such as contribution margin and break-even are done for you from the numbers you enter.",

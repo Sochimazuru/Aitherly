@@ -45,7 +45,7 @@ export function PlanView({ ws, projectId, plan, versions, latest, canWrite, canR
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
       <div className="flex flex-col gap-4">
-        {canRun && <RunAction ws={ws} endpoint={`/api/v1/w/${ws}/founder/${projectId}/plan`} label={plan ? "Compile a new version" : "Compile business plan"} icon={<FileText size={16} />} estimate="Up to 4 credits · verdict is computed, not written" title="Plan compiler" variant={plan ? "secondary" : "accent"} initialRunId={liveRunId} />}
+        {canRun && <RunAction ws={ws} endpoint={`/api/v1/w/${ws}/founder/${projectId}/plan`} label={plan ? "Compile a new version" : "Compile business plan"} icon={<FileText size={16} />} estimate="Up to 4 credits · verdict is computed, not written" title="Business Plan Advisor" variant={plan ? "secondary" : "accent"} initialRunId={liveRunId} />}
         {!plan ? <EmptyState icon={<FileText size={18} />} title="No business plan yet" description="The compiler assembles saved work into an editable plan with a verdict computed from your numbers and panel." /> : (
           <>
             {!isLatest && <div className="flex items-center justify-between gap-3 rounded-xl border border-amber/30 bg-amber-soft px-4 py-2.5 text-[13px] text-amber"><span>You are viewing version {plan.version}. The latest is version {latest}.</span>{canWrite && <Button size="sm" variant="secondary" onClick={restore} loading={busy}><ArrowCounterClockwise size={14} />Restore this version</Button>}</div>}

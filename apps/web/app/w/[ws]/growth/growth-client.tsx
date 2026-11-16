@@ -67,7 +67,7 @@ export function Drafts({ ws, drafts, projects, pages, canWrite, canRun }: { ws: 
   return (
     <Section title="Outreach drafts" description="Short, honest messages for you to personalise and send from your own account. Placeholders like {{first name}} are for you to fill."
       actions={canRun && <Button variant="secondary" onClick={() => setGen(true)} data-testid="draft-outreach"><EnvelopeSimple size={15} />Draft messages</Button>}>
-      {runId && <RunLive ws={ws} runId={runId} title="Outreach writer" compact onDone={() => router.refresh()} />}
+      {runId && <RunLive ws={ws} runId={runId} title="Outreach Writer" compact onDone={() => router.refresh()} />}
       {drafts.length ? (
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {drafts.map((d) => (

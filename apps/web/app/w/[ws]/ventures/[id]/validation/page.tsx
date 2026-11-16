@@ -18,12 +18,12 @@ export default async function Validation({ params }: { params: Promise<{ ws: str
       <div className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-1">
           <h2 className="heading-section">Research and validation</h2>
-          <p className="max-w-[640px] text-[13px] text-muted">The validation analyst reads your brief and assumptions, then maps the market, the alternatives, customer segments and risks. It does not look anything up: figures it cannot know are left as labelled placeholders for you to fill.</p>
+          <p className="max-w-[640px] text-[13px] text-muted">The Idea Validator reads your brief and assumptions, then maps the market, the alternatives, customer segments and risks. It does not look anything up: figures it cannot know are left as labelled placeholders for you to fill.</p>
           {run && <p className="caption">Last run {timeAgo(run.created_at)} · {run.credits_consumed} credits</p>}
         </div>
         {can(principal, "run.start") && (
           <div className="shrink-0 sm:w-[340px]">
-            <RunAction ws={ws} endpoint={`/api/v1/w/${ws}/founder/${id}/validation`} label={m ? "Run validation again" : "Run validation"} icon={<MagnifyingGlass size={16} />} estimate="Up to 8 credits" title="Validation analyst" initialRunId={run && isLive(run.status) ? run.id : null} />
+            <RunAction ws={ws} endpoint={`/api/v1/w/${ws}/founder/${id}/validation`} label={m ? "Run validation again" : "Run validation"} icon={<MagnifyingGlass size={16} />} estimate="Up to 8 credits" title="Idea Validator" initialRunId={run && isLive(run.status) ? run.id : null} />
           </div>
         )}
       </div>

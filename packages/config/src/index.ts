@@ -71,8 +71,9 @@ const schema = z
     OPENROUTER_API_KEY: z.string().regex(/^sk-or-/, "OPENROUTER_API_KEY must be an OpenRouter key (sk-or-…).").optional(),
     /** Tavily search key: worker-only. Queries are generalized and only sent after DPA confirmation. */
     TAVILY_API_KEY: z.string().min(1).optional(),
-    /** Set true only after the operator has obtained and signed Tavily's GDPR DPA. */
+    /** Explicit master switch for outbound Tavily searches. Off by default. */
     TAVILY_SEARCH_ENABLED: bool.default("false"),
+    /** True only after the operator has obtained and signed Tavily's GDPR DPA. */
     TAVILY_DPA_CONFIRMED: bool.default("false"),
     /** True only after at least 30 days of prior subprocessor notice have elapsed. */
     TAVILY_NOTICE_PERIOD_COMPLETE: bool.default("false"),

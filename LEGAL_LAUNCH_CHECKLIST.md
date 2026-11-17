@@ -20,6 +20,7 @@ the address is deliberately not stored in the codebase.
 | Contact routing to business inboxes with Reply-To | `legal.routeContactMessage`; `email_outbox.reply_to`; Resend `reply_to` |
 | AI data handling, no full prompts in logs | `packages/infra/src/gateway`; `infra.usage_event` stores counts and cost only |
 | Daily AI spend limits | engine `spendGuard`, `AI_WORKSPACE_DAILY_USD`, `AI_PLATFORM_DAILY_USD` |
+| Optional public web research | Idea Validator only; generalized query terms, Tavily key on worker only, source output treated as untrusted; off until DPA, 30-day notice and explicit flags are complete |
 | Failed renewal: notice and 3-day grace | `payments/service.ts` (`GRACE_DAYS = 3`, `billing.payment_failed` notification) |
 
 ## Blockers before public launch (cannot be resolved in code)
@@ -43,7 +44,7 @@ the address is deliberately not stored in the codebase.
    if yes, appoint a representative and add its details to the Privacy Policy. Same analysis for
    the UK GDPR. The documents do not claim a representative.
 4. **Vendor data processing terms.** Confirm each provider's DPA is accepted or signed for the
-   production accounts (Supabase, Vercel, Render, Anthropic, Resend, Paystack, Zoho), including
+   production accounts (Supabase, Vercel, Render, Anthropic, Resend, Paystack, Zoho; Tavily before enabling web research), including
    standard contractual clauses where offered. The Privacy Policy relies on these for transfers.
 5. **Breach runbook.** The Privacy Policy commits to notifying the NDPC within 72 hours (NDPA s.40)
    and the DPA to notifying customers within 48 hours. Name an incident owner and keep a breach

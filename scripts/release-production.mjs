@@ -275,7 +275,7 @@ for (const [key, value] of Object.entries(want)) {
       : await (async () => { await vercel(`/v9/projects/${VERCEL.project}/env/${prod[0].id}`, { method: "PATCH", body: { target: prod[0].target.filter((t) => t !== "production") } });
         return vercel(`/v10/projects/${VERCEL.project}/env`, { method: "POST", body: { key, value, type: "sensitive", target: ["production"] } }); })())
     : await vercel(`/v10/projects/${VERCEL.project}/env`, { method: "POST", body: { key, value, type: "sensitive", target: ["production"] } });
-  if (!r.ok) abort(`Vercel: could not set ${key} (${r.status}). The database is already live; set it in the dashboard, then rerun with --backup ${backupFile}.`);
+  if (!r.ok) abort(`Vercel: could not set ${key} (${r.status}). The database is already live (old code fails closed at checkout). Fix the cause, then rerun pnpm release:production.`);
 }
 for (const key of REMOVE_FROM_PROD) for (const e of all.filter((x) => x.key === key && x.target?.includes("production"))) {
   const r = e.target.length === 1 ? await vercel(`/v9/projects/${VERCEL.project}/env/${e.id}`, { method: "DELETE" })

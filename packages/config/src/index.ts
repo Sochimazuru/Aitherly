@@ -72,7 +72,7 @@ const schema = z
     /** Model per tier, OpenRouter "provider/model" ids. Defaults chosen from the 2026-11 benchmark (deploy/production/FINAL_LAUNCH_HANDOFF.md). */
     AI_MODEL_FAST: z.string().regex(/^[a-z0-9-]+\/[a-z0-9._:-]+$/, "AI_MODEL_* must be an OpenRouter provider/model id.").default("anthropic/claude-haiku-5.5"),
     AI_MODEL_STANDARD: z.string().regex(/^[a-z0-9-]+\/[a-z0-9._:-]+$/, "AI_MODEL_* must be an OpenRouter provider/model id.").default("google/gemini-3.1-flash-lite"),
-    AI_MODEL_DEEP: z.string().regex(/^[a-z0-9-]+\/[a-z0-9._:-]+$/, "AI_MODEL_* must be an OpenRouter provider/model id.").default("google/gemini-3.1-flash-lite"),
+    AI_MODEL_DEEP: z.string().regex(/^[a-z0-9-]+\/[a-z0-9._:-]+$/, "AI_MODEL_* must be an OpenRouter provider/model id.").default("anthropic/claude-haiku-5.5"),
     /** Per-request timeout. 408/429/5xx and connection errors are retried twice with backoff. */
     AI_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(600_000).default(120_000),
     /** Concurrent provider calls per process. */

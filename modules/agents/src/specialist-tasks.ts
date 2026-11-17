@@ -143,7 +143,7 @@ export function registerSpecialistTasks() {
       ...input.findings.slice(-3).map((f) => `${f.from}: ${f.summary.split(/(?<=[.!?])\s/)[0].slice(0, 160)}`),
     ];
     const toId = HANDOFF[input.specialist.id];
-    const summary = `${input.specialist.name} for ${v.name}: ${m.deliverables[0]?.body.split(/(?<=[.!?])\s/)[0] ?? "recommendations below."}${input.feedback ? " Revised after the quality review." : ""}`;
+    const summary = `For ${v.name}: ${m.deliverables[0]?.body.split(/(?<=[.!?])\s/)[0] ?? "recommendations below."}${input.feedback ? " Revised after the quality review." : ""}`;
     const data = { summary, deliverables: m.deliverables, evidence, assumptions, nextSteps: m.nextSteps, verdict: m.verdict, revise: m.revise,
       handoff: toId ? { to: toId, reason: `${getSpecialist(toId)!.name} should build on this next.`, task: `Continue from the ${input.specialist.name}'s work for ${v.name}.`, deliverable: getSpecialist(toId)!.capabilities[0] ?? "Next deliverable" } : null };
     return { text: `${summary}\n\n${m.deliverables.map((x) => `${x.title}: ${x.body}`).join("\n\n")}\n\nNext steps:\n${m.nextSteps.map((x, k) => `${k + 1}. ${x}`).join("\n")}`, data };

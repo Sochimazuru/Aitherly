@@ -50,7 +50,7 @@ test.describe("dialog", () => {
 test("finishing the tour closes every overlay, stays closed on reload, and replay works", async ({ page }) => {
   await signInAs(page, "maya");
   await page.goto("/app");
-  await page.evaluate(() => window.dispatchEvent(new Event("aitherly:tour")));
+  await page.getByTestId("replay-tour").click();
   const tour = page.getByTestId("product-tour");
   await expect(tour).toBeVisible();
   for (let i = 0; i < 12 && (await page.getByTestId("tour-next").count()); i++) await page.getByTestId("tour-next").click();
@@ -64,7 +64,7 @@ test("finishing the tour closes every overlay, stays closed on reload, and repla
   await page.reload();
   await page.waitForTimeout(800);
   await expect(page.getByTestId("product-tour")).toHaveCount(0);
-  await page.evaluate(() => window.dispatchEvent(new Event("aitherly:tour")));
+  await page.getByTestId("replay-tour").click();
   await expect(page.getByTestId("product-tour")).toBeVisible();
   await expect(page.getByTestId("tour-counter")).toHaveText(/Step 1 of/);
   await page.getByTestId("tour-skip").click();

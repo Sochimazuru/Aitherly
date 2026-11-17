@@ -69,7 +69,7 @@ function NavLinks({ base, counts, projects, onNavigate }: { base: string; counts
     const Icon = icon; const open = items.some(isOn);
     return (
       <li key={title}>
-        <Collapsible defaultOpen={open || title === "Founder Intelligence"} className="group/sub">
+        <Collapsible defaultOpen={open} className="group/sub">
           <CollapsibleTrigger data-tour={tour} className={cx(rowCls(open), "w-full text-left")}>
             <Icon className={cx("size-4 shrink-0 stroke-[1.75]", open ? "text-spruce" : "text-muted group-hover:text-ink-2")} />
             <span className="flex-1 truncate">{title}</span>

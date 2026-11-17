@@ -2,7 +2,7 @@
 import { test, expect } from "@playwright/test";
 
 const PAGES: [string, RegExp][] = [
-  ["/", /From your first idea to your first customers/],
+  ["/", /Your next big idea deserves a place to grow/],
   ["/product", /One workspace for the whole first stretch/],
   ["/how-it-works", /From a rough idea to people asking/],
   ["/solutions/founder-intelligence", /Know what you are betting on/],

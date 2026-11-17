@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { X, CheckCircle, WarningCircle, Info } from "@phosphor-icons/react";
 import { buttonClass, cx, Spinner, type ButtonSize, type ButtonVariant } from "./index";
@@ -89,7 +90,12 @@ export function Dialog({ open, onClose, title, description, children, footer, wi
     }, 30);
     return () => { clearTimeout(t); document.removeEventListener("keydown", onKey); document.body.style.overflow = body; prev?.focus?.(); };
   }, [open]);
-  return (
+  // Portal to <body>: a transformed ancestor (the route transition wrapper) would otherwise become the
+  // containing block for position:fixed, centring the dialog in the page instead of the viewport.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+  if (!mounted) return null;
+  return createPortal(
     <AnimatePresence>
       {open && (
         // Above the app header, sidebar and drawers (z-50); below toasts (z-60) and the product tour (z-70).
@@ -112,7 +118,8 @@ export function Dialog({ open, onClose, title, description, children, footer, wi
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 

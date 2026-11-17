@@ -38,11 +38,11 @@ const arg = (n) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 
 const MANIFEST_FILE = join(root, "deploy/production/release-manifest.json");
 const PROD = { origin: "https://app.theaitherly.com", ref: "cgavsbzsvwvbpsjdmjef", name: "aitherly-production" };
 const STAGING = { ref: "jbjhkvvuhrxdzegmdeuo", name: "aitherly-staging" };
-const VERCEL = { team: "team_tqQbiw3ao5EldbcFiiu3cqxM", project: "prj_1XswSHRk1O5QeiVzjjj5clgoM9nt", dailyLimit: 100 };
+const VERCEL = { team: "team_tqQbiw3ao5EldbcFiiu3cqxM", project: "prj_1XswSHRk1O5QeiVzjjj5clgoM9nt", dailyLimit: 6000 };
 const RENDER = { worker: "srv-dbsovt8ae00c738lt8sg", siteHost: "srv-dbsovt8ae00c738lt8u0", stagingWorker: "srv-dbroo93bc2fs73corhig" };
 const WEBHOOK_PATH = "/api/v1/billing/webhooks/paystack";
 // Production configuration for live payments. Values for *_KEY come from the local .env (never printed).
-const LIVE_ENV = { PAYMENTS_PROVIDER: "paystack", PAYSTACK_MODE: "live", PAYMENTS_LIVE_APPROVED: "true", PAYSTACK_CURRENCY: "NGN",
+const LIVE_ENV = { AITHERLY_PROVIDER_MODE: "live", PAYMENTS_PROVIDER: "paystack", PAYSTACK_MODE: "live", PAYMENTS_LIVE_APPROVED: "true", PAYSTACK_CURRENCY: "NGN",
   WEB_URL: PROD.origin, AUTH_URL: PROD.origin, AITHERLY_ENV: "production" };
 const LIVE_SECRETS = ["PAYSTACK_SECRET_KEY", "PAYSTACK_PUBLIC_KEY"];
 const REMOVE_FROM_PROD = ["PAYSTACK_TEST_SECRET_KEY", "PAYSTACK_TEST_PUBLIC_KEY"];
@@ -88,7 +88,7 @@ const fmtUtc = (ms) => new Date(ms).toISOString().slice(0, 16).replace("T", " ")
 
 async function vercelCapacity() {
   const since = Date.now() - 24 * 3600_000; let until; const all = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 61; i++) {
     const r = await vercel(`/v6/deployments?since=${since}&limit=100${until ? `&until=${until}` : ""}`);
     if (!r.ok) return { error: `Vercel API ${r.status}` };
     const items = r.json.deployments ?? []; all.push(...items);

@@ -45,6 +45,8 @@ The full procedure is in `deploy/production/PRODUCTION_DATABASE_RUNBOOK.md`. In 
 | `AITHERLY_LOCAL_KEK` | `openssl rand -base64 32` in your own terminal | Render worker + Vercel production (identical) |
 | `AUTH_SECRET` | `openssl rand -base64 48` | Vercel production |
 | `OPENROUTER_API_KEY` | OpenRouter → Keys: a **new production key** (never the benchmark key) with a **USD 20 monthly** credit limit; account privacy: no training/logging, ZDR | Render worker + Vercel production |
+| `TAVILY_API_KEY` | Optional Tavily API key. Obtain and sign the Tavily GDPR DPA first. Never set the key before the DPA is signed. | Render worker only |
+| `TAVILY_SEARCH_ENABLED` / `TAVILY_DPA_CONFIRMED` / `TAVILY_NOTICE_PERIOD_COMPLETE` | Keep all `false` until the DPA is signed, at least 30 days of prior subprocessor notice have elapsed, and the key is configured; set all `true` on Render worker and Vercel production only when enabling research. | Render worker + Vercel production |
 | `RESEND_API_KEY` | Resend, a key restricted to sending from `mail.theaitherly.com` | Render worker |
 | `PAYSTACK_TEST_SECRET_KEY` / `PAYSTACK_TEST_PUBLIC_KEY` | Paystack dashboard, **test** mode (`sk_test_` / `pk_test_`). The live `PAYSTACK_SECRET_KEY` / `PAYSTACK_PUBLIC_KEY` are **not** set in any service while `PAYSTACK_MODE=test` (startup refuses it) | Render worker + Vercel production |
 | `DATABASE_URL`, `SITE_DATABASE_URL` | Production pooler URLs with users `app_login.cgavsbzsvwvbpsjdmjef` (transaction pooler 6543) and `site_login.cgavsbzsvwvbpsjdmjef`; host from `deploy/production/bootstrap-result.json` | `DATABASE_URL`: Vercel production + Render worker; `SITE_DATABASE_URL`: Render site host |
@@ -77,6 +79,7 @@ Production deploys from `main`. Set these for the **Production** environment onl
 `DATABASE_SSL_CA`, `AITHERLY_LOCAL_KEK`, `AUTH_SECRET`, `AUTH_URL=https://app.theaitherly.com`,
 `WEB_URL=https://app.theaitherly.com`, `SITE_HOST_URL` (the production site host URL),
 `OPENROUTER_API_KEY`, `RESEND_API_KEY`, `EMAIL_FROM=Aitherly <no-reply@mail.theaitherly.com>`,
+`TAVILY_SEARCH_ENABLED=false`, `TAVILY_DPA_CONFIRMED=false`, `TAVILY_NOTICE_PERIOD_COMPLETE=false` (no Tavily API key on Vercel),
 `PAYSTACK_TEST_SECRET_KEY`, `PAYSTACK_TEST_PUBLIC_KEY`, `GOOGLE_CLIENT_ID/SECRET`, `GITHUB_CLIENT_ID/SECRET`,
 `SUPPORT_EMAIL`, `PRIVACY_EMAIL`, `BILLING_EMAIL`, `CONTACT_INBOX` (Zoho aliases, once created),
 `ADMIN_EMAILS=mrsochimazuru@gmail.com` (verified sign-in only).

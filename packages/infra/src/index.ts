@@ -10,3 +10,8 @@ export { redactSecrets } from "./vault";
 export * as artifacts from "./artifacts";
 export * from "./adapters";
 export * from "./outbox";
+export { searchTavily, tavilySearchReady, type TavilySearchResult, type TavilySearchStatus, type TavilySearchOptions, type WebResearchSource } from "./research/tavily";
+export { webPolicyFor, canSearch, canFetch, domainAllowed, isOfficialDomain, webAccessMatrix, NO_WEB_ACCESS, WEB_LIMITS, OFFICIAL_DOMAINS } from "./research/policy";
+export { minimiseQuery } from "./research/minimise";
+export { safeFetch, validateUrl, isPrivateAddress, FETCH_LIMITS, setWebTransportForTests, type FetchFailure } from "./research/safe-fetch";
+export { webSearch, fetchSource, webTools, webSearchTool, webFetchTool, SEARCH_TOOL_KEYS, type EvidenceSource, type WebSearchResult, type FetchResult, type SearchRequest } from "./research/service";

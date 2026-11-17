@@ -14,6 +14,7 @@
  */
 import { isTerminal, type RunStatus, type WorkspaceRole } from "@aitherly/contracts";
 import { AppError, recordAudit, billing, notify, maybeWarnLowCredits, notFound } from "@aitherly/core";
+import { canFetch, canSearch, webPolicyFor } from "../research/policy";
 import { withTx, type Tx, type ModuleRole, isUuid } from "@aitherly/db";
 import { complete, getTaskSpec, plannedModel, plannedRequest, providerMode, OpenRouterError, type ProviderId } from "../gateway";
 import { env } from "@aitherly/config";
@@ -529,6 +530,14 @@ class Ctx implements RunContext {
     if (!this.agent.tools.includes(key)) throw new Error(`${this.agent.key} is not allowed to use ${key}`);
     const tool = getTool(key);
     if (!tool) throw new Error(`Unknown tool ${key}`);
+    // Internet access is a property of the agent (its reviewed web policy), checked here in code before
+    // any network tool runs. Listing a tool is not enough, and nothing in a prompt can change this.
+    if (tool.permissions.includes("network_fetch")) {
+      const level = webPolicyFor(this.agent.key).accessLevel;
+      if (!canSearch(level) || (key === "web.fetch_source" && !canFetch(level))) {
+        throw new AppError("forbidden", `${this.agent.displayName} has no permission for ${tool.title.toLowerCase()}`);
+      }
+    }
     const parsed = tool.argsSchema.parse(args);
     for (const p of tool.permissions) {
       if (!PERMISSION_ACTION[p](this.principal.role)) throw new AppError("forbidden", `The starting user's role cannot use ${tool.title}`);

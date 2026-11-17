@@ -107,7 +107,7 @@ describe("the OpenRouter adapter", () => {
     await call("growth.landing_copy", landing, "deep");
     expect(seen[0].body.model).toBe("anthropic/claude-haiku-5.5");
     expect(seen[0].body.reasoning.effort).toBe("low");
-    expect(seen[1].body.model).toBe("google/gemini-3.1-flash-lite");
+    expect(seen[1].body.model).toBe("anthropic/claude-haiku-5.5");
     expect(seen[1].body.reasoning.effort).toBe("high");
     expect(seen.every((s) => s.body.provider.zdr === true && s.body.provider.data_collection === "deny")).toBe(true);
   });

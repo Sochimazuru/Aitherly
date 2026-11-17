@@ -2,7 +2,7 @@
  * Platform assembly: injects every module's agents, tools, mock responders and outbox
  * handlers into the Infrastructure runtime. The runtime itself never imports modules.
  */
-import { registerAgent, registerTool, onOutbox, syncAgentVersions, mockEmail } from "@aitherly/infra";
+import { registerAgent, registerTool, onOutbox, syncAgentVersions, mockEmail, webTools } from "@aitherly/infra";
 import { withTx } from "@aitherly/db";
 import { founderAgents, founderTools, registerFounderResponders } from "@aitherly/module-founder";
 import { designAgents, designTools, registerDesignResponders } from "@aitherly/module-design";
@@ -13,7 +13,7 @@ const g = globalThis as unknown as { __aitherlyBooted?: boolean; __aitherlySynce
 
 export function bootPlatform() {
   if (g.__aitherlyBooted) return;
-  for (const t of [...founderTools, ...designTools, ...growthTools, ...agentTools]) registerTool(t);
+  for (const t of [...webTools, ...founderTools, ...designTools, ...growthTools, ...agentTools]) registerTool(t);
   for (const a of [...founderAgents, ...designAgents, ...growthAgents, ...agentAgents]) registerAgent(a as any);
   registerFounderResponders();
   registerDesignResponders();

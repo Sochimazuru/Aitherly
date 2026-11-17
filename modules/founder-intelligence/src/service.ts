@@ -6,7 +6,7 @@ import { analyse, sensitivity, toJson, NumbersError } from "./calculators/unit-e
 
 export const ANALYSIS_KINDS = ["market", "segments", "risks", "opportunity", "panel_summary",
   "strategy.value_proposition", "strategy.positioning", "strategy.pricing", "strategy.offer", "strategy.business_model",
-  "strategy.gtm", "strategy.launch", "strategy.operations", "board_synthesis"] as const;
+  "strategy.gtm", "strategy.launch", "strategy.operations", "board_synthesis", "research_sources", "competitor_research"] as const;
 
 const f = <T>(tx: Tx, fn: () => Promise<T>) => tx.as("app_founder", fn);
 

@@ -2,7 +2,7 @@
 
 Status of the legal documents published at `/legal/*` and the work that code cannot do.
 Documents: Terms, Privacy, Cookies, AI Use and Output, Data Processing Addendum, Subprocessors,
-Legal Notice. Version for all: `2026-11-14` (`packages/core/src/legal.ts`, `LEGAL_VERSIONS`).
+Legal Notice. Terms, Cookies, AI Use and Output, Subprocessors and Legal Notice remain `2026-11-14`; the Privacy Policy and Data Processing Addendum are updated to `2026-11-17` (`packages/core/src/legal.ts`, `LEGAL_VERSIONS`).
 
 Operator, as published: CLASSY-TEK LTD (RC 1002758), Nigeria. Identity from the CAC status report
 supplied by the founder; current active status confirmed by the founder. Documents approved by
@@ -20,6 +20,7 @@ the address is deliberately not stored in the codebase.
 | Contact routing to business inboxes with Reply-To | `legal.routeContactMessage`; `email_outbox.reply_to`; Resend `reply_to` |
 | AI data handling, no full prompts in logs | `packages/infra/src/gateway`; `infra.usage_event` stores counts and cost only |
 | Daily AI spend limits | engine `spendGuard`, `AI_WORKSPACE_DAILY_USD`, `AI_PLATFORM_DAILY_USD` |
+| Optional public web research | Idea Validator (market/competitors, may read up to 2 returned pages) and Business Plan Advisor (official sources only); per-agent policies enforced in code; generalized query terms, Tavily key on worker only, source output treated as untrusted; off until DPA, 30-day notice and explicit flags are complete |
 | Failed renewal: notice and 3-day grace | `payments/service.ts` (`GRACE_DAYS = 3`, `billing.payment_failed` notification) |
 
 ## Blockers before public launch (cannot be resolved in code)
@@ -43,7 +44,7 @@ the address is deliberately not stored in the codebase.
    if yes, appoint a representative and add its details to the Privacy Policy. Same analysis for
    the UK GDPR. The documents do not claim a representative.
 4. **Vendor data processing terms.** Confirm each provider's DPA is accepted or signed for the
-   production accounts (Supabase, Vercel, Render, Anthropic, Resend, Paystack, Zoho), including
+   production accounts (Supabase, Vercel, Render, Anthropic, Resend, Paystack, Zoho; Tavily before enabling web research), including
    standard contractual clauses where offered. The Privacy Policy relies on these for transfers.
 5. **Breach runbook.** The Privacy Policy commits to notifying the NDPC within 72 hours (NDPA s.40)
    and the DPA to notifying customers within 48 hours. Name an incident owner and keep a breach

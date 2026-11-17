@@ -29,7 +29,8 @@ Operator shown in the legal pages: **CLASSY-TEK LTD (RC 1002758), Nigeria**. Pub
   release it). Stale reservations expire (worker sweep). Alerts at 50 / 80 / 100% (`[ai-budget]` log line).
   Daily caps kept (workspace USD 5, platform USD 5). BYOK calls never count against the ceiling.
   Tested: 20 concurrent reservations against a ceiling that fits 10 → exactly 10 granted.
-- Legal and help pages updated: Privacy Policy, AI notice, Subprocessors (OpenRouter; Google Vertex AI as host),
+- Founder market/competitor research uses an optional Tavily search adapter, scoped to generalized customer and market phrases only. It is disabled by default; the Tavily key stays on the worker, and both non-secret flags stay false until the GDPR DPA is signed.
+- Legal and help pages updated: Privacy Policy, AI notice, Subprocessors (OpenRouter; Google Vertex AI as host; Tavily only when enabled),
   FAQ. No EU-only processing claim is made.
 
 ### Payments (Paystack)

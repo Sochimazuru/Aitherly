@@ -169,7 +169,7 @@ export const validationAgent: AgentDefinition<Record<string, never>, { summary: 
     await ctx.tool("founder.save_analysis", {
       kind: "research_sources",
       content: webResearch,
-      provenance: hasWebSources ? "web_researched" : "ai_generated",
+      provenance: hasWebSources ? "web_researched" : "tool_result",
     });
     const researchContext = {
       status: webResearch.status,

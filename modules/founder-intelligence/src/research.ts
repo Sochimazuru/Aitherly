@@ -33,7 +33,7 @@ export async function researchFounderMarket(input: { customer?: string; market?:
 
   const market = await searchTavily(queries.market, "M");
   const competitors = await searchTavily(queries.competitors, "C");
-  const status = combineStatus(market.status, competitors.status);
+  const status = combineStatus(market, competitors);
   return {
     provider: "Tavily",
     status,
@@ -63,10 +63,15 @@ const STOP_WORDS = new Set([
   "all", "any", "particularly", "especially", "starting",
 ]);
 
-function combineStatus(a: TavilySearchStatus, b: TavilySearchStatus): FounderWebResearch["status"] {
-  if (a === "dpa_required" || b === "dpa_required") return "dpa_required";
-  if (a === "not_configured" || b === "not_configured") return "not_configured";
-  if (a === "ok" && b === "ok") return "available";
-  if (a === "ok" || b === "ok") return "partial";
+function combineStatus(
+  market: Awaited<ReturnType<typeof searchTavily>>,
+  competitors: Awaited<ReturnType<typeof searchTavily>>,
+): FounderWebResearch["status"] {
+  if (market.status === "dpa_required" || competitors.status === "dpa_required") return "dpa_required";
+  if (market.status === "not_configured" || competitors.status === "not_configured") return "not_configured";
+  const hasMarket = market.sources.length > 0;
+  const hasCompetitors = competitors.sources.length > 0;
+  if (hasMarket && hasCompetitors) return "available";
+  if (hasMarket || hasCompetitors) return "partial";
   return "unavailable";
 }

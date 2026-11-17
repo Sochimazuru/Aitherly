@@ -29,8 +29,8 @@ describe("Founder web research", () => {
     } as any);
 
     expect(q).not.toBeNull();
-    expect(q!.market).toContain("first time founders nigeria");
-    expect(q!.competitors).toContain("first time founders nigeria");
+    expect(q!.market).toContain("first-time founders nigeria");
+    expect(q!.competitors).toContain("first-time founders nigeria");
     expect(q!.market).not.toContain("jane");
     expect(q!.market).not.toContain("234");
     expect(q!.market).not.toContain("Secret Venture");

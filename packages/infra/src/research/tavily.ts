@@ -1,6 +1,6 @@
 import { env } from "@aitherly/config";
 
-export type TavilySearchStatus = "ok" | "not_configured" | "dpa_required" | "unavailable" | "rate_limited";
+export type TavilySearchStatus = "ok" | "not_configured" | "dpa_required" | "notice_required" | "unavailable" | "rate_limited";
 
 export interface WebResearchSource {
   id: string;

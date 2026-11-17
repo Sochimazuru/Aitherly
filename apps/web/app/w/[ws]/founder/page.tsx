@@ -4,6 +4,7 @@ import { Compass, ArrowRight } from "@/components/icons";
 import { listProjects } from "@aitherly/core";
 import { founder } from "@aitherly/module-founder";
 import { Badge, ButtonLink, Card, EmptyState, PageHeader, Section, cx } from "@/components/ui";
+import { intro } from "@/lib/sections";
 import { requireWorkspace, wsTx } from "@/lib/server/auth";
 import { ventureProgress } from "@/lib/server/insights";
 
@@ -31,7 +32,7 @@ export default async function FounderHome({ params }: { params: Promise<{ ws: st
   }
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader eyebrow="Module" title="Founder Intelligence" description="Explore the opportunity, test your offer and price, and turn what you learn into a plan." />
+      <PageHeader {...intro("founder")} />
       {!rows.length ? <EmptyState icon={<Compass size={18} />} title="No ventures yet" description="Create a venture to start." action={<ButtonLink href={`/app/projects?new=1`} variant="primary">New venture</ButtonLink>} /> : rows.map(({ p, prog, n, board }) => (
         <Section key={p.id} title={<Link href={`/app/projects/${p.id}`} className="hover:underline">{p.name}</Link>} description={p.tagline}
           actions={prog.verdict && <Badge tone={prog.verdict === "Profitable" ? "spruce" : "amber"}>Verdict: {prog.verdict}</Badge>}>

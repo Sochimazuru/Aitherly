@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { listNotifications, NOTIFICATION_CATEGORIES, unreadByCategory, type NotificationCategory } from "@aitherly/core";
 import { PageHeader, cx } from "@/components/ui";
+import { intro } from "@/lib/sections";
 import { requireWorkspace, wsTx } from "@/lib/server/auth";
 import { NotificationList } from "./notification-list";
 import { CATEGORY_LABEL } from "@/lib/notification-labels";
@@ -29,7 +30,7 @@ export default async function Notifications({ params, searchParams }: { params: 
   const chip = (on: boolean) => cx("inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors", on ? "border-white/25 bg-white/10 text-ink" : "border-line text-muted hover:border-line-strong hover:text-ink");
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Notifications" description="Runs, approvals, sign-ups, credits and team changes, in one place." />
+      <PageHeader {...intro("notifications")} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <nav aria-label="Filter by category" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
           <Link href={href(null)} className={chip(!category)} aria-current={!category ? "page" : undefined}>All{total > 0 && <span className="mono text-[11px] text-faint">{total}</span>}</Link>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getAgent, listRuns } from "@aitherly/infra";
 import { listProjects } from "@aitherly/core";
 import { Credits, EmptyState, PageHeader, StatusPill, timeAgo } from "@/components/ui";
+import { intro } from "@/lib/sections";
 import { requireWorkspace, wsTx } from "@/lib/server/auth";
 import { RunFilters } from "./filters";
 
@@ -16,7 +17,7 @@ export default async function Runs({ params, searchParams }: { params: Promise<{
   const projects = new Map((await wsTx(principal, "app_core", (tx) => listProjects(tx, true))).map((p) => [p.id, p.name]));
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow={<Link href={`/app/agents`} className="hover:text-ink">Agents</Link>} title="Run history" description="Every agent run in this workspace, with its status, cost and the work it produced." actions={<RunFilters />} />
+      <PageHeader {...intro("activity")} actions={<RunFilters />} />
       {runs.length ? (
         <div className="card overflow-x-auto">
           <table className="w-full min-w-[760px] text-[13px]">

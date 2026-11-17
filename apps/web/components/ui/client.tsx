@@ -3,11 +3,36 @@ import { createContext, useCallback, useContext, useEffect, useId, useRef, useSt
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { X, CheckCircle, WarningCircle, Info } from "@phosphor-icons/react";
+import { SendIcon } from "lucide-react";
 import { buttonClass, cx, Spinner, type ButtonSize, type ButtonVariant } from "./index";
 
-export function Button({ variant, size, loading, className, children, disabled, ...rest }: { variant?: ButtonVariant; size?: ButtonSize; loading?: boolean } & ComponentProps<"button">) {
+/**
+ * `celebrate` (primary/accent "start the work" actions only, never destructive or neutral ones): on hover or keyboard
+ * focus the label swaps to a short progress phrase and the paper plane flies off, loops back and repeats
+ * (globals.css `[data-plane-cta]`). Both labels share one grid cell, so the button never changes size. The swap is
+ * aria-hidden (the accessible name stays the real action); loading and disabled states show no motion;
+ * prefers-reduced-motion keeps the label swap and drops the flight; touch devices see the normal label.
+ */
+export function Button({ variant, size, loading, className, children, disabled, celebrate, ...rest }: { variant?: ButtonVariant; size?: ButtonSize; loading?: boolean; celebrate?: string | boolean } & ComponentProps<"button">) {
+  const inactive = disabled || loading;
+  if (celebrate && (variant === "primary" || variant === "accent")) {
+    const phrase = typeof celebrate === "string" ? celebrate : "Let's make it happen!";
+    return (
+      <button className={buttonClass(variant, size, cx("group/plane", className))} disabled={inactive} aria-busy={loading || undefined} data-plane-cta={inactive ? undefined : ""} {...rest}>
+        <span className="grid items-center [grid-template-areas:'stack']">
+          <span className={cx("inline-flex items-center justify-center gap-1.5 [grid-area:stack] transition-[opacity,transform] duration-300 ease-out",
+            !inactive && "[@media(hover:hover)]:group-hover/plane:-translate-y-1.5 [@media(hover:hover)]:group-hover/plane:opacity-0 group-focus-visible/plane:-translate-y-1.5 group-focus-visible/plane:opacity-0")}>{children}</span>
+          <span aria-hidden="true" className={cx("inline-flex items-center justify-center [grid-area:stack] translate-y-1.5 opacity-0 transition-[opacity,transform] duration-300 ease-out",
+            !inactive && "[@media(hover:hover)]:group-hover/plane:translate-y-0 [@media(hover:hover)]:group-hover/plane:opacity-100 group-focus-visible/plane:translate-y-0 group-focus-visible/plane:opacity-100")}>{phrase}</span>
+        </span>
+        <span className="relative inline-flex size-4 shrink-0 items-center justify-center" data-testid="plane-slot">
+          {loading ? <Spinner /> : <SendIcon aria-hidden="true" className="plane-icon size-4" />}
+        </span>
+      </button>
+    );
+  }
   return (
-    <button className={buttonClass(variant, size, className)} disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>
+    <button className={buttonClass(variant, size, className)} disabled={inactive} aria-busy={loading || undefined} {...rest}>
       {loading && <Spinner />}
       {children}
     </button>

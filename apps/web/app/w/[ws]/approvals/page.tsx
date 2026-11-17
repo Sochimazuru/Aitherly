@@ -4,6 +4,7 @@ import { Stamp } from "@/components/icons";
 import { can, listAudit } from "@aitherly/core";
 import { getAgent, listApprovals } from "@aitherly/infra";
 import { Badge, Card, EmptyState, PageHeader, Section, timeAgo } from "@/components/ui";
+import { intro } from "@/lib/sections";
 import { requireWorkspace, wsTx } from "@/lib/server/auth";
 import { Decide } from "./decide";
 
@@ -21,7 +22,7 @@ export default async function Approvals({ params }: { params: Promise<{ ws: stri
   const canDecide = can(principal, "approval.decide");
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title="Approvals" description="Agents pause here before anything consequential: publishing, external messages or spending. Nothing happens until an owner or admin decides." />
+      <PageHeader {...intro("approvals")} />
       {!canDecide && pending.length > 0 && <div className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px] text-ink-2">Your role can see requests but only owners and admins can decide them.</div>}
       <Section title={`Waiting for a decision (${pending.length})`}>
         {pending.length ? (

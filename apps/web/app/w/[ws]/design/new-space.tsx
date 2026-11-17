@@ -21,7 +21,7 @@ export function NewSpace({ ws, projects, disabledReason }: { ws: string; project
       <Button variant="primary" onClick={() => setOpen(true)} disabled={!projects.length || !!disabledReason} title={disabledReason ?? undefined} data-testid="new-space"><Plus size={16} />New design space</Button>
       {disabledReason && <span className="caption">{disabledReason}</span>}
       <Dialog open={open} onClose={() => setOpen(false)} title="New design space" description="Screens for one product surface share a set of design tokens."
-        footer={<><Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button><Button variant="primary" onClick={create} loading={busy} disabled={!f.name.trim() || !f.projectId}>Create space</Button></>}>
+        footer={<><Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button><Button variant="primary" celebrate="Let's design it" onClick={create} loading={busy} disabled={!f.name.trim() || !f.projectId}>Create space</Button></>}>
         <div className="flex flex-col gap-4">
           <Field label="Venture"><Select value={f.projectId} onChange={(e) => setF({ ...f, projectId: e.target.value })}>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
           <Field label="Name"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={80} placeholder="Marketing site" /></Field>

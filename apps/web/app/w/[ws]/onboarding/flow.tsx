@@ -52,7 +52,7 @@ export function OnboardingFlow({ ws, firstName, workspaceName, credits }: { ws: 
         <div className="flex justify-between gap-2 pt-2">
           <Button variant="ghost" onClick={() => setStep(step - 1)} disabled={step === 0}>Back</Button>
           {step < 2 ? <Button variant="primary" onClick={() => setStep(step + 1)} disabled={step === 0 ? !f.workspaceName.trim() : !f.name.trim()} data-testid="onb-next">Continue<ArrowRight size={15} /></Button>
-            : <Button variant="accent" onClick={finish} loading={busy} data-testid="onb-finish">Open my venture<ArrowRight size={15} /></Button>}
+            : <Button variant="accent" celebrate="Let's make it happen!" onClick={finish} loading={busy} data-testid="onb-finish">Open my venture<ArrowRight size={15} /></Button>}
         </div>
       </div>
     </div>

@@ -5,6 +5,7 @@ import { billing, can, listProjects } from "@aitherly/core";
 import { design } from "@aitherly/module-design";
 import { buildStaticDocument } from "@aitherly/infra/render";
 import { Badge, EmptyState, PageHeader, Section, timeAgo } from "@/components/ui";
+import { intro } from "@/lib/sections";
 import { requireWorkspace, wsTx } from "@/lib/server/auth";
 import { NewSpace } from "./new-space";
 import { ScaledPreview } from "@/components/scaled-preview";
@@ -27,7 +28,7 @@ export default async function DesignHome({ params }: { params: Promise<{ ws: str
   const limit = plan.quotas.design_spaces ?? 2;
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader eyebrow="Module" title="Design Studio" description="Generate screens from your brief, then refine them in a visual editor. Generated HTML is sanitised before it is stored and runs in an isolated frame."
+      <PageHeader {...intro("design")}
         actions={can(principal, "design.write") && <NewSpace ws={ws} projects={projects.map((p) => ({ id: p.id, name: p.name }))} disabledReason={spaces.length >= limit ? `${plan.name} includes ${limit} design spaces` : null} />} />
       {!spaces.length && <EmptyState icon={<PenNib size={18} />} title="No design spaces yet" description="A design space holds the screens for one product surface, such as a website or a mobile app, with its own design tokens." />}
       {byProject.filter((x) => x.spaces.length).map(({ p, spaces: list }) => (

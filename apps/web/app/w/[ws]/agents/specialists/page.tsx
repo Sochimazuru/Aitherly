@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { can, listProjects } from "@aitherly/core";
 import { CATEGORIES, catalogueStats, directoryRows, enabledSpecialists, PRESETS, CATALOGUE_SOURCE } from "@aitherly/module-agents";
 import { PageHeader, ButtonLink } from "@/components/ui";
+import { intro } from "@/lib/sections";
 import { requireWorkspace, wsTx } from "@/lib/server/auth";
 import { SpecialistDirectory } from "./directory-client";
 
@@ -23,8 +24,7 @@ export default async function Specialists({ params }: { params: Promise<{ ws: st
   const stats = catalogueStats();
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="AI Agents" title="Specialists"
-        description={`${stats.total} specialists your agents can call on, from market research to accessibility. You never need all of them: the team channel and workflows pick the few that fit, and you can switch any of them off.`}
+      <PageHeader {...intro("specialists", { description: `${stats.total} specialists your agents can call on, from market research to accessibility. You never need all of them: the team channel and workflows pick the few that fit, and you can switch any of them off.` })}
         actions={<ButtonLink href="/app/agents/workflows" variant="primary">Plan a workflow</ButtonLink>} />
       <SpecialistDirectory ws={ws} rows={rows} categories={CATEGORIES} canManage={can(principal, "workspace.update")} canRun={can(principal, "run.start")}
         projects={projects.map((p: any) => ({ id: p.id, name: p.name }))} attribution={{ repository: CATALOGUE_SOURCE.repository, commit: CATALOGUE_SOURCE.commit.slice(0, 7), license: CATALOGUE_SOURCE.license }} />

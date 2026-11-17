@@ -137,7 +137,7 @@ function AskDialog({ ws, row, projects, onClose }: { ws: string; row: Row | null
   }
   return (
     <Dialog open={!!row} onClose={onClose} title={row ? `Ask the ${row.name}` : ""} description={row ? `Uses about ${row.credits} credit${row.credits === 1 ? "" : "s"}. The answer is saved on the venture.` : ""}
-      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" onClick={start} loading={busy} disabled={text.trim().length < 3}><Sparkle size={15} />Ask</Button></>}>
+      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" celebrate="Let's make it happen!" onClick={start} loading={busy} disabled={text.trim().length < 3}><Sparkle size={15} />Ask</Button></>}>
       <div className="flex flex-col gap-4">
         {projects.length > 0 && <Field label="Venture"><Select value={projectId} onChange={(e) => setProjectId(e.target.value)}><option value="">No venture (general)</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>}
         <Field label="What do you need?"><Textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} rows={4} placeholder="Be specific: who it is for and what you will decide with the answer." className="min-h-24" /></Field>

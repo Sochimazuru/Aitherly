@@ -4,6 +4,7 @@ import { can, getProject } from "@aitherly/core";
 import { getAgent, getThread } from "@aitherly/infra";
 import { agentsService } from "@aitherly/module-agents";
 import { PageHeader, Badge } from "@/components/ui";
+import { intro } from "@/lib/sections";
 import { requireWorkspace, wsPage, wsTx } from "@/lib/server/auth";
 import { ThreadView } from "./thread-view";
 
@@ -22,7 +23,7 @@ export default async function Thread({ params }: { params: Promise<{ ws: string;
   const label = (k: string) => names[k] ?? getAgent(k)?.displayName ?? k;
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader eyebrow={<Link href={`/app/agents`} className="hover:text-ink">Agents</Link>} title={t.thread.title}
+      <PageHeader {...intro("agents", { parents: [{ label: "Agent Workspace", href: "/app/agents" }], title: t.thread.title, description: t.thread.kind === "team" ? "The team channel picks the specialists that fit each message. Hand-offs and anything consequential wait for you." : "A direct conversation with one agent. Each message starts a run you can follow." })}
         actions={<><Badge>{t.thread.kind === "team" ? "Team channel" : "Direct"}</Badge>{project && <Link href={`/app/projects/${project.id}`}><Badge tone="spruce">{project.name}</Badge></Link>}</>} />
       <ThreadView
         ws={ws}

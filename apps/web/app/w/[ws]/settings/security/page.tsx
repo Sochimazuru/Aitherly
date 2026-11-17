@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { auth, providerStatus, SESSION_COOKIE } from "@aitherly/core";
 import { PageHeader } from "@/components/ui";
+import { intro } from "@/lib/sections";
 import { requireWorkspace } from "@/lib/server/auth";
 import { SecurityPanel } from "./security-panel";
 
@@ -22,7 +23,7 @@ export default async function SecurityPage({ params, searchParams }: { params: P
   const [c, sessions, current] = await Promise.all([auth.connections(user.user_id), auth.listSessions(token), auth.sessionByToken(token)]);
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader eyebrow="Settings" title="Security" description="How you sign in to Aitherly, where you are signed in, and your account's security history." />
+      <PageHeader {...intro("security", { parents: [{ label: "Settings", href: "/app/settings" }] })} />
       <SecurityPanel
         email={c.email} emailVerified={c.emailVerified} hasPassword={!!c.password} isDemo={user.is_demo}
         identities={c.identities.map((i) => ({ provider: i.provider, email: i.email, name: i.display_name, connectedAt: i.created_at }))}

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PageHeader, cx } from "@/components/ui";
+import { intro } from "@/lib/sections";
 
 const TABS = [
   { href: "/app/growth", label: "Overview", match: /\/growth$/ },
@@ -15,7 +16,7 @@ export function GrowthTabs() {
   const editing = /\/growth\/pages\//.test(path); // the page editor has its own header
   return (
     <>
-    {!editing && <PageHeader eyebrow="Module" title="Growth" description="Find your first customers with a landing page, an opt-in waitlist and outreach you send yourself." />}
+    {!editing && <PageHeader {...intro("growth")} />}
     <nav aria-label="Growth" className="-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1">
       {TABS.map((t) => {
         const on = t.match.test(path);

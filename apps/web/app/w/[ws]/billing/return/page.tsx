@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/ui";
+import { intro } from "@/lib/sections";
 import { requireWorkspace } from "@/lib/server/auth";
 import { VerifyPayment } from "./verify-payment";
 
@@ -39,7 +40,7 @@ export default async function PaymentReturn({
   const reference = paymentReference(sp.reference, sp.trxref);
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col gap-6">
-      <PageHeader title="Payment status" description="We confirm every payment directly with the payment provider before your plan or credits change." />
+      <PageHeader {...intro("billing", { parents: [{ label: "Billing & Usage", href: "/app/billing" }], title: "Payment status", description: "We confirm every payment directly with the payment provider before your plan or credits change." })} />
       <VerifyPayment ws={ws} reference={reference} />
     </div>
   );

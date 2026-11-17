@@ -3,6 +3,7 @@ import Link from "next/link";
 import { can, notFound } from "@aitherly/core";
 import { getAgent, getRun, listEvents, runChildren, runSteps, runToolCalls } from "@aitherly/infra";
 import { Badge, Card, CardHeader, Credits, KeyValue, PageHeader, StatusPill, timeAgo } from "@/components/ui";
+import { intro } from "@/lib/sections";
 import { RunLive } from "@/components/run-live";
 import { stepDoneLabel } from "@/lib/run-labels";
 import { toolInfo } from "@/lib/agent-tools";
@@ -30,8 +31,7 @@ export default async function RunPage({ params }: { params: Promise<{ ws: string
   const duration = run.started_at && run.finished_at ? `${((new Date(run.finished_at).getTime() - new Date(run.started_at).getTime()) / 1000).toFixed(1)} s` : "–";
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow={<Link href={`/app/runs`} className="hover:text-ink">Run history</Link>} title={spec?.name ?? agent?.displayName ?? run.agent_key}
-        description={spec?.description ?? agent?.description}
+      <PageHeader {...intro("activity", { parents: [{ label: "Activity", href: "/app/runs" }], title: spec?.name ?? agent?.displayName ?? run.agent_key, description: spec?.description ?? agent?.description ?? "" })}
         actions={<><StatusPill status={run.status} /><RunControls ws={ws} runId={run.id} status={run.status} canCancel={can(principal, "run.cancel")} canRetry={can(principal, "run.start") && !run.parent_run_id} threadId={run.thread_id} /></>} />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">

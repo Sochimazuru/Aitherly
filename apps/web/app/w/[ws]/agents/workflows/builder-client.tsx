@@ -115,7 +115,7 @@ export function WorkflowBuilder({ ws, presets, initialPresetId, initialPlan, pro
             <dt className="text-muted">Available</dt><dd className={`mono text-right ${short ? "text-danger" : ""}`}>{available}</dd>
           </dl>
           <p className="caption">Credits are held when it starts and you are charged only for the work completed; the rest is released. Steps run in parallel within a stage.</p>
-          {canRun && <Button variant="primary" onClick={start} loading={busy} disabled={!plan.activeSteps || short} data-testid="start-workflow"><Sparkle size={15} />Start {plan.name}</Button>}
+          {canRun && <Button variant="primary" celebrate="Let's make it happen!" onClick={start} loading={busy} disabled={!plan.activeSteps || short} data-testid="start-workflow"><Sparkle size={15} />Start {plan.name}</Button>}
           {short && <p className="caption text-danger">Not enough credits: switch some steps off or top up in Billing.</p>}
         </div>
         <div className="flex items-start gap-2 rounded-xl border border-line bg-surface p-3 text-[12.5px] text-ink-2"><Check size={14} className="mt-0.5 shrink-0 text-spruce" />Nothing is published, sent or paid for without your approval. Drafts and designs are saved for you to review.</div>

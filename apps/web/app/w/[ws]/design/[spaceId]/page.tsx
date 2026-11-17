@@ -5,6 +5,7 @@ import { design } from "@aitherly/module-design";
 import { buildStaticDocument } from "@aitherly/infra/render";
 import { listRuns } from "@aitherly/infra";
 import { Badge, Card, CardHeader, EmptyState, PageHeader, Section, timeAgo } from "@/components/ui";
+import { intro } from "@/lib/sections";
 import { requireWorkspace, wsPage, wsTx } from "@/lib/server/auth";
 import { isLive } from "@/lib/server/insights";
 import { GeneratePanel, TokensEditor, ExportAll } from "./space-client";
@@ -25,8 +26,7 @@ export default async function Space({ params }: { params: Promise<{ ws: string; 
   const canWrite = can(principal, "design.write");
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader eyebrow={<Link href={`/app/design`} className="hover:text-ink">Design Studio · {project.name}</Link>} title={space.name}
-        description={space.brief || undefined} actions={<><Badge>{space.platform}</Badge>{screens.length > 0 && <ExportAll ws={ws} spaceId={spaceId} screenIds={screens.map((s: any) => s.id)} />}</>} />
+      <PageHeader {...intro("design", { parents: [{ label: "Design Studio", href: "/app/design" }, { label: project.name }], title: space.name, description: space.brief || "A design space: its brand tokens, the screens generated from your brief, and their saved versions." })} actions={<><Badge>{space.platform}</Badge>{screens.length > 0 && <ExportAll ws={ws} spaceId={spaceId} screenIds={screens.map((s: any) => s.id)} />}</>} />
       {can(principal, "run.start") && <GeneratePanel ws={ws} spaceId={spaceId} liveRunId={live?.id ?? null} hasScreens={screens.length > 0} />}
       <Section title={`Screens (${screens.length})`} description="Open a screen to edit text, styles and layout. Every save is a new version you can restore.">
         {screens.length ? (

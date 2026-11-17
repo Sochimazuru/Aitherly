@@ -10,7 +10,7 @@ import { ipKey } from "./auth/primitives";
 export const LEGAL_VERSIONS = {
   terms: "2026-11-14",
   privacy: "2026-11-17",
-  dpa: "2026-11-14",
+  dpa: "2026-11-17",
   billing: "2026-11-14",
 } as const;
 export type LegalDocument = keyof typeof LEGAL_VERSIONS;

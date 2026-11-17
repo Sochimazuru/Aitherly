@@ -22,7 +22,7 @@ afterEach(() => {
 describe("Founder web research", () => {
   it("sends only a shortened segment and market phrase, not the full venture brief", () => {
     const q = buildFounderSearchQueries({
-      customer: "First-time founders; contact jane@example.com and call +234 801 234 5678",
+      customer: "First-time founders Secret Venture; contact jane@example.com and call +234 801 234 5678",
       market: "Nigeria; launch later in Lagos and across the world",
       ventureName: "Secret Venture",
       solution: "Sensitive product details",

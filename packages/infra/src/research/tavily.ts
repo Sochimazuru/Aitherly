@@ -1,0 +1,131 @@
+import { env } from "@aitherly/config";
+
+export type TavilySearchStatus = "ok" | "not_configured" | "dpa_required" | "unavailable" | "rate_limited";
+
+export interface WebResearchSource {
+  id: string;
+  title: string;
+  url: string;
+  domain: string;
+  snippet: string;
+  publishedAt: string | null;
+  score: number | null;
+}
+
+export interface TavilySearchResult {
+  status: TavilySearchStatus;
+  sources: WebResearchSource[];
+  accessedAt: string | null;
+  creditsUsed: number;
+}
+
+/**
+ * Server-side Tavily search. It only accepts a bounded query string, never a URL,
+ * and never fetches result URLs itself. The API key is never returned or logged.
+ *
+ * Search is disabled until the operator has both configured a key and confirmed
+ * that Aitherly's Tavily DPA is in place. Results are metadata/snippets only:
+ * no raw page content or Tavily-generated answer is requested.
+ */
+export async function searchTavily(
+  query: string,
+  sourcePrefix: "M" | "C",
+): Promise<TavilySearchResult> {
+  const config = env();
+  if (!config.TAVILY_API_KEY) return { status: "not_configured", sources: [], accessedAt: null, creditsUsed: 0 };
+  if (!config.TAVILY_DPA_CONFIRMED) return { status: "dpa_required", sources: [], accessedAt: null, creditsUsed: 0 };
+
+  const cleanQuery = query.replace(/[\\u0000-\\u001f\\u007f]/g, " ").replace(/\\s+/g, " ").trim().slice(0, 350);
+  if (!cleanQuery) return { status: "unavailable", sources: [], accessedAt: null, creditsUsed: 0 };
+
+  try {
+    const response = await fetch("https://api.tavily.com/search", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${config.TAVILY_API_KEY}`,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        query: cleanQuery,
+        topic: "general",
+        search_depth: "basic",
+        max_results: 5,
+        include_answer: false,
+        include_raw_content: false,
+        include_published_date: true,
+        include_usage: true,
+        safe_search: true,
+        language: "en",
+      }),
+      signal: AbortSignal.timeout(12_000),
+    });
+
+    if (!response.ok) {
+      return {
+        status: response.status === 429 || response.status === 432 ? "rate_limited" : "unavailable",
+        sources: [],
+        accessedAt: null,
+        creditsUsed: 0,
+      };
+    }
+
+    const body = await response.json() as {
+      results?: Array<{
+        title?: unknown; url?: unknown; content?: unknown; published_date?: unknown; score?: unknown;
+      }>;
+      usage?: { credits?: unknown };
+    };
+    const accessedAt = new Date().toISOString();
+    const sources: WebResearchSource[] = [];
+    for (const result of (Array.isArray(body.results) ? body.results : []).slice(0, 5)) {
+      const title = typeof result.title === "string" ? result.title.trim().slice(0, 180) : "";
+      const rawUrl = typeof result.url === "string" ? result.url : "";
+      const url = safePublicUrl(rawUrl);
+      if (!title || !url) continue;
+      let domain = "";
+      try { domain = new URL(url).hostname.toLowerCase(); } catch { continue; }
+      const snippet = typeof result.content === "string"
+        ? result.content.replace(/[\\u0000-\\u001f\\u007f]/g, " ").replace(/\\s+/g, " ").trim().slice(0, 1000)
+        : "";
+      sources.push({
+        id: `${sourcePrefix}${sources.length + 1}`,
+        title,
+        url,
+        domain,
+        snippet,
+        publishedAt: typeof result.published_date === "string" ? result.published_date.slice(0, 80) : null,
+        score: typeof result.score === "number" && Number.isFinite(result.score) ? result.score : null,
+      });
+    }
+    const usage = Number(body.usage?.credits ?? 0);
+    return {
+      status: "ok",
+      sources,
+      accessedAt,
+      creditsUsed: Number.isFinite(usage) && usage >= 0 ? Math.min(usage, 100) : 0,
+    };
+  } catch {
+    // Do not leak provider responses, search queries, keys or stack traces to run logs.
+    return { status: "unavailable", sources: [], accessedAt: null, creditsUsed: 0 };
+  }
+}
+
+function safePublicUrl(raw: string): string | null {
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    if (url.username || url.password) return null;
+    const host = url.hostname.toLowerCase();
+    if (
+      !host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
+      host === "::1" || host === "0.0.0.0" ||
+      /^127\\./.test(host) || /^10\\./.test(host) || /^192\\.168\\./.test(host) ||
+      /^169\\.254\\./.test(host) || /^172\\.(1[6-9]|2[0-9]|3[01])\\./.test(host)
+    ) return null;
+    url.hash = "";
+    return url.toString();
+  } catch {
+    return null;
+  }
+}

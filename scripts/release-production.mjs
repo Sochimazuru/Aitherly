@@ -284,7 +284,7 @@ for (const key of REMOVE_FROM_PROD) for (const e of all.filter((x) => x.key === 
 }
 console.log(`  ✓ Vercel Production: ${Object.keys(want).join(", ")} set; ${REMOVE_FROM_PROD.join(", ")} removed`);
 for (const [key, value] of Object.entries(want)) {
-  if (key === "AUTH_URL") continue; // the worker does not use AUTH_URL
+  if (key === "AUTH_URL" || LIVE_SECRETS.includes(key)) continue; // Paystack secrets belong only in Vercel
   const r = await render(`/services/${RENDER.worker}/env-vars/${key}`, { method: "PUT", body: { value } });
   if (!r.ok) abort(`Render: could not set ${key} on the production worker (${r.status}).`);
 }

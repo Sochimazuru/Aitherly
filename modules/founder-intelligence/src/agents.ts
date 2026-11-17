@@ -16,7 +16,7 @@ const ProjectRun = z.object({}).passthrough();
 const requireProject = (id: string | null) => { if (!id) throw new Error("This agent needs a venture"); return id; };
 
 // ── Tools ──────────────────────────────────────────────────────────────────────
-export const saveAnalysisTool: ToolDefinition<{ kind: string; content: unknown; provenance?: "ai_generated" | "calculated" | "simulated" | "web_researched" }> = {
+export const saveAnalysisTool: ToolDefinition<{ kind: string; content: unknown; provenance?: "ai_generated" | "calculated" | "simulated" | "web_researched" | "tool_result" }> = {
   key: "founder.save_analysis", module: "founder", title: "Save analysis", description: "Stores an analysis section on the venture.",
   argsSchema: z.object({ kind: z.string().max(60), content: z.unknown(), provenance: z.enum(["ai_generated", "calculated", "simulated", "web_researched"]).optional() }) as any,
   permissions: ["write_artifact"],

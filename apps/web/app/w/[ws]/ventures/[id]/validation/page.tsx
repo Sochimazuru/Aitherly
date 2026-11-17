@@ -92,9 +92,9 @@ export default async function Validation({ params }: { params: Promise<{ ws: str
                 <p className="text-sm leading-6 text-ink-2"><CitedText value={m.summary} /></p>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="flex flex-col gap-2"><div className="eyebrow">What is changing</div><ul className="flex flex-col gap-2 text-[13px] text-ink-2">{m.trends.map((t: string, i: number) => <li key={i} className="flex gap-2"><TrendUp size={15} className="mt-0.5 shrink-0 text-spruce" /><CitedText value={t} /></li>)}</ul></div>
-                  <div className="flex flex-col gap-2"><div className="eyebrow">Demand signals to collect</div><ul className="flex flex-col gap-2 text-[13px] text-ink-2">{m.demand_signals.map((d: any, i: number) => <li key={i}><span className="font-medium text-ink">{d.signal}.</span> <CitedText value={d.how} /></li>)}</ul></div>
+                  <div className="flex flex-col gap-2"><div className="eyebrow">Demand signals to collect</div><ul className="flex flex-col gap-2 text-[13px] text-ink-2">{m.demand_signals.map((d: any, i: number) => <li key={i}><span className="font-medium text-ink"><CitedText value={d.signal} />.</span> <CitedText value={d.how} /></li>)}</ul></div>
                 </div>
-                <div className="card-inset flex flex-col gap-1 p-3 text-[13px]"><div className="flex items-center gap-2"><span className="font-medium">Market sizing</span></div><span className="mono text-ink-2">{m.sizing.formula}</span><span className="text-ink-2"><CitedText value={m.sizing.example} /></span><span className="caption"><CitedText value={m.sizing.note} /></span></div>
+                <div className="card-inset flex flex-col gap-1 p-3 text-[13px]"><div className="flex items-center gap-2"><span className="font-medium">Market sizing</span></div><span className="mono text-ink-2"><CitedText value={m.sizing.formula} /></span><span className="text-ink-2"><CitedText value={m.sizing.example} /></span><span className="caption"><CitedText value={m.sizing.note} /></span></div>
               </div>
             </Card>
               <ResearchStatus status={researchStatus} />

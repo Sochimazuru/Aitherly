@@ -14,7 +14,11 @@ export default async function Specialists({ params }: { params: Promise<{ ws: st
   const projects = await wsTx(principal, "app_core", (tx) => listProjects(tx));
   // Which workflows use each specialist, for the details view.
   const inPresets: Record<string, string[]> = {};
-  for (const p of PRESETS) for (const st of p.stages) for (const step of st.steps) if (step.kind === "specialist") (inPresets[step.id] ??= []).includes(p.name) || inPresets[step.id].push(p.name);
+  for (const p of PRESETS) for (const st of p.stages) for (const step of st.steps) {
+    if (step.kind !== "specialist") continue;
+    const list = (inPresets[step.id] ??= []);
+    if (!list.includes(p.name)) list.push(p.name);
+  }
   const rows = directoryRows().map((r) => ({ ...r, enabled: enabled.has(r.id), presets: inPresets[r.id] ?? [] }));
   const stats = catalogueStats();
   return (

@@ -37,6 +37,7 @@ export async function searchTavily(
   const config = env();
   if (!config.TAVILY_SEARCH_ENABLED) return { status: "not_configured", sources: [], accessedAt: null, creditsUsed: 0 };
   if (!config.TAVILY_DPA_CONFIRMED) return { status: "dpa_required", sources: [], accessedAt: null, creditsUsed: 0 };
+  if (!config.TAVILY_NOTICE_PERIOD_COMPLETE) return { status: "notice_required", sources: [], accessedAt: null, creditsUsed: 0 };
   if (!config.TAVILY_API_KEY) return { status: "not_configured", sources: [], accessedAt: null, creditsUsed: 0 };
 
   const cleanQuery = query.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 350);

@@ -10,3 +10,4 @@ export { redactSecrets } from "./vault";
 export * as artifacts from "./artifacts";
 export * from "./adapters";
 export * from "./outbox";
+export { searchTavily, type TavilySearchResult, type TavilySearchStatus, type WebResearchSource } from "./research/tavily";

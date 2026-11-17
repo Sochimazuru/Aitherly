@@ -29,8 +29,9 @@ export async function searchTavily(
   sourcePrefix: "M" | "C",
 ): Promise<TavilySearchResult> {
   const config = env();
-  if (!config.TAVILY_API_KEY) return { status: "not_configured", sources: [], accessedAt: null, creditsUsed: 0 };
+  if (!config.TAVILY_SEARCH_ENABLED) return { status: "not_configured", sources: [], accessedAt: null, creditsUsed: 0 };
   if (!config.TAVILY_DPA_CONFIRMED) return { status: "dpa_required", sources: [], accessedAt: null, creditsUsed: 0 };
+  if (!config.TAVILY_API_KEY) return { status: "not_configured", sources: [], accessedAt: null, creditsUsed: 0 };
 
   const cleanQuery = query.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 350);
   if (!cleanQuery) return { status: "unavailable", sources: [], accessedAt: null, creditsUsed: 0 };

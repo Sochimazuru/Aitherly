@@ -2,7 +2,7 @@
 
 Status of the legal documents published at `/legal/*` and the work that code cannot do.
 Documents: Terms, Privacy, Cookies, AI Use and Output, Data Processing Addendum, Subprocessors,
-Legal Notice. Version for all: `2026-11-14` (`packages/core/src/legal.ts`, `LEGAL_VERSIONS`).
+Legal Notice. Terms, Cookies, AI Use and Output, Subprocessors and Legal Notice remain `2026-11-14`; the Privacy Policy and Data Processing Addendum are updated to `2026-11-17` (`packages/core/src/legal.ts`, `LEGAL_VERSIONS`).
 
 Operator, as published: CLASSY-TEK LTD (RC 1002758), Nigeria. Identity from the CAC status report
 supplied by the founder; current active status confirmed by the founder. Documents approved by

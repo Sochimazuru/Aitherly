@@ -85,9 +85,7 @@ projects:
               # Production OpenRouter key with its own USD 20 monthly limit (never the benchmark key).
               - key: OPENROUTER_API_KEY
                 sync: false
-              # Optional Tavily API key, worker only. Do not configure before its DPA is signed.
-              - key: TAVILY_API_KEY
-                sync: false
+              # TAVILY_API_KEY is added manually to the worker only after DPA and notice gates are complete.
               - key: RESEND_API_KEY
                 sync: false
               - key: EMAIL_FROM

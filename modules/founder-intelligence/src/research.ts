@@ -5,7 +5,7 @@ export function founderWebResearchEnabled(): boolean { return tavilySearchReady(
 
 export interface FounderWebResearch {
   provider: "Tavily";
-  status: "available" | "partial" | "not_configured" | "dpa_required" | "unavailable";
+  status: "available" | "partial" | "not_configured" | "dpa_required" | "notice_required" | "unavailable";
   accessedAt: string | null;
   creditsUsed: number;
   marketSources: WebResearchSource[];

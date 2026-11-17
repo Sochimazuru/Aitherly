@@ -4,4 +4,4 @@ ALTER TABLE founder.analysis
 
 ALTER TABLE founder.analysis
   ADD CONSTRAINT analysis_provenance_check
-  CHECK (provenance IN ('ai_generated', 'calculated', 'simulated', 'web_researched'));
+  CHECK (provenance IN ('ai_generated', 'calculated', 'simulated', 'web_researched', 'tool_result'));

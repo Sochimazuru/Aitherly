@@ -3,6 +3,7 @@ import { AppError, notFound, recordAudit, type Principal } from "@aitherly/core"
 import { isUuid, type Tx } from "@aitherly/db";
 import { listAgents, startRun } from "@aitherly/infra";
 import { ensureTeam } from "./agents";
+import { getSpecialist, memberKey } from "./catalogue";
 
 const a = <T>(tx: Tx, fn: () => Promise<T>) => tx.as("app_agents", fn);
 
@@ -47,7 +48,12 @@ export async function decideHandoff(tx: Tx, p: Principal, id: string, accept: bo
     return { runId: null };
   }
   const thread = await tx.as("app_runtime", () => tx.one<{ project_id: string | null }>("SELECT project_id FROM runtime.thread WHERE id = $1", [h.thread_id]));
-  const r = await startRun(tx, { agentKey: h.to_agent, input: { text: h.proposed_input?.text ?? "Continue" }, projectId: thread.project_id, threadId: h.thread_id, startedBy: p.userId, via: "api", idempotencyKey });
+  // Specialist hand-offs carry their context, task and expected deliverable, so nothing is asked twice.
+  const pi = h.proposed_input ?? {};
+  const input = h.to_agent === "agents.specialist"
+    ? { specialistId: pi.specialistId, text: pi.text ?? "Continue", findings: pi.findings ?? [], handoff: pi.handoff ?? undefined }
+    : { text: [pi.text ?? "Continue", pi.context ? `Context: ${pi.context}` : "", pi.deliverable ? `Expected: ${pi.deliverable}` : ""].filter(Boolean).join("\n\n").slice(0, 4000) };
+  const r = await startRun(tx, { agentKey: h.to_agent, input, projectId: thread.project_id, threadId: h.thread_id, startedBy: p.userId, via: "api", idempotencyKey });
   await a(tx, () => tx.query("UPDATE agents.handoff_suggestion SET status = 'accepted', accepted_run_id = $2 WHERE id = $1", [id, r.runId]));
   await recordAudit(tx, { action: "agents.handoff_accepted", actorKind: "user", actorId: p.userId, targetKind: "handoff", targetId: id, data: { runId: r.runId, to: h.to_agent } });
   return { runId: r.runId };
@@ -60,4 +66,18 @@ export function registry() {
     strategy: x.strategy, startableVia: x.startableVia, tools: x.tools, modelTier: x.modelTier, budget: x.budget,
     approvalPolicy: x.approvalPolicy, version: x.version,
   }));
+}
+
+/** Switch a catalogue specialist on or off for this workspace (stored as a team_member override; audited). */
+export async function setSpecialistEnabled(tx: Tx, p: Principal, specialistId: string, enabled: boolean) {
+  const s = getSpecialist(specialistId);
+  if (!s) throw notFound("Specialist");
+  const t = await ensureTeam(tx);
+  await a(tx, () => tx.query(
+    `INSERT INTO agents.team_member(workspace_id, team_id, agent_key, display_name, focus_note, enabled, position)
+     VALUES (nullif(current_setting('app.workspace_id', true), '')::uuid, $1, $2, $3, $4, $5, 1000)
+     ON CONFLICT (team_id, agent_key) DO UPDATE SET enabled = excluded.enabled`,
+    [t.id, memberKey(s.id), s.name, s.capabilities.slice(0, 3).join(", ").slice(0, 200), enabled]));
+  await recordAudit(tx, { action: "agents.specialist_toggled", actorKind: "user", actorId: p.userId, targetKind: "specialist", targetId: s.id, data: { enabled } });
+  return { id: s.id, enabled };
 }

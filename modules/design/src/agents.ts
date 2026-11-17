@@ -6,6 +6,8 @@ import { buildStaticDocument, PUBLIC_CSP } from "@aitherly/infra/render";
 import { env } from "@aitherly/config";
 import { createScreenWithVersion, saveAgentVersion, designContext, getScreen, serverParse } from "./service";
 import { SCREEN_KINDS, type ScreenKind } from "./mock";
+import { founder } from "@aitherly/module-founder";
+import { chooseKinds, visualDirection, type DesignBrief, type Discovery, type ScreenPlan } from "./archetypes";
 
 const saveScreenTool: ToolDefinition<{ spaceId: string; name: string; html: string }> = {
   key: "design.save_screen", module: "design", title: "Save screen", description: "Sanitises generated HTML and stores it as a new screen.",
@@ -44,32 +46,75 @@ const publishShareTool: ToolDefinition<{ screenId: string; slug: string }> = {
 
 export const designTools = [saveScreenTool, saveVersionTool, publishShareTool];
 
-export const generatorAgent: AgentDefinition<{ spaceId: string; prompt: string; count?: number }, { screens: string[] }> = {
-  key: "design.screen_generator", version: 1, module: "design", displayName: "Product Designer",
-  description: "Plans and draws screens from a description and your venture brief. Each screen is saved as soon as it is drawn.",
-  capabilities: ["Screen planning", "Screen drawing", "Saved one screen at a time"], strategy: "pipeline", startableVia: "module",
+/**
+ * Product Designer (pipeline v2). Specialist stages on the existing run engine, each a model task with a
+ * deterministic fallback and safety net:
+ *   A context (venture brief, design-space brief, saved price, competitors) → B discovery (product type,
+ *   audience, personality, conversion goal) → C UX architecture (sections and actions per screen) →
+ *   D visual direction (tokens stay the source of truth) → E draw each screen → F review (layout,
+ *   hierarchy, honesty, accessibility) → bounded refinement saved as a new version → G save and present.
+ * HTML is sanitised on save exactly as before; previews keep their isolation and CSP.
+ */
+export const REFINE_THRESHOLD = 80;
+export const MAX_REFINEMENTS = 2;
+export const generatorAgent: AgentDefinition<{ spaceId: string; prompt: string; count?: number }, { screens: string[]; reviews: { name: string; score: number; refined: boolean }[] }> = {
+  key: "design.screen_generator", version: 2, module: "design", displayName: "Product Designer",
+  description: "Understands the product and its audience, plans the UX, then draws, reviews and refines each screen in your design system. Every screen is saved with its versions.",
+  capabilities: ["Product and audience discovery", "UX architecture", "Screens in your design system", "Visual quality review", "Bounded refinement"], strategy: "pipeline", startableVia: "module",
   inputSchema: z.object({ spaceId: z.string().uuid(), prompt: z.string().min(3).max(2000), count: z.number().int().min(1).max(5).optional() }),
-  outputSchema: z.object({ screens: z.array(z.string()) }),
-  tools: ["design.save_screen"], modelTier: "deep",
-  budget: { maxCredits: 21, maxSteps: 16, timeoutSec: 300 }, approvalPolicy: { requireFor: ["publish"] },
-  estimateCredits: (i) => 1 + 4 * (i.count ?? 3),
-  prompt: "screen_generator/v1: plan screens; one primary action per screen; real copy from the brief; no lorem ipsum; no scripts.",
+  outputSchema: z.object({ screens: z.array(z.string()), reviews: z.array(z.object({ name: z.string(), score: z.number(), refined: z.boolean() })) }),
+  tools: ["design.save_screen", "design.save_version"], modelTier: "deep",
+  budget: { maxCredits: 40, maxSteps: 40, timeoutSec: 420 }, approvalPolicy: { requireFor: ["publish"] },
+  // Discovery (fast 1) + UX (fast 1) + per screen: draw (deep 4) + review (standard 2) + at most MAX_REFINEMENTS refinements (deep 4).
+  estimateCredits: (i) => { const n = i.count ?? 3; return 2 + n * 6 + Math.min(MAX_REFINEMENTS, n) * 4; },
+  prompt: "screen_generator/v2: discover → UX architecture → visual direction → draw → review → refine (bounded); tokens are the source of truth; no fabricated people, reviews or figures.",
   async execute(ctx) {
     const { spaceId, prompt, count } = ctx.run.input;
-    const space = await ctx.db("app_design", (tx) => tx.one("SELECT * FROM design.design_space WHERE id = $1", [spaceId]));
-    const dctx = await ctx.db("app_design", (tx) => designContext(tx, space.project_id, space.platform));
-    const plan = await ctx.model({ task: "design.plan_screens", tier: "fast", input: { prompt, platform: space.platform, count: count ?? 3, ctx: dctx }, stream: true, label: "Plan screens" });
-    const kinds = plan.data.kinds as ScreenKind[];
-    const ids: string[] = [];
-    for (const kind of kinds) {
-      const r = await ctx.model({ task: "design.screen", input: { kind, ctx: dctx, prompt }, label: `Draw: ${SCREEN_KINDS[kind]}` });
-      const saved = await ctx.tool("design.save_screen", { spaceId, name: SCREEN_KINDS[kind], html: r.data.html });
+    const n = count ?? 3;
+    const space = await ctx.db("app_design", (tx) => tx.one<{ project_id: string; platform: "web" | "mobile"; brief: string; design_system_id: string; name: string }>("SELECT * FROM design.design_space WHERE id = $1", [spaceId]));
+    const { tokens } = await ctx.db("app_design", (tx) => tx.one<{ tokens: any }>("SELECT tokens FROM design.design_system WHERE id = $1", [space.design_system_id]));
+    // A. Product context: venture brief + this space's brief + saved numbers and competitor names.
+    const base = await ctx.db("app_design", (tx) => designContext(tx, space.project_id, space.platform));
+    const extra = await ctx.db("app_founder", async (tx) => {
+      const num: any = await founder.latestNumbers(tx, space.project_id);
+      const comps: any[] = await founder.competitors(tx, space.project_id);
+      return { price: num?.spec?.price ?? null, unit: num?.spec?.unit ?? null, competitors: comps.slice(0, 5).map((c) => String(c.name)) };
+    });
+    const brief: DesignBrief = { ...base, spaceBrief: space.brief ?? "", price: extra.price != null ? Number(extra.price) : null, unit: extra.unit, competitors: extra.competitors };
+    await ctx.log(`Reading ${brief.name}${brief.spaceBrief ? " and this space's brief" : ""}`);
+    // B. Discovery.
+    const disc = await ctx.model({ task: "design.discovery", tier: "fast", input: { brief, prompt }, label: "Understand the product" });
+    const discovery = disc.data as Discovery;
+    await ctx.item("design_stage", { stage: "discovery", archetype: discovery.archetype, industry: discovery.industry, audience: discovery.audience, conversionGoal: discovery.conversionGoal });
+    // C. UX architecture.
+    const kinds = chooseKinds(discovery, `${prompt} ${brief.spaceBrief}`, space.platform, n);
+    const ux = await ctx.model({ task: "design.ux_architecture", tier: "fast", input: { brief, discovery, kinds }, label: "Plan the UX" });
+    const plans = ux.data.screens as ScreenPlan[];
+    await ctx.item("design_stage", { stage: "ux", screens: plans.map((pl) => ({ kind: pl.kind, sections: pl.sections })) });
+    // D. Visual direction from the space's tokens.
+    const visual = visualDirection(tokens, discovery);
+    // E–G. Draw, review, refine (bounded), save.
+    const ids: string[] = []; const reviews: { name: string; score: number; refined: boolean }[] = [];
+    let refinementsLeft = MAX_REFINEMENTS;
+    for (const plan of plans) {
+      const name = SCREEN_KINDS[plan.kind as ScreenKind] ?? plan.kind;
+      const r = await ctx.model({ task: "design.screen", input: { kind: plan.kind, ctx: brief, prompt, discovery, plan, visual }, label: `Draw: ${name}` });
+      const saved = await ctx.tool("design.save_screen", { spaceId, name, html: r.data.html });
       ids.push(saved.screenId);
-      await ctx.item("screen", { screenId: saved.screenId, name: SCREEN_KINDS[kind] });
       await ctx.markUsable();
+      const rev = await ctx.model({ task: "design.review", tier: "standard", input: { kind: plan.kind, html: r.data.html, tokens, platform: space.platform, plan }, label: `Review: ${name}` });
+      let score = Number(rev.data.score); let refined = false;
+      if (score < REFINE_THRESHOLD && refinementsLeft > 0 && rev.data.issues.length) {
+        refinementsLeft--;
+        const fix = await ctx.model({ task: "design.refine", input: { kind: plan.kind, html: r.data.html, issues: rev.data.issues, name: brief.name, plan, visual }, label: `Refine: ${name}` });
+        await ctx.tool("design.save_version", { screenId: saved.screenId, html: fix.data.html, note: `Refined after review: ${rev.data.issues.map((x: any) => x.code).join(", ")}`.slice(0, 200) });
+        score = Number(fix.data.score ?? score); refined = true;
+      }
+      reviews.push({ name, score, refined });
+      await ctx.item("screen", { screenId: saved.screenId, name, score, refined, issues: rev.data.issues.slice(0, 5) });
     }
-    await ctx.reply(`Drew ${ids.length} screen${ids.length === 1 ? "" : "s"}: ${kinds.map((k) => SCREEN_KINDS[k]).join(", ")}. Open one to edit it.`);
-    return { screens: ids };
+    await ctx.reply(`Drew ${ids.length} screen${ids.length === 1 ? "" : "s"} for a ${discovery.industry.toLowerCase()} product aimed at ${discovery.audience}, built around "${discovery.primaryAction}". Quality review: ${reviews.map((x) => `${x.name} ${x.score}/100${x.refined ? " (refined)" : ""}`).join(", ")}.`);
+    return { screens: ids, reviews };
   },
 };
 

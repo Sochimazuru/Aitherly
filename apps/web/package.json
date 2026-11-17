@@ -10,7 +10,7 @@
     "build:test": "AITHERLY_LOCAL_BUILD=true AITHERLY_DIST_DIR=.next-test next build",
     "start:test": "AITHERLY_LOCAL_BUILD=true AITHERLY_DIST_DIR=.next-test WEB_URL=http://localhost:3100 next start -p 3100 -H 127.0.0.1",
     "start:local": "AITHERLY_LOCAL_BUILD=true next start -p 3000 -H 127.0.0.1",
-    "build:prod": "next build"
+    "build:prod": "AITHERLY_LOCAL_BUILD=false AITHERLY_DIST_DIR=.next next build"
   },
   "dependencies": {
     "@aitherly/config": "workspace:*",

@@ -26,7 +26,11 @@ export default async function Agents({ params }: { params: Promise<{ ws: string 
   return (
     <div className="flex flex-col gap-8">
       <PageHeader eyebrow="Module" title="Agents" description="Start tasks, follow them live and keep the results. Every run goes through the same engine: credits are held up front, consequential actions wait for approval, and you can stop or retry any run."
-        actions={<ButtonLink href={`/app/runs`} variant="secondary">Run history</ButtonLink>} />
+        actions={<><ButtonLink href={`/app/runs`} variant="ghost">Run history</ButtonLink><ButtonLink href={`/app/agents/specialists`} variant="secondary">Specialists</ButtonLink><ButtonLink href={`/app/agents/workflows`} variant="primary">Workflows</ButtonLink></>} />
+      <Link href="/app/agents/workflows?preset=first_customer_launch" className="card flex flex-col gap-1 border-spruce/40 p-4 transition-colors hover:border-spruce sm:flex-row sm:items-center sm:justify-between">
+        <span className="flex flex-col gap-0.5"><span className="text-[14.5px] font-semibold">First Customer Launch</span><span className="text-[13px] text-ink-2">The recommended workflow for a new venture: a small team of specialists from validation to your first outreach. See the plan and the cost before it starts.</span></span>
+        <span className="shrink-0 text-[13px] font-medium text-spruce">Plan it →</span>
+      </Link>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-6">

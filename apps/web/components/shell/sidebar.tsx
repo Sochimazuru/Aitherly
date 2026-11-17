@@ -7,8 +7,7 @@ import { CaretUpDown, List, X, SignOut, Check, Plus, UserCircle } from "@phospho
 import {
   LayoutDashboardIcon, FolderKanbanIcon, CompassIcon, PenToolIcon, MegaphoneIcon, BotIcon, ActivityIcon, StampIcon, ListTodoIcon,
   CreditCardIcon, BellIcon, SettingsIcon, LifeBuoyIcon, SignpostIcon, ChevronDownIcon, SearchCheckIcon, UsersIcon, GavelIcon,
-  CalculatorIcon, TargetIcon, FileTextIcon, HomeIcon, LayersIcon, type LucideIcon,
-} from "lucide-react";
+  CalculatorIcon, TargetIcon, FileTextIcon, HomeIcon, LayersIcon, type LucideIcon, WorkflowIcon, UsersRoundIcon } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Avatar, Badge, Credits, Logo, cx } from "@/components/ui";
 import { api } from "@/lib/client/api";
@@ -70,7 +69,7 @@ function NavLinks({ base, counts, projects, onNavigate }: { base: string; counts
     const Icon = icon; const open = items.some(isOn);
     return (
       <li key={title}>
-        <Collapsible defaultOpen={open || title === "Founder Intelligence"} className="group/sub">
+        <Collapsible defaultOpen={open} className="group/sub">
           <CollapsibleTrigger data-tour={tour} className={cx(rowCls(open), "w-full text-left")}>
             <Icon className={cx("size-4 shrink-0 stroke-[1.75]", open ? "text-spruce" : "text-muted group-hover:text-ink-2")} />
             <span className="flex-1 truncate">{title}</span>
@@ -112,6 +111,8 @@ function NavLinks({ base, counts, projects, onNavigate }: { base: string; counts
         {nested("Design Studio", PenToolIcon, [{ href: "/design", label: "Design projects", icon: LayersIcon }], "nav-design")}
         {nested("AI Agents", BotIcon, [
           { href: "/agents", label: "Agent workspace", icon: BotIcon, exact: true },
+          { href: "/agents/workflows", label: "Workflows", icon: WorkflowIcon },
+          { href: "/agents/specialists", label: "Specialists", icon: UsersRoundIcon },
           { href: "/agents#tasks", label: "Tasks", icon: ListTodoIcon },
           { href: "/runs", label: "Activity", icon: ActivityIcon },
         ], "nav-agents")}

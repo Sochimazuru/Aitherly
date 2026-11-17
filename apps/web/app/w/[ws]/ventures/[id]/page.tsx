@@ -14,6 +14,8 @@ export default async function VentureOverview({ params }: { params: Promise<{ ws
   const brief = await wsTx(principal, "app_core", (tx) => getBrief(tx, id));
   const assumptions = await wsTx(principal, "app_founder", (tx) => founder.listAssumptions(tx, id));
   const prog = await ventureProgress(principal, id);
+  const analyses = await wsTx(principal, "app_founder", (tx) => founder.latestAnalyses(tx, id));
+  const specialistWork = Object.values(analyses as Record<string, any>).filter((a) => String(a.kind).startsWith("specialist.")).sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at));
   const canWrite = can(principal, "founder.write");
   const base = `/app/projects/${id}`;
   const link = (h: string) => (h === "design" ? `/app/design` : h === "growth" ? `/app/growth` : base + h);
@@ -37,6 +39,31 @@ export default async function VentureOverview({ params }: { params: Promise<{ ws
             ))}
           </ol>
         </Card>
+        <Card>
+          <CardHeader title="First Customer Launch" meta="Recommended workflow" />
+          <div className="flex flex-col gap-2 px-4 pb-4 text-[13px] text-ink-2">
+            <p>Validation, customer discovery, offer and pricing, presentation and acquisition, with a quality check. You choose which specialists take part and see the cost first.</p>
+            <Link href={`/app/agents/workflows?preset=first_customer_launch&project=${id}`} className="font-medium text-ink underline-offset-4 hover:underline">Plan it</Link>
+          </div>
+        </Card>
+        {specialistWork.length > 0 && (
+          <Section title="Specialist work">
+            <ul className="flex flex-col gap-2" data-testid="specialist-work">
+              {specialistWork.slice(0, 8).map((a) => (
+                <li key={a.kind}>
+                  <details className="card px-3 py-2.5 text-[13px]">
+                    <summary className="cursor-pointer list-none"><span className="font-medium">{a.content?.name ?? a.kind}</span><span className="caption block line-clamp-2">{a.content?.summary}</span></summary>
+                    <div className="mt-2 flex flex-col gap-2 text-ink-2">
+                      {(a.content?.deliverables ?? []).map((d: any, i: number) => <p key={i}><span className="font-medium text-ink">{d.title}: </span>{d.body}</p>)}
+                      {(a.content?.assumptions ?? []).length > 0 && <p className="caption">Assumptions: {a.content.assumptions.join(" ")}</p>}
+                      {a.run_id && <Link href={`/app/runs/${a.run_id}`} className="caption underline">Open the run</Link>}
+                    </div>
+                  </details>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
         <Section title="Linked work">
           <div className="flex flex-col gap-2 text-[13px]">
             <Link href={`/app/design`} className="card flex justify-between px-3 py-2.5 hover:border-line-strong"><span>Design spaces</span><span className="mono text-muted">{prog.spaces.length}</span></Link>

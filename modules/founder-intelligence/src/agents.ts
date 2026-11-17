@@ -32,7 +32,10 @@ export const saveAnalysisTool: ToolDefinition<{ kind: string; content: unknown; 
 export const founderWebResearchTool: ToolDefinition<{ customer: string; market: string; ventureName: string }> = {
   key: "founder.web_research", module: "founder", title: "Research public market sources",
   description: "Searches public web sources using only generalized customer-group and market/geography terms.",
-  argsSchema: z.object({ customer: z.string().max(300), market: z.string().max(300), ventureName: z.string().max(120) }),
+  // These are the founder's brief fields (up to the brief's own 2,000-character limit): context the tool
+  // reduces to a short search phrase. Only that phrase (<= 350 characters) leaves Aitherly, so a long
+  // market description never fails the validation run and is never sent in full.
+  argsSchema: z.object({ customer: z.string().max(2000), market: z.string().max(2000), ventureName: z.string().max(200) }),
   permissions: ["network_fetch"],
   untrustedOutput: true,
   needsApproval: async () => founderWebResearchEnabled(),

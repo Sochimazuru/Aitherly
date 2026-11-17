@@ -8,7 +8,8 @@ function Portal({ className, ...props }: React.ComponentProps<"div">) {
 	React.useEffect(() => {
 		setMounted(true);
 
-		const originalStyle = window.getComputedStyle(document.body).overflow;
+		// Restore the previous inline value (not the computed one), so closing leaves no inline override.
+		const originalStyle = document.body.style.overflow;
 		const scrollbarWidth =
 			window.innerWidth - document.documentElement.clientWidth;
 		const originalPaddingRight = document.body.style.paddingRight;

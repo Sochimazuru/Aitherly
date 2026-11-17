@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { resetEnvForTests } from "@aitherly/config";
 import { searchTavily, tavilySearchReady } from "@aitherly/infra";
 import { buildFounderSearchQueries } from "../../modules/founder-intelligence/src/research";
+import { founderWebResearchTool } from "../../modules/founder-intelligence/src/agents";
 
 const keys = ["TAVILY_API_KEY", "TAVILY_SEARCH_ENABLED", "TAVILY_DPA_CONFIRMED", "TAVILY_NOTICE_PERIOD_COMPLETE"] as const;
 
@@ -20,6 +21,19 @@ afterEach(() => {
 });
 
 describe("Founder web research", () => {
+  it("accepts a long market description (regression: market > 300 failed validation) and still sends a short query", () => {
+    const market = "Small and medium-sized independent restaurants, cafés and bakeries across Lagos, Abuja and Port Harcourt, ".repeat(16).slice(0, 1990);
+    const customer = "Owner-operators who run the kitchen themselves and order supplies weekly by phone or WhatsApp, ".repeat(12).slice(0, 1100);
+    expect(market.length).toBeGreaterThan(1500);
+    expect(() => founderWebResearchTool.argsSchema.parse({ customer, market, ventureName: "Kitchen Ledger" })).not.toThrow();
+    const q = buildFounderSearchQueries({ customer, market, ventureName: "Kitchen Ledger" })!;
+    expect(q.market.length).toBeLessThanOrEqual(350);
+    expect(q.competitors.length).toBeLessThanOrEqual(350);
+    expect(q.market).toContain("owner-operators");
+    // Beyond the brief's own limit the tool reports a clear validation error instead of a silent cut.
+    expect(() => founderWebResearchTool.argsSchema.parse({ customer, market: "x".repeat(2001), ventureName: "K" })).toThrow(/2000/);
+  });
+
   it("sends only a shortened segment and market phrase, not the full venture brief", () => {
     const q = buildFounderSearchQueries({
       customer: "First-time founders Secret Venture; contact jane@example.com and call +234 801 234 5678",

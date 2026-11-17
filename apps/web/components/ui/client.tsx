@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { X, CheckCircle, WarningCircle, Info } from "@phosphor-icons/react";
 import { buttonClass, cx, Spinner, type ButtonSize, type ButtonVariant } from "./index";
@@ -61,37 +62,64 @@ export function Dialog({ open, onClose, title, description, children, footer, wi
   const reduce = useReducedMotion();
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
+  // Callers pass inline closures; keep the latest in a ref so the open/close effect runs once per
+  // opening. (Depending on onClose re-ran the effect on every keystroke: its cleanup moved focus back
+  // to the trigger and the timer refocused the first field, so typing lost focus.)
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; }, [onClose]);
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { e.stopPropagation(); closeRef.current(); return; }
+      if (e.key !== "Tab" || !panel.current) return;
+      // Keep keyboard focus inside the dialog.
+      const items = [...panel.current.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter((el) => el.offsetParent !== null);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
     document.addEventListener("keydown", onKey);
-    setTimeout(() => panel.current?.querySelector<HTMLElement>("input,textarea,select,button[data-autofocus]")?.focus(), 30);
-    return () => { document.removeEventListener("keydown", onKey); prev?.focus?.(); };
-  }, [open, onClose]);
-  return (
+    const body = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const t = setTimeout(() => {
+      const root = panel.current;
+      if (!root || root.contains(document.activeElement)) return;
+      (root.querySelector<HTMLElement>("[data-autofocus],input:not([type=hidden]):not([disabled]),textarea:not([disabled]),select:not([disabled])") ?? root).focus();
+    }, 30);
+    return () => { clearTimeout(t); document.removeEventListener("keydown", onKey); document.body.style.overflow = body; prev?.focus?.(); };
+  }, [open]);
+  // Portal to <body>: a transformed ancestor (the route transition wrapper) would otherwise become the
+  // containing block for position:fixed, centring the dialog in the page instead of the viewport.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+  if (!mounted) return null;
+  return createPortal(
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby={id}>
-          <motion.div className="absolute inset-0 bg-black/70 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} onClick={onClose} />
-          <motion.div ref={panel}
+        // Above the app header, sidebar and drawers (z-50); below toasts (z-60) and the product tour (z-70).
+        <div className="fixed inset-0 z-[55] flex items-end justify-center p-0 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby={id}>
+          <motion.div className="absolute inset-0 bg-black/70 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} onClick={() => closeRef.current()} />
+          <motion.div ref={panel} tabIndex={-1} data-testid="dialog-panel"
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.98, transition: { duration: 0.15, ease: [0.7, 0, 0.84, 0] } }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className={cx("relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl border border-line bg-surface shadow-float sm:rounded-2xl", wide ? "sm:max-w-2xl" : "sm:max-w-lg")}>
-            <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
-              <div className="flex flex-col gap-0.5">
+            className={cx("relative flex max-h-[calc(100dvh-1rem)] w-full flex-col overflow-hidden rounded-t-2xl border border-line bg-surface shadow-float outline-none sm:max-h-[calc(100dvh-3rem)] sm:rounded-2xl", wide ? "sm:max-w-2xl" : "sm:max-w-lg")}>
+            <div className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-5 py-4">
+              <div className="flex min-w-0 flex-col gap-0.5">
                 <h2 id={id} className="text-base font-semibold">{title}</h2>
                 {description && <p className="text-[13px] text-muted">{description}</p>}
               </div>
-              <button type="button" onClick={onClose} className="-mr-1 rounded-md p-1 text-muted hover:bg-paper-2 hover:text-ink" aria-label="Close"><X size={16} /></button>
+              <button type="button" onClick={() => closeRef.current()} className="-mr-1 shrink-0 rounded-md p-1 text-muted hover:bg-paper-2 hover:text-ink" aria-label="Close"><X size={16} /></button>
             </div>
-            <div className="overflow-y-auto px-5 py-4">{children}</div>
-            {footer && <div className="flex justify-end gap-2 border-t border-line bg-surface-2 px-5 py-3">{footer}</div>}
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4" data-testid="dialog-body">{children}</div>
+            {footer && <div className="flex shrink-0 justify-end gap-2 border-t border-line bg-surface-2 px-5 py-3">{footer}</div>}
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 

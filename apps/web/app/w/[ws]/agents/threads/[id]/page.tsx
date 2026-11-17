@@ -30,7 +30,7 @@ export default async function Thread({ params }: { params: Promise<{ ws: string;
         kind={t.thread.kind}
         messages={t.messages.map((m: any) => ({ id: m.id, role: m.role, body: m.body, author: m.role === "user" ? m.author_name : label(m.agent_key ?? ""), runId: m.run_id, at: m.created_at, question: !!m.data?.question }))}
         runs={top.map((r) => ({ id: r.id, agent: label(r.agent_key), status: r.status, at: r.created_at, credits: r.credits_consumed }))}
-        handoffs={handoffs.map((h: any) => ({ id: h.id, from: label(h.from_agent), to: label(h.to_agent), toKey: h.to_agent, reason: h.reason, status: h.status }))}
+        handoffs={handoffs.map((h: any) => ({ id: h.id, from: label(h.from_agent), to: h.proposed_input?.targetName ?? label(h.to_agent), toKey: h.to_agent, reason: h.reason, status: h.status, credits: h.proposed_input?.estimatedCredits ?? null }))}
         team={team.filter((m: any) => m.enabled).map((m: any) => ({ key: m.agent_key, name: m.display_name }))}
         canRun={can(principal, "run.start")}
       />

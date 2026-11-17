@@ -29,7 +29,7 @@ export const saveAnalysisTool: ToolDefinition<{ kind: string; content: unknown; 
   },
 };
 
-export const founderWebResearchTool: ToolDefinition<{ customer: string; market: string }> = {
+export const founderWebResearchTool: ToolDefinition<{ customer: string; market: string; ventureName: string }> = {
   key: "founder.web_research", module: "founder", title: "Research public market sources",
   description: "Searches public web sources using only generalized customer-group and market/geography terms.",
   argsSchema: z.object({ customer: z.string().max(300), market: z.string().max(300), ventureName: z.string().max(120) }),

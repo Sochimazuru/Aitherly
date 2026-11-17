@@ -1,6 +1,7 @@
 /** Deterministic MOCK responses for the Agents workspace specialists. */
 import { registerMockResponder } from "@aitherly/infra";
 import { registerAgentSpecs } from "./prompts";
+import { registerSpecialistTasks } from "./specialist-tasks";
 
 export const SPECIALISTS = {
   "agents.analyst": { name: "Analyst", keywords: /number|price|cost|margin|revenue|profit|metric|data|forecast|unit/ },
@@ -16,6 +17,7 @@ const clause = (s: string) => (s || "").replace(/[.\s]+$/, "").split(/,|;| and /
 
 export function registerAgentResponders() {
   registerAgentSpecs();
+  registerSpecialistTasks();
   registerMockResponder("agents.route", (input: { text: string; enabled: SpecialistKey[]; mention?: string | null }) => {
     const t = input.text.toLowerCase();
     let pick = (input.mention && input.enabled.includes(input.mention as SpecialistKey) ? input.mention : null) as SpecialistKey | null;

@@ -8,6 +8,14 @@ import type { AgentDefinition, RunContext, ToolDefinition } from "@aitherly/infr
 import { getProject, getBrief } from "@aitherly/core";
 import { founder } from "@aitherly/module-founder";
 import { SPECIALISTS, type SpecialistKey } from "./mock";
+import { getAgent } from "@aitherly/infra";
+import { enabledByDefault, fromMemberKey, getSpecialist, memberKey, specialistCredits, SPECIALIST_CATALOGUE } from "./catalogue";
+import { recommendSpecialists } from "./catalogue/router";
+import { getPreset } from "./catalogue/workflows";
+import { specialistAgents, specialistTools } from "./specialists";
+
+/** Catalogue specialists performed by the three original team agents (routing keeps using those). */
+const TEAM_EQUIVALENT: Record<string, SpecialistKey> = { financial_analyst: "agents.analyst", copywriting_specialist: "agents.copywriter", project_planner: "agents.planner" };
 
 const TextInput = z.object({ text: z.string().trim().min(1).max(4000), mention: z.string().max(80).optional() });
 
@@ -35,23 +43,43 @@ const createTasksTool: ToolDefinition<{ tasks: string[]; assignee?: string }> = 
   },
 };
 
-const suggestHandoffTool: ToolDefinition<{ to: string; reason: string; text: string }> = {
-  key: "agents.suggest_handoff", module: "agents", title: "Suggest a hand-off", description: "Proposes that another team agent continues in the same thread. The user decides.",
-  argsSchema: z.object({ to: z.string().max(80), reason: z.string().max(300), text: z.string().max(4000) }),
+/**
+ * Hand-off: proposes that another team agent or catalogue specialist continues in the same thread. It
+ * carries the context (previous findings), the task and the expected deliverable plus the credit
+ * estimate, so the user never repeats themselves. The user still decides (accept or dismiss).
+ */
+const suggestHandoffTool: ToolDefinition<{ to: string; reason: string; text: string; context?: string; deliverable?: string; fromName?: string }> = {
+  key: "agents.suggest_handoff", module: "agents", title: "Suggest a hand-off", description: "Proposes that another team agent or specialist continues in the same thread. The user decides.",
+  argsSchema: z.object({ to: z.string().max(100), reason: z.string().max(400), text: z.string().max(4000), context: z.string().max(1500).optional(), deliverable: z.string().max(400).optional(), fromName: z.string().max(120).optional() }),
   permissions: ["write_artifact"],
   async execute(a, ctx) {
     if (!ctx.run.threadId) return { skipped: true };
+    const specId = fromMemberKey(a.to);
+    const spec = specId ? getSpecialist(specId) : null;
+    if (specId && !spec) return { skipped: true };
     return ctx.db("app_agents", async (tx) => {
-      const enabled = await tx.maybe("SELECT 1 FROM agents.team_member m JOIN agents.team t ON t.id = m.team_id WHERE t.project_id IS NULL AND m.agent_key = $1 AND m.enabled", [a.to]);
+      const row = await tx.maybe<{ enabled: boolean }>("SELECT m.enabled FROM agents.team_member m JOIN agents.team t ON t.id = m.team_id WHERE t.project_id IS NULL AND m.agent_key = $1", [a.to]);
+      const enabled = row ? row.enabled : !!spec && enabledByDefault(spec);
       if (!enabled) return { skipped: true };
+      const from = a.fromName ?? ctx.run.agentKey;
+      const proposed = spec
+        ? { text: a.text, specialistId: spec.id, findings: a.context ? [{ from, summary: a.context }] : [], handoff: { from, reason: a.reason, deliverable: a.deliverable }, estimatedCredits: specialistCredits(spec), targetName: spec.name }
+        : { text: a.text, context: a.context ?? null, deliverable: a.deliverable ?? null, estimatedCredits: getAgent(a.to)?.budget.maxCredits ?? null };
       return tx.one(`INSERT INTO agents.handoff_suggestion(workspace_id, thread_id, from_run_id, from_agent, to_agent, reason, proposed_input)
                      VALUES (nullif(current_setting('app.workspace_id', true), '')::uuid, $1, $2, $3, $4, $5, $6) RETURNING id`,
-        [ctx.run.threadId, ctx.run.id, ctx.run.agentKey, a.to, a.reason, JSON.stringify({ text: a.text })]);
+        [ctx.run.threadId, ctx.run.id, ctx.run.agentKey, spec ? "agents.specialist" : a.to, a.reason, JSON.stringify(proposed)]);
     });
   },
 };
 
-export const agentTools = [createTasksTool, suggestHandoffTool];
+export const agentTools = [createTasksTool, suggestHandoffTool, ...specialistTools];
+
+/** Specialists switched on for this workspace: catalogue defaults overridden by team_member rows. */
+export async function enabledSpecialists(tx: import("@aitherly/db").Tx): Promise<Set<string>> {
+  const rows = await tx.as("app_agents", () => tx.many<{ agent_key: string; enabled: boolean }>("SELECT m.agent_key, m.enabled FROM agents.team_member m JOIN agents.team t ON t.id = m.team_id WHERE t.project_id IS NULL AND m.agent_key LIKE 'specialist:%'"));
+  const over = new Map(rows.map((r) => [fromMemberKey(r.agent_key)!, r.enabled]));
+  return new Set(SPECIALIST_CATALOGUE.filter((s) => over.get(s.id) ?? enabledByDefault(s)).map((s) => s.id));
+}
 
 // ── Team presentation (schema agents) ──────────────────────────────────────────
 export const DEFAULT_TEAM: { key: SpecialistKey; name: string; focus: string }[] = [
@@ -112,11 +140,31 @@ export const routerAgent: AgentDefinition<z.infer<typeof TextInput>, { routedTo:
   description: "Reads your message and hands it to the right enabled team member. Mention an agent to choose yourself.",
   capabilities: ["Routing", "Mentions", "Hand-off suggestions"], strategy: "router", startableVia: "api",
   inputSchema: TextInput, outputSchema: z.object({ routedTo: z.string(), text: z.string() }),
-  tools: ["agents.suggest_handoff"], modelTier: "fast", budget: { maxCredits: 3, maxSteps: 6, maxChildren: 1, timeoutSec: 120 }, approvalPolicy: { requireFor: [] },
-  prompt: "team_router/v1: pick exactly one enabled agent; mentions override.",
+  tools: ["agents.suggest_handoff"], modelTier: "fast", budget: { maxCredits: 5, maxSteps: 6, maxChildren: 1, timeoutSec: 180 }, approvalPolicy: { requireFor: [] },
+  prompt: "team_router/v2: smallest useful set; catalogue specialists when no team agent covers it; mentions override; explain the choice.",
   async execute(ctx) {
     const members = await ctx.db("app_agents", async (tx) => { await ensureTeam(tx); return tx.many<{ agent_key: string; display_name: string }>(
-      "SELECT m.agent_key, m.display_name FROM agents.team_member m JOIN agents.team t ON t.id = m.team_id WHERE t.project_id IS NULL AND m.enabled ORDER BY m.position"); });
+      "SELECT m.agent_key, m.display_name FROM agents.team_member m JOIN agents.team t ON t.id = m.team_id WHERE t.project_id IS NULL AND m.enabled AND m.agent_key NOT LIKE 'specialist:%' ORDER BY m.position"); });
+    // A catalogue specialist answers when it is the best match and no team agent covers that role.
+    const mention = ctx.run.input.mention ?? null;
+    const mentioned = mention ? fromMemberKey(mention) : null;
+    const enabledSpecs = await ctx.db("app_agents", (tx) => enabledSpecialists(tx));
+    const rec = recommendSpecialists(ctx.run.input.text, { enabled: enabledSpecs, max: 2 });
+    const specId = mentioned && getSpecialist(mentioned) ? mentioned : !mention && rec.ids[0] && !TEAM_EQUIVALENT[rec.ids[0]] ? rec.ids[0] : null;
+    if (specId) {
+      const spec = getSpecialist(specId)!;
+      await ctx.log(`Routing to ${spec.name}. ${mentioned ? "You mentioned this specialist directly." : rec.why}${rec.names.length > 1 ? ` ${rec.names[1]} could also help.` : ""}`);
+      const [child] = await ctx.startChildren("agents.specialist", [{ specialistId: specId, text: ctx.run.input.text }], { perChildCredits: specialistCredits(spec) });
+      const [res] = await ctx.awaitChildren([child]);
+      if (res.status !== "succeeded") throw new Error(`${spec.name} could not finish: ${res.error?.message ?? res.status}`);
+      await ctx.markUsable();
+      const preset = rec.preset && !mentioned ? getPreset(rec.preset) : null;
+      await ctx.reply(`${spec.name}: ${res.output.summary}${preset ? `\n\nFor the whole job, the ${preset.name} workflow runs a small team in stages. Open Agents → Workflows to see the plan and its cost.` : ""}`);
+      if (ctx.run.threadId && res.output.handoff) {
+        await ctx.tool("agents.suggest_handoff", { to: memberKey(res.output.handoff.to), reason: res.output.handoff.reason, text: res.output.handoff.task, context: res.output.summary, deliverable: res.output.handoff.deliverable, fromName: spec.name });
+      }
+      return { routedTo: memberKey(specId), text: res.output.summary };
+    }
     if (!members.length) throw new Error("Every team member is disabled. Enable one in Team settings.");
     const enabled = members.map((m) => m.agent_key) as SpecialistKey[];
     const route = await ctx.model({ task: "agents.route", input: { text: ctx.run.input.text, enabled, mention: ctx.run.input.mention ?? null }, label: "Route message" });
@@ -200,4 +248,4 @@ export const assistantAgent: AgentDefinition<z.infer<typeof TextInput>, { text: 
   },
 };
 
-export const agentAgents = [analystAgent, copywriterAgent, plannerAgent, routerAgent, sprintAgent, pipelineAgent, assistantAgent];
+export const agentAgents = [analystAgent, copywriterAgent, plannerAgent, routerAgent, sprintAgent, pipelineAgent, assistantAgent, ...specialistAgents];

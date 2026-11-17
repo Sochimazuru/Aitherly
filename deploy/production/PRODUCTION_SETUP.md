@@ -79,7 +79,7 @@ Production deploys from `main`. Set these for the **Production** environment onl
 `DATABASE_SSL_CA`, `AITHERLY_LOCAL_KEK`, `AUTH_SECRET`, `AUTH_URL=https://app.theaitherly.com`,
 `WEB_URL=https://app.theaitherly.com`, `SITE_HOST_URL` (the production site host URL),
 `OPENROUTER_API_KEY`, `RESEND_API_KEY`, `EMAIL_FROM=Aitherly <no-reply@mail.theaitherly.com>`,
-`TAVILY_SEARCH_ENABLED=false`, `TAVILY_DPA_CONFIRMED=false` (no Tavily API key on Vercel),
+`TAVILY_SEARCH_ENABLED=false`, `TAVILY_DPA_CONFIRMED=false`, `TAVILY_NOTICE_PERIOD_COMPLETE=false` (no Tavily API key on Vercel),
 `PAYSTACK_TEST_SECRET_KEY`, `PAYSTACK_TEST_PUBLIC_KEY`, `GOOGLE_CLIENT_ID/SECRET`, `GITHUB_CLIENT_ID/SECRET`,
 `SUPPORT_EMAIL`, `PRIVACY_EMAIL`, `BILLING_EMAIL`, `CONTACT_INBOX` (Zoho aliases, once created),
 `ADMIN_EMAILS=mrsochimazuru@gmail.com` (verified sign-in only).

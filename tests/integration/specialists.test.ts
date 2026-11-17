@@ -147,7 +147,7 @@ describe("First Customer Launch workflow", () => {
     expect(drafts).toBeGreaterThan(0);
     // Quality gate verdict recorded; the planner's steps became tasks.
     const items = await owner(async (c) => (await c.query("SELECT data FROM runtime.run_event WHERE run_id = $1 AND type = 'item'", [runId])).rows.map((x) => x.data));
-    expect(items.some((x: any) => x.kind === "workflow_stage" && x.stage === "quality" && x.status === "done" && x.verdict)).toBe(true);
+    expect(items.some((x: any) => x.kind === "workflow_stage" && x.item.stage === "quality" && x.item.status === "done" && x.item.verdict), JSON.stringify(items.filter((x: any) => x.kind === "workflow_stage").map((x: any) => x.item))).toBe(true);
     const tasks = await as(T, "app_agents", (tx) => agentsService.tasks(tx));
     expect(tasks.length).toBeGreaterThan(0);
     // Credits: children carved from the workflow's hold; total charged equals the work done; the rest released.
@@ -169,7 +169,7 @@ describe("First Customer Launch workflow", () => {
     await drain(300);
     const r = await runRow(runId);
     expect(r.status).toBe("succeeded");
-    const items = await owner(async (c) => (await c.query("SELECT data FROM runtime.run_event WHERE run_id = $1 AND type = 'item' AND data->>'kind' = 'workflow_plan'", [runId])).rows[0].data);
+    const items = await owner(async (c) => (await c.query("SELECT data FROM runtime.run_event WHERE run_id = $1 AND type = 'item' AND data->>'kind' = 'workflow_plan'", [runId])).rows[0].data.item);
     expect(JSON.stringify(items)).not.toContain("founder.validation");
   });
 });

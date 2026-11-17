@@ -9,7 +9,7 @@ import { SPECIALIST_CATALOGUE, getSpecialist, specialistCredits, type Specialist
 
 const INTENTS: { re: RegExp; ids: string[]; preset?: string; why: string }[] = [
   { re: /\b(first (paying )?customers?|first sale|get (my )?first|launch plan|go to market|gtm)\b/i, ids: ["growth_strategist", "lead_generation_specialist"], preset: "first_customer_launch", why: "Getting the first customers is a multi-step job; the First Customer Launch workflow covers it end to end." },
-  { re: /\b(pric(e|ing)|how much (should|to) charge|willingness to pay|discount)\b/i, ids: ["pricing_strategist"], why: "This is a pricing decision." },
+  { re: /\b(pric(e|es|ing)|charg(e|ing)|how much|willingness to pay|discount|subscription fee)\b/i, ids: ["pricing_strategist"], why: "This is a pricing decision." },
   { re: /\b(unit economics|margin|break[- ]?even|cash ?flow|forecast|profit)\b/i, ids: ["financial_analyst"], why: "This needs the saved numbers and unit economics." },
   { re: /\b(interview|talk to (customers|users)|discovery call|customer research)\b/i, ids: ["customer_interview_coach"], why: "This is about learning from customers directly." },
   { re: /\b(competitor|alternatives?|competition)\b/i, ids: ["competitor_intelligence_specialist"], why: "This is about the alternatives your customers use." },

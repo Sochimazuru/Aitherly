@@ -1,4 +1,7 @@
-import { searchTavily, type TavilySearchStatus, type WebResearchSource } from "@aitherly/infra";
+import { searchTavily, tavilySearchReady, type TavilySearchStatus, type WebResearchSource } from "@aitherly/infra";
+
+/** Used by the tool approval gate: no approval interruption when the integration is off. */
+export function founderWebResearchEnabled(): boolean { return tavilySearchReady(); }
 
 export interface FounderWebResearch {
   provider: "Tavily";
@@ -45,7 +48,10 @@ export async function researchFounderMarket(input: { customer?: string; market?:
 }
 
 function safeTopic(value: string): string {
-  return value
+  // Keep only the first generic segment phrase. Do not forward supporting prose,
+  // company names, individual examples, or detailed descriptions from the full field.
+  const firstClause = value.split(/[;,\.\n]|\\b(?:who|without|especially|particularly|including|such as|for example)\\b/i)[0] ?? "";
+  return firstClause
     .replace(/https?:\/\/[^\s]+/gi, " ")
     .replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g, " ")
     .replace(/(?:\+?\d[\d ().-]{6,}\d)/g, " ")
@@ -53,7 +59,7 @@ function safeTopic(value: string): string {
     .replace(/[^\p{L}\p{N}\s-]/gu, " ")
     .split(/\s+/)
     .filter((word) => word.length > 2 && !STOP_WORDS.has(word))
-    .slice(0, 10)
+    .slice(0, 6)
     .join(" ");
 }
 

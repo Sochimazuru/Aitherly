@@ -17,6 +17,17 @@ export interface TavilySearchResult {
   sources: WebResearchSource[];
   accessedAt: string | null;
   creditsUsed: number;
+  /** Provider request reference, when Tavily returns one. */
+  requestId?: string | null;
+}
+
+export interface TavilySearchOptions {
+  maxResults?: number;
+  /** Restrict results to these domains (Tavily include_domains). */
+  includeDomains?: string[];
+  timeRange?: "day" | "week" | "month" | "year";
+  /** Tavily country boost for general searches (lower-case English country name). */
+  country?: string;
 }
 
 /** True only when the key, master switch, signed DPA and 30-day notice gate are all present. */
@@ -32,7 +43,8 @@ export function tavilySearchReady(): boolean {
  */
 export async function searchTavily(
   query: string,
-  sourcePrefix: "M" | "C",
+  sourcePrefix: string,
+  options: TavilySearchOptions = {},
 ): Promise<TavilySearchResult> {
   const config = env();
   if (!config.TAVILY_SEARCH_ENABLED) return { status: "not_configured", sources: [], accessedAt: null, creditsUsed: 0 };
@@ -40,11 +52,12 @@ export async function searchTavily(
   if (!config.TAVILY_NOTICE_PERIOD_COMPLETE) return { status: "notice_required", sources: [], accessedAt: null, creditsUsed: 0 };
   if (!config.TAVILY_API_KEY) return { status: "not_configured", sources: [], accessedAt: null, creditsUsed: 0 };
 
+  // eslint-disable-next-line no-control-regex -- deliberately strips control characters from third-party or user text
   const cleanQuery = query.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 350);
   if (!cleanQuery) return { status: "unavailable", sources: [], accessedAt: null, creditsUsed: 0 };
 
-  try {
-    const response = await fetch("https://api.tavily.com/search", {
+  const maxResults = Math.min(Math.max(1, options.maxResults ?? 5), 8);
+  const post = () => fetch("https://api.tavily.com/search", {
       method: "POST",
       headers: {
         Authorization: "Bearer " + config.TAVILY_API_KEY,
@@ -55,7 +68,10 @@ export async function searchTavily(
         query: cleanQuery,
         topic: "general",
         search_depth: "basic",
-        max_results: 5,
+        max_results: maxResults,
+        ...(options.includeDomains?.length ? { include_domains: options.includeDomains.slice(0, 50) } : {}),
+        ...(options.timeRange ? { time_range: options.timeRange } : {}),
+        ...(options.country ? { country: options.country } : {}),
         include_answer: false,
         include_raw_content: false,
         include_published_date: true,
@@ -65,6 +81,11 @@ export async function searchTavily(
       }),
       signal: AbortSignal.timeout(12_000),
     });
+  try {
+    // One bounded retry for transient failures (network, 5xx). Rate limits are not retried.
+    let response: Response;
+    try { response = await post(); } catch { await new Promise((r) => setTimeout(r, 800)); response = await post(); }
+    if (response.status >= 500) { await new Promise((r) => setTimeout(r, 800)); response = await post(); }
 
     if (!response.ok) {
       return {
@@ -80,10 +101,11 @@ export async function searchTavily(
         title?: unknown; url?: unknown; content?: unknown; published_date?: unknown; score?: unknown;
       }>;
       usage?: { credits?: unknown };
+      request_id?: unknown;
     };
     const accessedAt = new Date().toISOString();
     const sources: WebResearchSource[] = [];
-    for (const result of (Array.isArray(body.results) ? body.results : []).slice(0, 5)) {
+    for (const result of (Array.isArray(body.results) ? body.results : []).slice(0, maxResults)) {
       const title = typeof result.title === "string" ? result.title.trim().slice(0, 180) : "";
       const rawUrl = typeof result.url === "string" ? result.url : "";
       const url = safePublicUrl(rawUrl);
@@ -91,6 +113,7 @@ export async function searchTavily(
       let domain = "";
       try { domain = new URL(url).hostname.toLowerCase(); } catch { continue; }
       const snippet = typeof result.content === "string"
+        // eslint-disable-next-line no-control-regex -- deliberately strips control characters from third-party or user text
         ? result.content.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 1000)
         : "";
       sources.push({
@@ -109,6 +132,7 @@ export async function searchTavily(
       sources,
       accessedAt,
       creditsUsed: Number.isFinite(usage) && usage >= 0 ? Math.min(usage, 100) : 0,
+      requestId: typeof body.request_id === "string" ? body.request_id.slice(0, 80) : null,
     };
   } catch {
     // Do not leak provider responses, search queries, keys or stack traces to run logs.

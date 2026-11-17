@@ -5,6 +5,25 @@ import type { RunStatus, WorkspaceRole } from "@aitherly/contracts";
 
 export type ToolPermission = "read_project" | "write_artifact" | "network_fetch" | "external_message" | "spend" | "publish";
 export type ModelTier = "fast" | "standard" | "deep";
+
+/**
+ * Internet access an agent may use, enforced in code by the run engine and the web research service.
+ * An agent without a policy has no internet access. Prompts cannot widen it: the agent's identity
+ * comes from the run record, never from model output or a request parameter.
+ */
+export type WebAccessLevel = "none" | "search_only" | "search_and_fetch" | "official_sources_only";
+export type ResearchCategory = "market" | "competitors" | "customer_discussions" | "industry_benchmarks" | "official_statistics" | "regulation";
+export interface AgentWebPolicy {
+  accessLevel: WebAccessLevel;
+  /** What the agent may research; a search must name one of these. */
+  allowedResearchCategories: ResearchCategory[];
+  /** Domains the agent may search and retrieve, in addition to official sources for official_sources_only. Empty = any public domain. */
+  allowedDomains: string[];
+  maxQueriesPerTask: number;
+  maxResultsPerQuery: number;
+  /** Pages the agent may retrieve per run (0 for search-only). */
+  maxSourcesPerTask: number;
+}
 export type Strategy = "single" | "fanout" | "router" | "handoff" | "pipeline";
 
 export interface ToolContext {
@@ -95,6 +114,8 @@ export interface AgentDefinition<I = any, O = any> {
   modelTier: ModelTier;
   budget: { maxCredits: number; maxSteps: number; maxChildren?: number; timeoutSec: number };
   approvalPolicy: { requireFor: ToolPermission[] };
+  /** Internet access policy. Absent means no internet access at all. */
+  webAccess?: AgentWebPolicy;
   /** Versioned prompt template text (hashed into runtime.agent_version). */
   prompt: string;
   /** Credits to hold at T1. Defaults to budget.maxCredits. */

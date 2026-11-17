@@ -2,7 +2,10 @@ import Link from "next/link";
 import { PageTitle, Grid, Stat, Panel, DataTable, Breakdown, Note, fmt } from "@/components/admin/kit";
 import { RangePicker } from "@/components/admin/range-picker";
 import { ExportLink } from "@/components/admin/actions";
+import { webPolicyFor } from "@aitherly/infra";
 import { adminPage, adminRead, agentInfo, parseRange, sp1, type SearchParams } from "@/lib/server/admin";
+
+const WEB_LABEL = { none: "None", search_only: "Search only", search_and_fetch: "Search and read sources", official_sources_only: "Official sources only" } as const;
 
 export const metadata = { title: "Agent execution" };
 
@@ -28,6 +31,7 @@ export default async function AgentOps({ searchParams }: { searchParams: Promise
         <DataTable rows={rows} rowKey={(x: any) => x.agent_key} minWidth={showTech ? 1180 : 980} empty="No runs in this period." columns={[
           { key: "n", label: "Specialist", render: (x: any) => <Link href={`/admin/ai/runs?agent=${encodeURIComponent(x.agent_key)}&range=${r.key}`} className="flex flex-col hover:underline underline-offset-4"><span className="font-medium">{x.info.name}</span><span className="line-clamp-1 max-w-[320px] text-xs text-muted-foreground">{x.info.description}</span></Link> },
           { key: "m", label: "Module", render: (x: any) => x.info.module },
+          { key: "web", label: "Internet access", render: (x: any) => { const l = webPolicyFor(x.agent_key).accessLevel; return <span className={l === "none" ? "text-muted-foreground" : "text-spruce"}>{WEB_LABEL[l]}</span>; } },
           { key: "r", label: "Runs", align: "right", render: (x: any) => fmt.int(x.runs) },
           { key: "s", label: "Success", align: "right", render: (x: any) => fmt.pct(n(x.succeeded), n(x.succeeded) + n(x.failed) + n(x.cancelled)) },
           { key: "f", label: "Failed", align: "right", render: (x: any) => <span className={n(x.failed) ? "text-ember" : undefined}>{fmt.int(x.failed)}</span> },

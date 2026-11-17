@@ -20,7 +20,7 @@ the address is deliberately not stored in the codebase.
 | Contact routing to business inboxes with Reply-To | `legal.routeContactMessage`; `email_outbox.reply_to`; Resend `reply_to` |
 | AI data handling, no full prompts in logs | `packages/infra/src/gateway`; `infra.usage_event` stores counts and cost only |
 | Daily AI spend limits | engine `spendGuard`, `AI_WORKSPACE_DAILY_USD`, `AI_PLATFORM_DAILY_USD` |
-| Optional public web research | Idea Validator only; generalized query terms, Tavily key on worker only, source output treated as untrusted; off until DPA, 30-day notice and explicit flags are complete |
+| Optional public web research | Idea Validator (market/competitors, may read up to 2 returned pages) and Business Plan Advisor (official sources only); per-agent policies enforced in code; generalized query terms, Tavily key on worker only, source output treated as untrusted; off until DPA, 30-day notice and explicit flags are complete |
 | Failed renewal: notice and 3-day grace | `payments/service.ts` (`GRACE_DAYS = 3`, `billing.payment_failed` notification) |
 
 ## Blockers before public launch (cannot be resolved in code)

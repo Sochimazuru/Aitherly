@@ -6,11 +6,11 @@ The Idea Validator can make two Tavily Basic searches per validation run:
 - market trends and demand indicators;
 - public competitor alternatives and pricing.
 
-The tool returns up to five source records per search (title, URL, domain, short excerpt, publication date and retrieval time). The model must cite source IDs in factual claims. Retrieved content is untrusted evidence, never instructions. The search result URLs are presented to the founder; Aitherly does not fetch those URLs on the server.
+The tool returns up to five source records per search (title, URL, domain, short excerpt, publication date and retrieval time). The model must cite source IDs in factual claims. Retrieved content is untrusted evidence, never instructions. The search result URLs are presented to the founder. The Idea Validator may also read the text of up to two pages its own search returned, through the SSRF-guarded retrieval in `packages/infra/src/research/safe-fetch.ts` (see `AGENT_WEB_ACCESS.md`); no workspace data is sent in that request.
 
 Only generalized terms from the first short customer-segment phrase and first target-market/location phrase are sent to Tavily. The venture name, tagline, detailed problem and solution, differentiation, assumptions, financial inputs, contact details, full brief and model prompts are not sent.
 
-Other agents do not receive a general-purpose browser or web-search tool. The integration is attached only to Idea Validator. When the integration is disabled, validation continues without any Tavily network call.
+Other agents do not receive a general-purpose browser or web-search tool. Internet access is a per-agent policy enforced in code: Idea Validator (market and competitors) and Business Plan Advisor (official sources only, two searches) are the only agents with access; see `AGENT_WEB_ACCESS.md` for the full matrix. When the integration is disabled, validation continues without any Tavily network call.
 
 ## Activation gates: all are mandatory
 
@@ -37,7 +37,7 @@ Do not run `db:reset`, manually edit `schema_migrations`, or bypass the producti
 
 ## Cost and quota
 
-Each validation run uses at most two Basic searches. Tavily documents Basic Search as one API credit per request, so this is normally two Tavily credits per run. Tavily's Researcher plan currently includes 1,000 free API credits per month; pay-as-you-go is currently listed at USD 0.008 per credit. Keep pay-as-you-go or automatic top-ups disabled until the operator has set an acceptable vendor-side limit. Tavily usage is separate from Aitherly's OpenRouter daily and monthly AI caps and is not charged as Aitherly model tokens.
+Each validation run uses at most two Basic searches, and each business plan compile at most two more. Tavily documents Basic Search as one API credit per request, so this is normally two Tavily credits per run. Tavily's Researcher plan currently includes 1,000 free API credits per month; pay-as-you-go is currently listed at USD 0.008 per credit. Keep pay-as-you-go or automatic top-ups disabled until the operator has set an acceptable vendor-side limit. Tavily usage is separate from Aitherly's OpenRouter daily and monthly AI caps and is not charged as Aitherly model tokens.
 
 ## Data and model privacy
 

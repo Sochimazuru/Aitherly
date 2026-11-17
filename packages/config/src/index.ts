@@ -77,6 +77,8 @@ const schema = z
     TAVILY_DPA_CONFIRMED: bool.default("false"),
     /** True only after at least 30 days of prior subprocessor notice have elapsed. */
     TAVILY_NOTICE_PERIOD_COMPLETE: bool.default("false"),
+    /** Per-workspace ceiling on outbound web searches in any 24 hours, across all agents. */
+    WEB_RESEARCH_DAILY_SEARCHES: z.coerce.number().int().min(0).max(1000).default(40),
     /** Model per tier, OpenRouter "provider/model" ids. Defaults chosen from the 2026-11 benchmark (deploy/production/FINAL_LAUNCH_HANDOFF.md). */
     AI_MODEL_FAST: z.string().regex(/^[a-z0-9-]+\/[a-z0-9._:-]+$/, "AI_MODEL_* must be an OpenRouter provider/model id.").default("anthropic/claude-haiku-5.5"),
     AI_MODEL_STANDARD: z.string().regex(/^[a-z0-9-]+\/[a-z0-9._:-]+$/, "AI_MODEL_* must be an OpenRouter provider/model id.").default("google/gemini-3.1-flash-lite"),

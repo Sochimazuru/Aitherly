@@ -5,7 +5,6 @@ import { Badge, Card, CardHeader, EmptyState, Section, Provenance, cx, timeAgo }
 import { RunAction } from "@/components/run-action";
 import { serviceFacts } from "@/lib/server/site-facts";
 import { requireWorkspace, wsTx } from "@/lib/server/auth";
-import { Badge, Card, CardHeader, EmptyState, Section, Provenance, cx, timeAgo } from "@/components/ui";
 import { latestRun, isLive } from "@/lib/server/insights";
 
 function CitedText({ value }: { value: string }) {
@@ -89,12 +88,16 @@ export default async function Validation({ params }: { params: Promise<{ ws: str
                 <div className="flex items-center gap-2"><Provenance kind="ai_generated" /><span className="caption">AI synthesis. Source IDs link to the retrieved public pages.</span></div>
                 <p className="text-sm leading-6 text-ink-2"><CitedText value={m.summary} /></p>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="flex flex-col gap-2"><div className="eyebrow">What is changing</div><ul className="flex flex-col gap-2 text-[13px] text-ink-2">{m.trends.map((t: string, i: number) => <li key={i} className="flex gap-2"><TrendUp size={15} className="mt-0.5 shrink-0 text-spruce" />{t}</li>)}</ul></div>
-                  <div className="flex flex-col gap-2"><div className="eyebrow">Demand signals to collect</div><ul className="flex flex-col gap-2 text-[13px] text-ink-2">{m.demand_signals.map((d: any, i: number) => <li key={i}><span className="font-medium text-ink">{d.signal}.</span> {d.how}</li>)}</ul></div>
+                  <div className="flex flex-col gap-2"><div className="eyebrow">What is changing</div><ul className="flex flex-col gap-2 text-[13px] text-ink-2">{m.trends.map((t: string, i: number) => <li key={i} className="flex gap-2"><TrendUp size={15} className="mt-0.5 shrink-0 text-spruce" /><CitedText value={t} /></li>)}</ul></div>
+                  <div className="flex flex-col gap-2"><div className="eyebrow">Demand signals to collect</div><ul className="flex flex-col gap-2 text-[13px] text-ink-2">{m.demand_signals.map((d: any, i: number) => <li key={i}><span className="font-medium text-ink">{d.signal}.</span> <CitedText value={d.how} /></li>)}</ul></div>
                 </div>
-                <div className="card-inset flex flex-col gap-1 p-3 text-[13px]"><div className="flex items-center gap-2"><span className="font-medium">Market sizing</span></div><span className="mono text-ink-2">{m.sizing.formula}</span><span className="text-ink-2">{m.sizing.example}</span><span className="caption">{m.sizing.note}</span></div>
+                <div className="card-inset flex flex-col gap-1 p-3 text-[13px]"><div className="flex items-center gap-2"><span className="font-medium">Market sizing</span></div><span className="mono text-ink-2">{m.sizing.formula}</span><span className="text-ink-2"><CitedText value={m.sizing.example} /></span><span className="caption"><CitedText value={m.sizing.note} /></span></div>
               </div>
             </Card>
+            <div className="flex flex-col gap-3">
+              <ResearchStatus status={researchStatus} />
+              <ResearchSources sources={marketSources} accessedAt={research?.accessedAt ?? null} title="Market sources" />
+            </div>
             {opp && (
               <Card>
                 <CardHeader title="Opportunity score" />
@@ -109,17 +112,18 @@ export default async function Validation({ params }: { params: Promise<{ ws: str
             )}
           </div>
 
-          <Section title="Alternatives your customers have" description={comps[0] ? "Archetypes, not researched companies. Replace them with real names you have checked." : undefined}>
+          <Section title="Alternatives your customers have" description={competitorSources.length ? "Named competitors and source-backed claims are linked below. The status quo and do-it-yourself options remain alternatives, not companies." : "No named competitor sources were retrieved. Treat these as archetypes, not researched companies."}>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {comps.map((c: any) => (
                 <Card key={c.id} className="flex flex-col gap-3 p-4">
-                  <div className="flex items-start justify-between gap-2"><div><div className="title-card">{c.name}</div><div className="caption">{c.category} · {c.price_note}</div></div>
+                  <div className="flex items-start justify-between gap-2"><div><div className="title-card"><CitedText value={c.name} /></div><div className="caption">{c.category} · <CitedText value={c.price_note} /></div></div>
                     <span className="flex items-center gap-0.5" title={`Threat ${c.threat} of 5`} aria-label={`Threat ${c.threat} of 5`}>{[1, 2, 3, 4, 5].map((i) => <span key={i} className={cx("h-3 w-1.5 rounded-sm", i <= c.threat ? "bg-ember" : "bg-paper-2")} />)}</span></div>
-                  <p className="text-[13px] text-ink-2">{c.positioning}</p>
+                  <p className="text-[13px] text-ink-2"><CitedText value={c.positioning} /></p>
                   <div className="grid grid-cols-2 gap-3 text-[12.5px]"><div><div className="caption mb-1">Strengths</div><ul className="flex flex-col gap-1 text-ink-2">{c.strengths.map((s: string) => <li key={s}>+ {s}</li>)}</ul></div><div><div className="caption mb-1">Weaknesses</div><ul className="flex flex-col gap-1 text-ink-2">{c.weaknesses.map((s: string) => <li key={s}>− {s}</li>)}</ul></div></div>
                 </Card>
               ))}
             </div>
+            <ResearchSources sources={competitorSources} accessedAt={competitorResearch?.accessedAt ?? null} title="Competitor sources" />
           </Section>
 
           {seg && (

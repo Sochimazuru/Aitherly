@@ -19,7 +19,7 @@ export function repoRoot(start = process.cwd()): string {
  * Credentials that must never exist inside tests or local test builds (browser tests), even though the
  * developer's .env may hold them: live payment keys and real AI keys. Tests set their own fakes explicitly.
  */
-export const NEVER_IN_TESTS = ["PAYSTACK_SECRET_KEY", "PAYSTACK_PUBLIC_KEY", "OPENROUTER_API_KEY", "AITHERLY_BENCH_OPENROUTER_API_KEY"] as const;
+export const NEVER_IN_TESTS = ["PAYSTACK_SECRET_KEY", "PAYSTACK_PUBLIC_KEY", "OPENROUTER_API_KEY", "AITHERLY_BENCH_OPENROUTER_API_KEY", "TAVILY_API_KEY"] as const;
 
 let loaded = false;
 function loadFiles() {
@@ -69,6 +69,10 @@ const schema = z
     AI_PROVIDER: z.enum(["openrouter"]).default("openrouter"),
     /** Platform OpenRouter key (a secret: hosting secret managers only). Give it its own monthly limit at OpenRouter. */
     OPENROUTER_API_KEY: z.string().regex(/^sk-or-/, "OPENROUTER_API_KEY must be an OpenRouter key (sk-or-…).").optional(),
+    /** Tavily search key: worker-only. Queries are generalized and only sent after DPA confirmation. */
+    TAVILY_API_KEY: z.string().min(1).optional(),
+    /** Set true only after the operator has obtained and signed Tavily's GDPR DPA. */
+    TAVILY_DPA_CONFIRMED: bool.default("false"),
     /** Model per tier, OpenRouter "provider/model" ids. Defaults chosen from the 2026-11 benchmark (deploy/production/FINAL_LAUNCH_HANDOFF.md). */
     AI_MODEL_FAST: z.string().regex(/^[a-z0-9-]+\/[a-z0-9._:-]+$/, "AI_MODEL_* must be an OpenRouter provider/model id.").default("anthropic/claude-haiku-5.5"),
     AI_MODEL_STANDARD: z.string().regex(/^[a-z0-9-]+\/[a-z0-9._:-]+$/, "AI_MODEL_* must be an OpenRouter provider/model id.").default("google/gemini-3.1-flash-lite"),

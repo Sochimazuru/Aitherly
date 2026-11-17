@@ -72,6 +72,7 @@ const schema = z
     /** Tavily search key: worker-only. Queries are generalized and only sent after DPA confirmation. */
     TAVILY_API_KEY: z.string().min(1).optional(),
     /** Set true only after the operator has obtained and signed Tavily's GDPR DPA. */
+    TAVILY_SEARCH_ENABLED: bool.default("false"),
     TAVILY_DPA_CONFIRMED: bool.default("false"),
     /** Model per tier, OpenRouter "provider/model" ids. Defaults chosen from the 2026-11 benchmark (deploy/production/FINAL_LAUNCH_HANDOFF.md). */
     AI_MODEL_FAST: z.string().regex(/^[a-z0-9-]+\/[a-z0-9._:-]+$/, "AI_MODEL_* must be an OpenRouter provider/model id.").default("anthropic/claude-haiku-5.5"),

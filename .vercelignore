@@ -1,0 +1,37 @@
+# Never upload credentials or local environment files.
+.env
+.env.*
+**/.env
+**/.env.*
+supabase/.temp/
+supabase/.branches/
+
+# Local build outputs and workspace caches.
+.turbo/
+**/.turbo/
+.next/
+**/.next/
+.next-test/
+**/.next-test/
+node_modules/
+**/node_modules/
+coverage/
+**/coverage/
+playwright-report/
+test-results/
+
+# Local-only media, datasets, and database artifacts.
+Product_lunch_vids/
+**/Product_lunch_vids/
+.data/
+**/.data/
+.pgdata/
+**/.pgdata/
+pgdata/
+**/pgdata/
+scripts/llm-benchmark/out/
+**/scripts/llm-benchmark/out/
+*.dump
+*.backup
+*.pgdump
+*.sql.gz

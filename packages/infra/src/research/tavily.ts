@@ -19,7 +19,7 @@ export interface TavilySearchResult {
   creditsUsed: number;
 }
 
-/** True only when the API key, signed-DPA confirmation and master switch are all present. */
+/** True only when the key, master switch, signed DPA and 30-day notice gate are all present. */
 export function tavilySearchReady(): boolean {
   const config = env();
   return Boolean(config.TAVILY_SEARCH_ENABLED && config.TAVILY_DPA_CONFIRMED && config.TAVILY_NOTICE_PERIOD_COMPLETE && config.TAVILY_API_KEY);

@@ -112,3 +112,72 @@ test("specialist directory and workflow builder", async ({ page }) => {
   await expect.poll(async () => Number((await estimate.locator("dd").nth(3).innerText()).trim())).toBe(before - 4);
   await expect(page.getByTestId("stage-quality")).toContainText("Quality gate");
 });
+
+test.describe("dashboard redesign", () => {
+  test("sidebar groups, icons, nested AI Agents, active state and remembered collapse", async ({ page }) => {
+    await signInAs(page, "maya");
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/app/agents/tasks");
+    const nav = page.getByRole("navigation", { name: "Workspace" }).first();
+    for (const g of ["Workspace", "Build a business", "Your account"]) await expect(nav.getByRole("button", { name: g, exact: true })).toBeVisible();
+    for (const l of ["Agent Workspace", "Workflows", "Specialists", "Tasks", "Activity"]) await expect(nav.getByRole("link", { name: l, exact: true })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Tasks", exact: true })).toHaveAttribute("aria-current", "page");
+    for (const l of ["Overview", "Projects", "Design Studio", "Growth", "Profile", "Billing & Usage", "Settings"]) await expect(nav.getByRole("link", { name: l, exact: true }).first()).toBeVisible();
+    // Every navigation link carries an icon.
+    const missing = await nav.locator("a").evaluateAll((as) => as.filter((a) => !a.querySelector("svg") && !a.textContent?.includes("Current project") && !a.textContent?.includes("Create your first")).map((a) => a.textContent));
+    expect(missing).toEqual([]);
+    // Collapse "Your account" and keep it collapsed after a reload.
+    await nav.getByRole("button", { name: "Your account", exact: true }).click();
+    await expect(nav.getByRole("link", { name: "Billing & Usage", exact: true })).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole("navigation", { name: "Workspace" }).first().getByRole("link", { name: "Billing & Usage", exact: true })).toHaveCount(0);
+    await page.getByRole("navigation", { name: "Workspace" }).first().getByRole("button", { name: "Your account", exact: true }).click();
+  });
+
+  test("every section opens with a breadcrumb, a title, an icon and one specific sentence", async ({ page }) => {
+    await signInAs(page, "maya");
+    const seen = new Set<string>();
+    for (const path of ["/app/projects", "/app/founder", "/app/design", "/app/agents", "/app/agents/workflows", "/app/agents/specialists", "/app/agents/tasks", "/app/runs", "/app/growth", "/app/approvals", "/app/billing", "/app/profile", "/app/notifications", "/app/settings"]) {
+      await page.goto(path);
+      const h = page.getByTestId("page-header").first();
+      await expect(h.getByRole("navigation", { name: "Breadcrumb" }), path).toBeVisible();
+      await expect(h.getByRole("heading", { level: 1 }), path).toBeVisible();
+      const sentence = (await h.locator("p").first().innerText()).trim();
+      expect(sentence.length, path).toBeGreaterThan(20);
+      expect(seen.has(sentence), `${path} repeats another page's description`).toBe(false);
+      seen.add(sentence);
+    }
+  });
+
+  test("secondary billing detail is folded; amounts and the plan stay visible", async ({ page }) => {
+    await signInAs(page, "maya");
+    await page.goto("/app/billing");
+    await expect(page.getByTestId("billing-summary")).toBeVisible();
+    await expect(page.getByText("Plans and credit top-ups")).toBeVisible();
+    const ledger = page.getByTestId("disclosure").filter({ hasText: "Credit ledger" });
+    await expect(ledger.locator("table")).toBeHidden();
+    await ledger.locator("summary").click();
+    await expect(ledger.locator("table")).toBeVisible();
+  });
+
+  test("primary CTA: hover phrase and flying plane without layout shift; reduced motion keeps the plane still", async ({ page }) => {
+    await signInAs(page, "maya");
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/app/agents/workflows");
+    const cta = page.getByTestId("start-workflow");
+    await expect(cta).toBeVisible();
+    const name = await cta.evaluate((b) => b.getAttribute("aria-label") ?? b.textContent);
+    const before = await cta.boundingBox();
+    await cta.hover();
+    await expect(cta.locator("[aria-hidden=true]", { hasText: "Let's make it happen!" })).toHaveCSS("opacity", "1");
+    expect(await cta.locator(".plane-icon").evaluate((el) => getComputedStyle(el).animationName)).toBe("plane-takeoff");
+    const after = await cta.boundingBox();
+    expect(Math.abs(after!.width - before!.width)).toBeLessThan(1);
+    expect(await cta.getAttribute("aria-label")).toBe(null);
+    expect(name).toContain("Start");
+    await page.mouse.move(0, 0);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await cta.hover();
+    expect(await cta.locator(".plane-icon").evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+  });
+});

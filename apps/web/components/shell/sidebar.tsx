@@ -43,6 +43,35 @@ function usePersistentOpen(key: string, initial: boolean, force?: boolean): [boo
   return [open, (v: boolean) => { setOpen(v); try { localStorage.setItem(`aitherly.nav.${key}`, v ? "1" : "0"); } catch { /* ignore */ } }];
 }
 
+function Nested({ id, title, icon: Icon, items, tour, isOn, row }: { id: string; title: string; icon: LucideIcon; items: NavItem[]; tour?: string; isOn: (n: NavItem) => boolean; row: (n: NavItem, depth?: number) => React.ReactNode }) {
+  const active = items.some(isOn);
+  const [open, setOpen] = usePersistentOpen(`sub.${id}`, active, active);
+  return (
+    <li>
+      <Collapsible open={open} onOpenChange={setOpen} className="group/sub">
+        <CollapsibleTrigger data-tour={tour} className={cx(rowCls(active), "w-full text-left")}>
+          <Icon aria-hidden="true" className={cx("size-4 shrink-0 stroke-[1.75]", active ? "text-spruce" : "text-muted group-hover:text-ink-2")} />
+          <span className="flex-1 truncate">{title}</span>
+          <ChevronDownIcon aria-hidden="true" className="size-3.5 text-faint transition-transform duration-200 group-data-[state=closed]/sub:-rotate-90" />
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <ul className="mt-0.5 flex flex-col gap-0.5">{items.map((n) => row(n, 1))}</ul>
+        </CollapsibleContent>
+      </Collapsible>
+    </li>
+  );
+}
+
+function Group({ id, label, children, extra }: { id: string; label: string; children: React.ReactNode; extra?: React.ReactNode }) {
+  const [open, setOpen] = usePersistentOpen(`group.${id}`, true);
+  return (
+    <Collapsible open={open} onOpenChange={setOpen} className="group/nav flex flex-col gap-1">
+      <CollapsibleTrigger className={labelCls}>{label}<ChevronDownIcon aria-hidden="true" className="size-3.5 transition-transform duration-200 group-data-[state=closed]/nav:-rotate-90" /></CollapsibleTrigger>
+      <CollapsibleContent>{extra}<ul className="flex flex-col gap-0.5">{children}</ul></CollapsibleContent>
+    </Collapsible>
+  );
+}
+
 /**
  * Navigation in the founder's order of work:
  *   WORKSPACE: overview and projects.
@@ -72,34 +101,6 @@ function NavLinks({ base, counts, projects, onNavigate }: { base: string; counts
       </li>
     );
   };
-  function Nested({ id, title, icon: Icon, items, tour }: { id: string; title: string; icon: LucideIcon; items: NavItem[]; tour?: string }) {
-    const active = items.some(isOn);
-    const [open, setOpen] = usePersistentOpen(`sub.${id}`, active, active);
-    return (
-      <li>
-        <Collapsible open={open} onOpenChange={setOpen} className="group/sub">
-          <CollapsibleTrigger data-tour={tour} aria-label={`${title}: ${open ? "collapse" : "expand"}`} className={cx(rowCls(active), "w-full text-left")}>
-            <Icon aria-hidden="true" className={cx("size-4 shrink-0 stroke-[1.75]", active ? "text-spruce" : "text-muted group-hover:text-ink-2")} />
-            <span className="flex-1 truncate">{title}</span>
-            <ChevronDownIcon aria-hidden="true" className="size-3.5 text-faint transition-transform duration-200 group-data-[state=closed]/sub:-rotate-90" />
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <ul className="mt-0.5 flex flex-col gap-0.5">{items.map((n) => row(n, 1))}</ul>
-          </CollapsibleContent>
-        </Collapsible>
-      </li>
-    );
-  }
-  function Group({ id, label, children, extra }: { id: string; label: string; children: React.ReactNode; extra?: React.ReactNode }) {
-    const [open, setOpen] = usePersistentOpen(`group.${id}`, true);
-    return (
-      <Collapsible open={open} onOpenChange={setOpen} className="group/nav flex flex-col gap-1">
-        <CollapsibleTrigger className={labelCls}>{label}<ChevronDownIcon aria-hidden="true" className="size-3.5 transition-transform duration-200 group-data-[state=closed]/nav:-rotate-90" /></CollapsibleTrigger>
-        <CollapsibleContent>{extra}<ul className="flex flex-col gap-0.5">{children}</ul></CollapsibleContent>
-      </Collapsible>
-    );
-  }
-
   const founder: NavItem[] = current ? [
     { href: "/founder", label: "Overview", icon: LightbulbIcon, exact: true },
     { href: `${pb}/validation`, label: "Validation", icon: SearchCheckIcon },
@@ -132,9 +133,9 @@ function NavLinks({ base, counts, projects, onNavigate }: { base: string; counts
         <Link href={`${base}/projects?new=1`} onClick={onNavigate} className="mb-1.5 flex items-center gap-2 rounded-lg border border-dashed border-line px-2.5 py-2 text-[13px] text-muted transition-colors hover:text-ink">Create your first project</Link>
       )}>
         {current && row({ href: pb, label: "Project Overview", icon: BriefcaseIcon, exact: true })}
-        <Nested id="founder" title="Founder Intelligence" icon={LightbulbIcon} items={founder} tour="nav-founder" />
+        <Nested id="founder" title="Founder Intelligence" icon={LightbulbIcon} items={founder} tour="nav-founder" isOn={isOn} row={row} />
         {row({ href: "/design", label: "Design Studio", icon: PaletteIcon, tour: "nav-design" })}
-        <Nested id="agents" title="AI Agents" icon={BotIcon} items={agents} tour="nav-agents" />
+        <Nested id="agents" title="AI Agents" icon={BotIcon} items={agents} tour="nav-agents" isOn={isOn} row={row} />
         {row({ href: "/growth", label: "Growth", icon: TrendingUpIcon, tour: "nav-growth" })}
         {row({ href: "/approvals", label: "Approvals", icon: ClipboardCheckIcon, count: "approvals" })}
       </Group>

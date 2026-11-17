@@ -30,6 +30,21 @@ export default async function DesignHome({ params }: { params: Promise<{ ws: str
     <div className="flex flex-col gap-8">
       <PageHeader {...intro("design")}
         actions={can(principal, "design.write") && <NewSpace ws={ws} projects={projects.map((p) => ({ id: p.id, name: p.name }))} disabledReason={spaces.length >= limit ? `${plan.name} includes ${limit} design spaces` : null} />} />
+      <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" aria-label="How Design Studio works" data-testid="design-process">
+        {[
+          ["Design space", "One product surface, such as a website or app"],
+          ["Brand", "Colours, type and spacing every screen uses"],
+          ["Screens", "Generated from your project brief"],
+          ["Preview", "See each screen at real size, safely isolated"],
+          ["Versions", "Every save is kept; go back any time"],
+          ["Refine", "Edit visually or ask for a targeted change"],
+        ].map(([t, b], i) => (
+          <li key={t} className="flex flex-col gap-0.5 rounded-xl border border-line bg-surface px-3 py-2.5">
+            <span className="text-[12px] text-faint"><span className="mono">{i + 1}</span> · <span className="font-medium text-ink">{t}</span></span>
+            <span className="text-[12.5px] leading-snug text-muted">{b}</span>
+          </li>
+        ))}
+      </ol>
       {!spaces.length && <EmptyState icon={<PenNib size={18} />} title="No design spaces yet" description="A design space holds the screens for one product surface, such as a website or a mobile app, with its own design tokens." />}
       {byProject.filter((x) => x.spaces.length).map(({ p, spaces: list }) => (
         <Section key={p.id} title={p.name} description={`${list.length} space${list.length === 1 ? "" : "s"}`}>

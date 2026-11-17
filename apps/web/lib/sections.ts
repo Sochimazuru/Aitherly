@@ -4,7 +4,7 @@
  * `intro("key")` into <PageHeader>, so titles and explanations stay consistent and specific.
  */
 import {
-  LayoutDashboardIcon, FolderIcon, BriefcaseIcon, LightbulbIcon, PaletteIcon, BotIcon, MessageSquareIcon, WorkflowIcon, UsersIcon,
+  LayoutDashboardIcon, FolderIcon, BriefcaseIcon, LightbulbIcon, PaletteIcon, MessageSquareIcon, WorkflowIcon, UsersIcon,
   ListChecksIcon, ActivityIcon, TrendingUpIcon, ClipboardCheckIcon, CircleUserIcon, CreditCardIcon, BellIcon, SettingsIcon, ShieldIcon,
   type LucideIcon,
 } from "lucide-react";

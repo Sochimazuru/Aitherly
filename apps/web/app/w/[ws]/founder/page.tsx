@@ -19,6 +19,13 @@ const TOOLS = [
   { tab: "plan", title: "Business plan", body: "Editable, versioned, with a computed verdict" },
 ];
 
+/** Research and validation, then numbers and strategy, then the saved knowledge the rest of Aitherly builds on. */
+const GROUPS = [
+  { title: "Research & validate", body: "Is this worth building, and for whom?", tabs: ["validation", "panel", "board"] },
+  { title: "Numbers & strategy", body: "Can it make money, and how will you win?", tabs: ["numbers", "strategy"] },
+  { title: "Saved business knowledge", body: "The plan your agents and designs build on.", tabs: ["plan"] },
+];
+
 export default async function FounderHome({ params }: { params: Promise<{ ws: string }> }) {
   const { ws } = await params;
   const { principal } = await requireWorkspace(ws);
@@ -33,7 +40,7 @@ export default async function FounderHome({ params }: { params: Promise<{ ws: st
   return (
     <div className="flex flex-col gap-8">
       <PageHeader {...intro("founder")} />
-      {!rows.length ? <EmptyState icon={<Compass size={18} />} title="No ventures yet" description="Create a venture to start." action={<ButtonLink href={`/app/projects?new=1`} variant="primary">New venture</ButtonLink>} /> : rows.map(({ p, prog, n, board }) => (
+      {!rows.length ? <EmptyState icon={<Compass size={18} />} title="No projects yet" description="Create a project and describe the idea; Founder Intelligence then researches and tests it with you." action={<ButtonLink href={`/app/projects?new=1`} variant="primary">New project</ButtonLink>} /> : rows.map(({ p, prog, n, board }) => (
         <Section key={p.id} title={<Link href={`/app/projects/${p.id}`} className="hover:underline">{p.name}</Link>} description={p.tagline}
           actions={prog.verdict && <Badge tone={prog.verdict === "Profitable" ? "spruce" : "amber"}>Verdict: {prog.verdict}</Badge>}>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
@@ -42,17 +49,22 @@ export default async function FounderHome({ params }: { params: Promise<{ ws: st
             <Card className="flex flex-col gap-1 p-4"><span className="caption">Contribution per unit</span><span className="mono text-2xl font-semibold">{n ? `$${n.contribution.toFixed(2)}` : "–"}</span></Card>
             <Card className="flex flex-col gap-1 p-4"><span className="caption">Board backing</span><span className="mono text-2xl font-semibold">{board.length ? `${board.filter((b: any) => b.stance === "back").length}/${board.length}` : "–"}</span></Card>
           </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {TOOLS.map((t) => {
-              const done = prog.steps.find((s) => s.href === `/${t.tab}`)?.done;
-              return (
-                <Link key={t.tab} href={`/app/projects/${p.id}/${t.tab}`} className="group flex items-center gap-3 rounded-xl border border-line bg-surface px-3.5 py-3 transition-colors hover:border-line-strong">
-                  <span className={cx("size-2 shrink-0 rounded-full", done ? "bg-spruce" : "bg-line-strong")} aria-label={done ? "Done" : "Not done"} />
-                  <span className="flex min-w-0 flex-1 flex-col"><span className="text-[13.5px] font-medium">{t.title}</span><span className="truncate text-[12.5px] text-muted">{t.body}</span></span>
-                  <ArrowRight size={15} className="shrink-0 text-faint group-hover:text-ink" />
-                </Link>
-              );
-            })}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3" data-testid="founder-groups">
+            {GROUPS.map((g) => (
+              <div key={g.title} className="flex flex-col gap-2">
+                <div className="flex flex-col"><span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-faint">{g.title}</span><span className="caption">{g.body}</span></div>
+                {TOOLS.filter((t) => g.tabs.includes(t.tab)).map((t) => {
+                  const done = prog.steps.find((s) => s.href === `/${t.tab}`)?.done;
+                  return (
+                    <Link key={t.tab} href={`/app/projects/${p.id}/${t.tab}`} className="group flex items-center gap-3 rounded-xl border border-line bg-surface px-3.5 py-3 transition-colors hover:border-line-strong">
+                      <span className={cx("size-2 shrink-0 rounded-full", done ? "bg-spruce" : "bg-line-strong")} aria-hidden="true" />
+                      <span className="flex min-w-0 flex-1 flex-col"><span className="text-[13.5px] font-medium">{t.title}<span className="sr-only">{done ? " (done)" : " (not done yet)"}</span></span><span className="truncate text-[12.5px] text-muted">{t.body}</span></span>
+                      <ArrowRight size={15} className="shrink-0 text-faint group-hover:text-ink" />
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
           </div>
         </Section>
       ))}

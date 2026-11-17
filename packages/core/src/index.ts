@@ -9,6 +9,7 @@ export type { Reservation, Plan, PaymentProvider, ProviderEvent } from "./billin
 export { MockPaymentProvider } from "./billing";
 export * as payments from "./payments/service";
 export * as fx from "./payments/fx";
+export * as paymentReadiness from "./payments/readiness";
 export type { PaymentGateway, VerifiedPayment, NormalizedEvent, PaymentMode } from "./payments/types";
 export { PaystackGateway } from "./payments/paystack";
 export { FlutterwaveGateway } from "./payments/flutterwave";

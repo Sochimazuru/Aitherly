@@ -194,7 +194,7 @@ export const validationAgent: AgentDefinition<Record<string, never>, { summary: 
     await ctx.tool("founder.save_analysis", {
       kind: "competitor_research",
       content: { status: webResearch.status, accessedAt: webResearch.accessedAt, sources: webResearch.competitorSources },
-      provenance: webResearch.competitorSources.length ? "web_researched" : "ai_generated",
+      provenance: webResearch.competitorSources.length ? "web_researched" : "tool_result",
     });
     await ctx.item("section", { kind: "competitors", title: "Competitor map" });
     await ctx.markUsable();

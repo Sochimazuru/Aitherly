@@ -71,7 +71,7 @@ Production deploys from `main`. Set these for the **Production** environment onl
 `AITHERLY_PROVIDER_MODE=live`, `EMAIL_PROVIDER=resend`, `PAYMENTS_PROVIDER=paystack`,
 `PAYSTACK_MODE=test`, `PAYSTACK_CURRENCY=NGN`, `PAYMENTS_LIVE_APPROVED=false`,
 `AI_PROVIDER=openrouter`, `AI_MODEL_FAST=anthropic/claude-haiku-5.5`,
-`AI_MODEL_STANDARD=google/gemini-3.1-flash-lite`, `AI_MODEL_DEEP=google/gemini-3.1-flash-lite`,
+`AI_MODEL_STANDARD=google/gemini-3.1-flash-lite`, `AI_MODEL_DEEP=anthropic/claude-haiku-5.5`,
 `AI_PLATFORM_MONTHLY_USD=20`, `AI_WORKSPACE_DAILY_USD=5`, `AI_PLATFORM_DAILY_USD=5`,
 `SITE_HOST_DOMAIN=sites.theaitherly.com`, `DATABASE_URL` (transaction pooler 6543, `DATABASE_POOL_MAX=3`),
 `DATABASE_SSL_CA`, `AITHERLY_LOCAL_KEK`, `AUTH_SECRET`, `AUTH_URL=https://app.theaitherly.com`,

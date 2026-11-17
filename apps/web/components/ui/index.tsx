@@ -5,7 +5,7 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import {
-  CheckCircle, SealCheck, Sparkle, Equals, UsersThree, Question, CircleNotch, ArrowRight,
+  CheckCircle, SealCheck, Sparkle, Equals, UsersThree, Question, CircleNotch, ArrowRight, MagnifyingGlass,
 } from "@/components/icons";
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
@@ -106,13 +106,15 @@ export function Badge({ children, tone = "neutral", className }: { children: Rea
   return <span className={cx("inline-flex h-5 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium leading-none", tones[tone], className)}>{children}</span>;
 }
 
-export type ProvenanceKind = "verified" | "assumption" | "simulated" | "ai_generated" | "calculated";
+export type ProvenanceKind = "verified" | "assumption" | "simulated" | "ai_generated" | "calculated" | "web_researched" | "tool_result";
 const PROV: Record<ProvenanceKind, { label: string; cls: string; icon: ReactNode; title: string }> = {
   verified: { label: "Verified", cls: "bg-spruce-soft text-spruce-ink border-transparent", icon: <SealCheck size={12} weight="fill" />, title: "Backed by evidence you recorded" },
   assumption: { label: "Assumption", cls: "bg-amber-soft text-amber border-dashed border-amber/50", icon: <Question size={12} weight="bold" />, title: "Your belief, not yet tested" },
   simulated: { label: "Simulated", cls: "hatch bg-slate-soft text-slate border-transparent", icon: <UsersThree size={12} weight="bold" />, title: "Simulated buyer opinion, not real customer evidence" },
   ai_generated: { label: "AI generated", cls: "bg-graphite-soft text-graphite border-dotted border-graphite/40", icon: <Sparkle size={12} weight="fill" />, title: "Drafted by a model (mock provider in this build). Review before relying on it" },
   calculated: { label: "Calculated", cls: "bg-surface text-ink border-line-strong", icon: <Equals size={12} weight="bold" />, title: "Computed deterministically from your inputs" },
+  web_researched: { label: "Web researched", cls: "bg-spruce-soft text-spruce-ink border-transparent", icon: <MagnifyingGlass size={12} />, title: "Grounded in retrieved public web sources; check the linked sources and dates" },
+  tool_result: { label: "Tool result", cls: "bg-surface text-ink-2 border-line", icon: <MagnifyingGlass size={12} />, title: "Status or metadata returned by a research tool; no source-backed claim is implied" },
 };
 
 /** The provenance mark: every claim in Aitherly says where it came from. */

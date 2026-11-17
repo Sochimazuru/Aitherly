@@ -57,6 +57,13 @@ projects:
                 value: "false"
               - key: AI_PROVIDER
                 value: openrouter
+              # Tavily stays off until the DPA is signed, 30-day notice elapses and the operator enables searches.
+              - key: TAVILY_SEARCH_ENABLED
+                value: "false"
+              - key: TAVILY_DPA_CONFIRMED
+                value: "false"
+              - key: TAVILY_NOTICE_PERIOD_COMPLETE
+                value: "false"
               - key: AI_MODEL_FAST
                 value: anthropic/claude-haiku-5.5
               - key: AI_MODEL_STANDARD
@@ -78,6 +85,7 @@ projects:
               # Production OpenRouter key with its own USD 20 monthly limit (never the benchmark key).
               - key: OPENROUTER_API_KEY
                 sync: false
+              # TAVILY_API_KEY is added manually to the worker only after DPA and notice gates are complete.
               - key: RESEND_API_KEY
                 sync: false
               - key: EMAIL_FROM

@@ -1,0 +1,139 @@
+{
+  "release_commit": "cba39c33d63c17b4fb9f5dab631e87ca9bd0f9ed",
+  "source_branch": "release/production-launch",
+  "target_branch": "main",
+  "includes": {
+    "staging": "97b1c7eec160935e8000b9f87e68c5dc0d5d782f",
+    "main": "1d6fbf753fbec7765e3a4d40e0d84a143ff5d48f"
+  },
+  "created_at": "2026-11-17T17:26:32.108Z",
+  "production": {
+    "origin": "https://app.theaitherly.com",
+    "supabase_project": "aitherly-production (cgavsbzsvwvbpsjdmjef)",
+    "payments": "paystack live",
+    "webhook": "https://app.theaitherly.com/api/v1/billing/webhooks/paystack"
+  },
+  "staging": {
+    "supabase_project": "aitherly-staging (jbjhkvvuhrxdzegmdeuo)",
+    "payments": "test/mock only"
+  },
+  "migrations": [
+    {
+      "file": "0001_roles_and_schemas.sql",
+      "sha256": "47ab942669280a6a26b85f55e9fa00ae930a8ea35c779c45c29d8d4f32852120"
+    },
+    {
+      "file": "0002_core.sql",
+      "sha256": "56123f6d27b40076aa22fc5f087838b07264561d7a61a9dd40d3f15d3381f161"
+    },
+    {
+      "file": "0003_billing.sql",
+      "sha256": "edd2c21b27ec16753f73032ef419a09934c63d5d39805e977e264c8e1c529e0b"
+    },
+    {
+      "file": "0004_runtime_and_jobs.sql",
+      "sha256": "63e407b5719350d0651a25e66d2f8abf7fae053f572e02c9869fd3fdc0d90607"
+    },
+    {
+      "file": "0005_infra.sql",
+      "sha256": "a84b1a2f2f583818604cc00456ce82554d4f9cc5d4248a247e313a6e2cddb327"
+    },
+    {
+      "file": "0006_modules.sql",
+      "sha256": "2a66fa6f007d72b5b3e017c06363ea035a32c01529850362c46fd9d632ebc4c8"
+    },
+    {
+      "file": "0007_grants.sql",
+      "sha256": "926b6ae67c99a02c40f9c6fe6c57da9ef1c8d52fdfc5ce8f3a9b8dd3f49afcce"
+    },
+    {
+      "file": "0008_reference_data.sql",
+      "sha256": "2eb7a10babeba2deae4670edbad35d9379d43b7bba0caee6854e55d727217cdd"
+    },
+    {
+      "file": "0009_recovery_functions.sql",
+      "sha256": "627a0e350e62e5108d81c171d7274dd41efc45a2b7cffa9fd5a3256c70936600"
+    },
+    {
+      "file": "0010_grant_fixes.sql",
+      "sha256": "c7156ae3f429fbd059db2c874a6a89e74524a4943aad5afcdd4f67154e93264d"
+    },
+    {
+      "file": "0011_user_name_reads.sql",
+      "sha256": "cc8cf4ba3a9fff6b388660b94cd60c4a824f2760b2cdc095cd21d0006930b4ab"
+    },
+    {
+      "file": "0012_contact.sql",
+      "sha256": "c09dbdfcfae8232f6573e17e7cfcc6ac9734bf1ec37aa0e9a0e6d81906fa507e"
+    },
+    {
+      "file": "0013_notifications.sql",
+      "sha256": "a7834af632c9d4d1e0f17f7ae0e40f74bd27527bf8a5a3f4f6acb6e70fb06792"
+    },
+    {
+      "file": "0014_demo_personas.sql",
+      "sha256": "794f400b8614c35396712b47b1c100e2ae26949e98d8006a966de20ea436c9c1"
+    },
+    {
+      "file": "0015_payments.sql",
+      "sha256": "69397b0905685c9c4852b86fb3104e3a0d7d5715cd2542419a131b858935c7f7"
+    },
+    {
+      "file": "0016_auth.sql",
+      "sha256": "c0e090a72bc03ee21c7f827656d210593c71e5208e6bceeb24011458f1010f3a"
+    },
+    {
+      "file": "0017_ai_usage.sql",
+      "sha256": "c4e26c354588b78002578bc7056a58ac820596fd43581878325a88398fa99081"
+    },
+    {
+      "file": "0018_legal_consent_and_deletion.sql",
+      "sha256": "d20a71d565b8b1dcb1541a6dee55a034fd53a56975fba632cb6f02780eb08e9a"
+    },
+    {
+      "file": "0019_invitations_and_product_tour.sql",
+      "sha256": "af443d09c122c5700c709bda2e6b10ce1202589417421c3296ffe406611cd8eb"
+    },
+    {
+      "file": "0020_admin_and_analytics.sql",
+      "sha256": "bd800ffc60499d7e61ab957d56d728e4cf9050cc3027156dd27ae5b0c054a90e"
+    },
+    {
+      "file": "0021_openrouter_budget_and_fx.sql",
+      "sha256": "1be8f4e5c6e58f15dd28110410123547106a8a0de2ba7b722045547c519188f8"
+    },
+    {
+      "file": "0022_admin_console.sql",
+      "sha256": "13861789e9e59c0c4a402fc6a78309613825d9b4509966fe211d88dbce4d4e95"
+    },
+    {
+      "file": "0023_founder_web_research.sql",
+      "sha256": "b5773493f948688e8f0a9f1acf0c2ed692238521cd7e6bc00dd0b7902df192f8"
+    },
+    {
+      "file": "0024_payment_mode_transition.sql",
+      "sha256": "4c97b91a81bafaf509270fafce8d1518c331622c6b56d8f3bd6954508c581456"
+    }
+  ],
+  "production_pending_expected": [
+    "0024_payment_mode_transition.sql"
+  ],
+  "deployment_sequence": [
+    "backup (encrypted, verified)",
+    "migrations + payment marker test→live",
+    "Vercel Production + Render worker env: Paystack live",
+    "git push <commit>:main (fast-forward)",
+    "Vercel production deployment (1)",
+    "Render worker + site host deploy at commit",
+    "verify domain, health, payment readiness, webhook"
+  ],
+  "verification": {
+    "typecheck": "14/14 packages pass",
+    "lint": "clean (repo sources)",
+    "boundaries": "ok (443 files)",
+    "unit": "86/86 pass",
+    "integration": "237/237 pass",
+    "e2e": "55/55 pass",
+    "build:test": "pass"
+  }
+}

@@ -20,7 +20,7 @@ export default function DpaPage() {
         </> },
         { id: "details", title: "Details of the processing", body: <List items={[
           "Subject matter and duration: providing Aitherly to you, for as long as your account exists and until deletion under section 9.",
-          "Nature and purpose: hosting, storage, display, AI processing you start, publishing pages you approve and collecting sign-ups on them.",
+          "Nature and purpose: hosting, storage, display, AI processing you start, optional public web research for Idea Validator using generalized customer-segment and market/location search terms, publishing pages you approve and collecting sign-ups on them.",
           "Categories of data subjects: visitors who sign up on your pages; your contacts, customers and prospects named in your content; your workspace members.",
           "Categories of data: names, email addresses and other details your forms ask for, consent records, and any personal data in content you provide. You should not put special categories of personal data into Aitherly.",
         ]} /> },

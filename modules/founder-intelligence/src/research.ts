@@ -85,5 +85,6 @@ function combineStatus(
   const hasCompetitors = competitors.sources.length > 0;
   if (hasMarket && hasCompetitors) return "available";
   if (hasMarket || hasCompetitors) return "partial";
+  if (market.status === "rate_limited" || competitors.status === "rate_limited") return "rate_limited";
   return "unavailable";
 }

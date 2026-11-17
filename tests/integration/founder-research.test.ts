@@ -24,7 +24,6 @@ describe("Founder web research", () => {
     const q = buildFounderSearchQueries({
       customer: "First-time founders; contact jane@example.com and call +234 801 234 5678",
       market: "Nigeria; launch later in Lagos and across the world",
-      ventureName: "Founders Hub",
       ventureName: "Secret Venture",
       solution: "Sensitive product details",
     } as any);

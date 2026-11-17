@@ -6,12 +6,13 @@
 
 | File | Setting |
 |---|---|
+| `.vercelignore` | Excludes local environment files, credentials, caches, E2E output, database artifacts, benchmark output and local product media from CLI uploads. |
 | `apps/web/vercel.json` | `framework: nextjs`; `regions: ["dub1"]` (Dublin, next to Supabase eu-west-1). The install command runs at the monorepo root: `pnpm install --frozen-lockfile` with the store and virtual store inside the build (`--config.store-dir=/tmp/pnpm-store --config.virtual-store-dir=node_modules/.pnpm --config.package-import-method=auto`). The repository `.npmrc` keeps the WSL workstation's out-of-repo stores, and these flags override them on Vercel only. `buildCommand: pnpm run build:prod`. |
-| `apps/web/package.json` | `build:prod` = `next build`. It does **not** set `AITHERLY_LOCAL_BUILD`. The older `build` script keeps the local flag for browser tests only. |
+| `apps/web/package.json` | `build:prod` explicitly sets `AITHERLY_LOCAL_BUILD=false` and `AITHERLY_DIST_DIR=.next`, so production builds cannot inherit the local E2E output directory. The separate `build:test` script uses `.next-test`. |
 | `apps/web/next.config.ts` | `outputFileTracingRoot` is the monorepo root. Traced includes: `pnpm-workspace.yaml` and the embedded Geist font. `pg`, `linkedom`, `sanitize-html` and `@node-rs/argon2` (native) are server-external. |
 | `packages/db` | The pool size comes from `DATABASE_POOL_MAX` (use **3** on Vercel). TLS is verified with `DATABASE_SSL_CA` (verify-full equivalent). Production refuses a remote database without a CA. |
 
-`vercel.json` was validated against Vercel's published schema (`https://openapi.vercel.sh/vercel.json`), with negative controls.
+`vercel.json` was validated against Vercel's published schema (`https://openapi.vercel.sh/vercel.json`), with negative controls. The root `.vercelignore` is required for CLI deployments so local secret files and workstation-only data are not uploaded.
 
 ## Create the project (owner, Vercel dashboard)
 

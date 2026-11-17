@@ -48,13 +48,13 @@ export async function researchFounderMarket(input: { customer?: string; market?:
 }
 
 function safeTopic(value: string): string {
-  // Keep only the first generic segment phrase. Do not forward supporting prose,
-  // company names, individual examples, or detailed descriptions from the full field.
-  const firstClause = value.split(/[;,\.\n]|\b(?:who|without|especially|particularly|including|such as|for example)\b/i)[0] ?? "";
-  return firstClause
+  // Remove personal/contact details before reducing the input to its first short phrase.
+  const scrubbed = value
     .replace(/https?:\/\/[^\s]+/gi, " ")
     .replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g, " ")
-    .replace(/(?:\+?\d[\d ().-]{6,}\d)/g, " ")
+    .replace(/(?:\+?\d[\d ().-]{6,}\d)/g, " ");
+  const firstClause = scrubbed.split(/[;,\.\n]|\b(?:who|without|especially|particularly|including|such as|for example)\b/i)[0] ?? "";
+  return firstClause
     .toLowerCase()
     .replace(/[^\p{L}\p{N}\s-]/gu, " ")
     .split(/\s+/)

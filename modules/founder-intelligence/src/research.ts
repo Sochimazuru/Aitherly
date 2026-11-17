@@ -20,8 +20,8 @@ export function buildFounderSearchQueries(input: { customer?: string; market?: s
   const context = [customer, market].filter(Boolean).join(" ").slice(0, 180);
   if (!context) return null;
   return {
-    market: \`\${context} market trends demand indicators industry data\`.slice(0, 350),
-    competitors: \`\${context} existing products alternatives competitors public pricing\`.slice(0, 350),
+    market: (context + " market trends demand indicators industry data").slice(0, 350),
+    competitors: (context + " existing products alternatives competitors public pricing").slice(0, 350),
   };
 }
 

@@ -24,7 +24,7 @@ export function NewVenture({ ws, openInitially }: { ws: string; openInitially: b
     <>
       <Button variant="primary" onClick={() => setOpen(true)} data-testid="new-venture"><Plus size={16} />New venture</Button>
       <Dialog open={open} onClose={() => setOpen(false)} title="New venture" description="You can refine everything later. Start with the problem and who has it."
-        footer={<><Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button><Button variant="primary" onClick={create} loading={busy} disabled={!f.name.trim()}>Create venture</Button></>}>
+        footer={<><Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button><Button variant="primary" celebrate="Your venture starts here" onClick={create} loading={busy} disabled={!f.name.trim()}>Create venture</Button></>}>
         <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (f.name.trim()) create(); }}>
           <Field label="Name"><Input name="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={80} placeholder="Harbour Street Bakery" required /></Field>
           <Field label="One line description" hint="What it is, for whom"><Input name="tagline" value={f.tagline} onChange={(e) => setF({ ...f, tagline: e.target.value })} maxLength={160} placeholder="Sourdough subscriptions delivered before 8am" /></Field>

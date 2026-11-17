@@ -4,6 +4,7 @@ import { billing, can, getWorkspace, listAudit, listInvitations, listMembers, li
 import { PROVIDER_LABEL } from "@aitherly/infra";
 import { SettingsNav } from "./settings-nav";
 import { Badge, Card, CardHeader, Credits, KeyValue, Meter, PageHeader, Section, timeAgo } from "@/components/ui";
+import { intro } from "@/lib/sections";
 import { requireWorkspace, wsTx } from "@/lib/server/auth";
 import { ProfileForm } from "../profile/profile-form";
 import { NotificationPrefs } from "./notification-prefs";
@@ -57,7 +58,7 @@ export default async function Settings({ params }: { params: Promise<{ ws: strin
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Settings" description={`${w.name} · your role: ${ROLE_LABEL[principal.role]}`} />
+      <PageHeader {...intro("settings")} actions={<span className="caption">{w.name} · your role: {ROLE_LABEL[principal.role]}</span>} />
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[200px_minmax(0,1fr)]">
         <SettingsNav sections={SECTIONS} />
 

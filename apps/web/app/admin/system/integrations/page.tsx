@@ -1,4 +1,5 @@
 import { env } from "@aitherly/config";
+import { paymentReadiness } from "@aitherly/core";
 import { PageTitle, Panel, DataTable, StatusPill, Note, fmt } from "@/components/admin/kit";
 import { adminPage, adminRead } from "@/lib/server/admin";
 import { serviceFacts } from "@/lib/server/site-facts";
@@ -9,6 +10,7 @@ export default async function Integrations() {
   const a = await adminPage("view");
   const i = await adminRead(a, "integrations", (tx, api) => api.integrations(tx));
   const e = env(); const f = serviceFacts();
+  const ready = await paymentReadiness.paymentReadiness();
   const set = (v: unknown) => (v ? "Configured" : "Not set");
   const rows = [
     { name: "Paystack", what: "Card and bank payments", state: e.PAYMENTS_PROVIDER === "paystack" ? (f.payments === "live" ? "live" : "test") : "off",
@@ -32,6 +34,13 @@ export default async function Integrations() {
           { key: "n", label: "Service", render: (r) => <span className="flex flex-col"><span className="font-medium">{r.name}</span><span className="text-xs text-muted-foreground">{r.what}</span></span> },
           { key: "s", label: "State", render: (r) => <StatusPill status={r.state} /> },
           { key: "d", label: "Configuration", render: (r) => <span className="text-xs text-muted-foreground">{r.detail}</span> },
+        ]} />
+      </Panel></div>
+      <div className="overflow-hidden rounded-xl border" data-testid="payment-readiness"><Panel title={`Payment readiness · ${ready.environment} · ${ready.mode} · ${ready.ok ? "ready" : "NOT READY: checkout is paused"}`} flush>
+        <DataTable rows={ready.checks} rowKey={(c) => c.id} minWidth={560} columns={[
+          { key: "c", label: "Check", render: (c) => <span className="mono text-xs">{c.id}</span> },
+          { key: "s", label: "State", render: (c) => <StatusPill status={c.ok ? "ok" : "failed"} /> },
+          { key: "d", label: "Detail", render: (c) => <span className="text-xs text-muted-foreground">{c.detail}</span> },
         ]} />
       </Panel></div>
       <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border bg-border lg:grid-cols-2">

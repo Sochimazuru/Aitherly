@@ -11,6 +11,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Button } from "@/components/ui/button";
 import { PlaneCta } from "@/components/plane-cta";
 import { requireWorkspace, wsTx } from "@/lib/server/auth";
+import { SECTIONS } from "@/lib/sections";
 import { dashboardData, isLive, STAGES } from "@/lib/server/insights";
 
 export const metadata: Metadata = { title: "Overview" };
@@ -63,6 +64,7 @@ export default async function Dashboard({ params }: { params: Promise<{ ws: stri
         <div className="flex flex-col gap-1">
           <span className="eyebrow">{new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</span>
           <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-[28px]">{greet}, {user.display_name.split(" ")[0]}</h1>
+          <p className="text-sm text-muted">{SECTIONS.overview.description}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button asChild variant="outline" className="rounded-full"><Link href={`${base}/agents`}><BotIcon data-icon="inline-start" />Start an agent task</Link></Button>

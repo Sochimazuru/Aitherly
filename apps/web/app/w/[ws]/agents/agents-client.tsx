@@ -49,7 +49,7 @@ export function StartTask({ ws, agents, projects, team }: { ws: string; agents: 
         <Field label="Task"><Textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={4000} data-testid="task-text" /></Field>
         <Field label="Venture"><Select value={projectId} onChange={(e) => setProjectId(e.target.value)}><option value="">Workspace (no venture)</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
       </div>
-      <div className="flex items-center gap-3"><Button variant="accent" onClick={start} loading={busy} disabled={!text.trim()} data-testid="start-task"><Sparkle size={16} />Start task</Button><span className="caption">Credits are held at start and only used work is charged.</span></div>
+      <div className="flex items-center gap-3"><Button variant="accent" celebrate="Let's get it done!" onClick={start} loading={busy} disabled={!text.trim()} data-testid="start-task"><Sparkle size={16} />Start task</Button><span className="caption">Credits are held at start and only used work is charged.</span></div>
     </Card>
   );
 }

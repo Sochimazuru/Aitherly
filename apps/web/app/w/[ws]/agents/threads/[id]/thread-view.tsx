@@ -10,7 +10,7 @@ import { api } from "@/lib/client/api";
 
 interface Msg { id: string; role: string; body: string; author: string; runId: string | null; at: string; question: boolean }
 interface RunInfo { id: string; agent: string; status: string; at: string; credits: number }
-interface Handoff { id: string; from: string; to: string; toKey: string; reason: string; status: string }
+interface Handoff { id: string; from: string; to: string; toKey: string; reason: string; status: string; credits?: number | null }
 
 export function ThreadView({ ws, threadId, kind, messages, runs, handoffs, team, canRun }: { ws: string; threadId: string; kind: string; messages: Msg[]; runs: RunInfo[]; handoffs: Handoff[]; team: { key: string; name: string }[]; canRun: boolean }) {
   const router = useRouter();
@@ -58,7 +58,7 @@ export function ThreadView({ ws, threadId, kind, messages, runs, handoffs, team,
           <div key={h.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px] animate-enter">
             <span className="flex items-center gap-1.5 font-medium">{h.from}<ArrowRight size={13} />{h.to}</span>
             <span className="flex-1 text-ink-2">{h.reason}</span>
-            {canRun && <div className="flex gap-1.5"><Button size="sm" variant="ghost" onClick={() => handoff(h, false)}><X size={13} />Dismiss</Button><Button size="sm" variant="accent" onClick={() => handoff(h, true)} data-testid="accept-handoff">Hand to {h.to}</Button></div>}
+            {canRun && <div className="flex gap-1.5"><Button size="sm" variant="ghost" onClick={() => handoff(h, false)}><X size={13} />Dismiss</Button><Button size="sm" variant="accent" onClick={() => handoff(h, true)} data-testid="accept-handoff">Hand to {h.to}{h.credits ? ` · ${h.credits} cr` : ""}</Button></div>}
           </div>
         ))}
         <div ref={end} />

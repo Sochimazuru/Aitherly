@@ -57,7 +57,7 @@ export default async function Home() {
             <span className="live-dot size-1.5 rounded-full bg-spruce" />One workspace for founders
           </span>
           <h1 className="max-w-4xl font-heading font-semibold text-[2.6rem] leading-[1.04] tracking-[-0.035em] sm:text-6xl lg:text-[4.75rem]">
-            {HEADLINE.split(" ").map((w, i) => <span key={i} className="word-in" style={{ animationDelay: `${60 + i * 45}ms` }}>{w}&nbsp;</span>)}
+            {HEADLINE.split(" ").map((w, i) => <span key={i}><span className="word-in" style={{ animationDelay: `${60 + i * 45}ms` }}>{w}</span>{i < HEADLINE.split(" ").length - 1 ? " " : ""}</span>)}
           </h1>
           <p className="word-in mt-6 max-w-2xl text-balance text-base text-muted-foreground leading-relaxed sm:text-lg" style={{ animationDelay: "420ms" }}>
             Explore your opportunity, shape your product and bring the work of building your business together in one intelligent workspace.

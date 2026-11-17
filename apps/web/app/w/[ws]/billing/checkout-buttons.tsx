@@ -72,7 +72,7 @@ export function Checkout({ ws, item, label, small, summary }: { ws: string; item
           </label>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button variant="primary" disabled={!accepted || !ready} loading={busy} onClick={() => go()} data-testid="checkout-continue">{quote?.fx && quote.amountMinor ? `Pay ${money(quote.amountMinor, quote.currency!)}` : "Continue to payment"}</Button>
+            <Button variant="primary" celebrate="Almost there!" disabled={!accepted || !ready} loading={busy} onClick={() => go()} data-testid="checkout-continue">{quote?.fx && quote.amountMinor ? `Pay ${money(quote.amountMinor, quote.currency!)}` : "Continue to payment"}</Button>
           </div>
         </div>
       </Dialog>

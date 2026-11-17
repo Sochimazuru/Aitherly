@@ -3,11 +3,14 @@ import Link from "next/link";
 import { can, notFound } from "@aitherly/core";
 import { getAgent, getRun, listEvents, runChildren, runSteps, runToolCalls } from "@aitherly/infra";
 import { Badge, Card, CardHeader, Credits, KeyValue, PageHeader, StatusPill, timeAgo } from "@/components/ui";
+import { intro } from "@/lib/sections";
 import { RunLive } from "@/components/run-live";
 import { stepDoneLabel } from "@/lib/run-labels";
 import { toolInfo } from "@/lib/agent-tools";
 import { requireWorkspace, wsPage } from "@/lib/server/auth";
 import { RunControls } from "./controls";
+import { WorkflowPanel } from "./workflow-panel";
+import { getSpecialist } from "@aitherly/module-agents";
 
 export const metadata: Metadata = { title: "Run" };
 
@@ -23,12 +26,12 @@ export default async function RunPage({ params }: { params: Promise<{ ws: string
   if (!d) throw notFound("Run");
   const { run } = d;
   const agent = getAgent(run.agent_key);
+  const spec = run.agent_key === "agents.specialist" ? getSpecialist((run.input as any)?.specialistId ?? "") : null;
   const live = !["succeeded", "failed", "cancelled"].includes(run.status);
   const duration = run.started_at && run.finished_at ? `${((new Date(run.finished_at).getTime() - new Date(run.started_at).getTime()) / 1000).toFixed(1)} s` : "–";
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow={<Link href={`/app/runs`} className="hover:text-ink">Run history</Link>} title={agent?.displayName ?? run.agent_key}
-        description={agent?.description}
+      <PageHeader {...intro("activity", { parents: [{ label: "Activity", href: "/app/runs" }], title: spec?.name ?? agent?.displayName ?? run.agent_key, description: spec?.description ?? agent?.description ?? "" })}
         actions={<><StatusPill status={run.status} /><RunControls ws={ws} runId={run.id} status={run.status} canCancel={can(principal, "run.cancel")} canRetry={can(principal, "run.start") && !run.parent_run_id} threadId={run.thread_id} /></>} />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -36,8 +39,10 @@ export default async function RunPage({ params }: { params: Promise<{ ws: string
         <Card className="p-4"><KeyValue label="Credits charged" value={<Credits value={run.credits_consumed} />} hint={run.status === "failed" && run.credits_consumed === 0 ? "Fully refunded" : live ? "Settles when it ends" : `${run.credits_held - run.credits_consumed} released`} /></Card>
         <Card className="p-4"><KeyValue label="Key source" value={run.key_source === "byok" ? "Workspace key" : "Platform"} hint={run.key_source === "byok" ? "Billed by your provider" : "Billed in credits"} /></Card>
         <Card className="p-4"><KeyValue label="Duration" value={<span className="mono">{duration}</span>} hint={`Attempt ${run.attempt}`} /></Card>
-        <Card className="p-4"><KeyValue label="Specialist" value={agent?.displayName ?? "–"} hint={run.started_via === "api" ? "Started by you" : "Started by Aitherly"} /></Card>
+        <Card className="p-4"><KeyValue label="Specialist" value={spec?.name ?? agent?.displayName ?? "–"} hint={run.started_via === "api" ? "Started by you" : "Started by Aitherly"} /></Card>
       </div>
+
+      {run.agent_key === "agents.workflow" && <WorkflowPanel events={d.events as any} children={d.children as any} live={live} held={run.credits_held} consumed={run.credits_consumed} />}
 
       {live && <RunLive ws={ws} runId={run.id} title="Live progress" showLink={false} />}
       {run.parent_run_id && <p className="text-[13px] text-muted">Child of <Link className="underline" href={`/app/runs/${run.parent_run_id}`}>a parent run</Link>.</p>}

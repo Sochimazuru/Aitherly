@@ -3,7 +3,7 @@
  * ./client.tsx. All values resolve to the tokens in app/globals.css.
  */
 import Link from "next/link";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, ComponentType, ReactNode } from "react";
 import {
   CheckCircle, SealCheck, Sparkle, Equals, UsersThree, Question, CircleNotch, ArrowRight, MagnifyingGlass,
 } from "@/components/icons";
@@ -34,19 +34,59 @@ export function ButtonLink({ href, variant, size, className, children, ...rest }
 }
 
 // ── Layout ─────────────────────────────────────────────────────────────────────
-export function PageHeader({ eyebrow, title, description, actions, children }: { eyebrow?: ReactNode; title: ReactNode; description?: ReactNode; actions?: ReactNode; children?: ReactNode }) {
+export type Crumb = { label: string; href?: string };
+/**
+ * Every signed-in page opens the same way: where you are (breadcrumb), what this is (title), one sentence on what it
+ * does, then the primary action on the right. Supporting content follows in the page body.
+ */
+export function PageHeader({ eyebrow, crumbs, icon: Icon, title, description, actions, children }: {
+  eyebrow?: ReactNode; crumbs?: Crumb[]; icon?: ComponentType<{ className?: string; "aria-hidden"?: boolean }>; title: ReactNode; description?: ReactNode; actions?: ReactNode; children?: ReactNode;
+}) {
   return (
-    <header className="flex flex-col gap-4 pb-6 animate-enter">
+    <header className="flex flex-col gap-4 pb-6 animate-enter" data-testid="page-header">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          {eyebrow && <div className="eyebrow">{eyebrow}</div>}
-          <h1 className="heading-page">{title}</h1>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          {crumbs?.length ? (
+            <nav aria-label="Breadcrumb" className="eyebrow">
+              <ol className="flex flex-wrap items-center gap-1.5">
+                {crumbs.map((c, i) => (
+                  <li key={c.label + i} className="flex items-center gap-1.5">
+                    {i > 0 && <span aria-hidden="true" className="text-faint">/</span>}
+                    {c.href ? <Link href={c.href} className="hover:text-ink">{c.label}</Link> : <span aria-current={i === crumbs.length - 1 ? "page" : undefined}>{c.label}</span>}
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          ) : eyebrow ? <div className="eyebrow">{eyebrow}</div> : null}
+          <div className="flex min-w-0 items-center gap-2.5">
+            {Icon && <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-spruce/12 text-spruce"><Icon aria-hidden className="size-[18px] stroke-[1.75]" /></span>}
+            <h1 className="heading-page min-w-0">{title}</h1>
+          </div>
           {description && <p className="max-w-[680px] text-sm text-muted">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
       {children}
     </header>
+  );
+}
+
+/**
+ * Progressive disclosure for genuinely secondary content (methodology, sources, metadata, history). The summary says
+ * what is inside so nobody has to open it to find out. Never use it for warnings, amounts, consequences or next steps.
+ */
+export function Disclosure({ title, summary, defaultOpen, children, className }: { title: ReactNode; summary?: ReactNode; defaultOpen?: boolean; children: ReactNode; className?: string }) {
+  return (
+    <details open={defaultOpen} className={cx("group/disc rounded-xl border border-line bg-surface", className)} data-testid="disclosure">
+      <summary className="flex cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-3 outline-none transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-spruce/50 [&::-webkit-details-marker]:hidden">
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-sm font-medium text-ink">{title}</span>
+          {summary && <span className="caption">{summary}</span>}
+        </span>
+        <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3.5 shrink-0 text-faint transition-transform duration-200 group-open/disc:rotate-180"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </summary>
+      <div className="border-t border-line px-4 py-3 text-[13.5px] text-ink-2">{children}</div>
+    </details>
   );
 }
 

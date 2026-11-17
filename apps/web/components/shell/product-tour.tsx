@@ -84,11 +84,20 @@ export function ProductTour({ initialStep, autoStart }: { initialStep: number; a
 
   useEffect(() => { if (open) dialog.current?.focus(); }, [open, i]);
 
-  const close = useCallback((status: "completed" | "skipped" | "paused") => {
+  /**
+   * Ends the tour: unmounts every overlay at once, cancels a pending auto-start, and persists the outcome
+   * BEFORE any navigation so the next page cannot read a stale "in progress" state and start it again.
+   * Focus returns to where it was only when staying on the page and the element still exists.
+   */
+  const close = useCallback(async (status: "completed" | "skipped" | "paused", navigateTo?: string) => {
     setOpen(false);
-    if (status !== "paused") save(status, status === "completed" ? TOUR_STEPS.length - 1 : i);
-    returnFocus.current?.focus?.();
-  }, [i]);
+    setPendingStart(false);
+    setRect(null);
+    if (status !== "paused") await save(status, status === "completed" ? TOUR_STEPS.length - 1 : i);
+    if (navigateTo) { router.push(navigateTo); return; }
+    const back = returnFocus.current;
+    if (back && back.isConnected) back.focus?.();
+  }, [i, router]);
   const go = useCallback((n: number) => { const next = Math.max(0, Math.min(TOUR_STEPS.length - 1, n)); setI(next); save("in_progress", next); }, []);
 
   useEffect(() => {
@@ -157,7 +166,7 @@ export function ProductTour({ initialStep, autoStart }: { initialStep: number; a
           <div className="flex gap-2">
             {i > 0 && <Button variant="ghost" size="sm" onClick={() => go(i - 1)} data-testid="tour-back">Back</Button>}
             {last
-              ? <Button variant="primary" size="sm" data-testid="tour-finish" onClick={() => { close("completed"); if (step.cta) router.push(step.cta.href); }}>{step.cta?.label ?? "Finish"}</Button>
+              ? <Button variant="primary" size="sm" data-testid="tour-finish" onClick={() => { void close("completed", step.cta?.href); }}>{step.cta?.label ?? "Finish"}</Button>
               : <Button variant="primary" size="sm" onClick={() => go(i + 1)} data-testid="tour-next">Next</Button>}
           </div>
         </div>

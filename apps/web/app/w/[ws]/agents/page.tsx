@@ -3,14 +3,15 @@ import Link from "next/link";
 import { can, listProjects } from "@aitherly/core";
 import { getAgent, listThreads, listRuns } from "@aitherly/infra";
 import { agentsService } from "@aitherly/module-agents";
-import { Badge, Card, CardHeader, EmptyState, PageHeader, Section, StatusPill, timeAgo, ButtonLink } from "@/components/ui";
+import { Badge, Card, CardHeader, Disclosure, EmptyState, PageHeader, Section, StatusPill, timeAgo, ButtonLink } from "@/components/ui";
+import { intro, SPECIALIST_VS_WORKFLOW } from "@/lib/sections";
 import { toolInfo } from "@/lib/agent-tools";
 import { requireWorkspace, wsTx } from "@/lib/server/auth";
-import { StartTask, TeamEditor, TaskBoard } from "./agents-client";
+import { StartTask, TeamEditor } from "./agents-client";
 
 const MODULE_LABEL: Record<string, string> = { founder: "In Founder Intelligence", design: "In Design Studio", growth: "In Growth", agents: "In AI Agents" };
 
-export const metadata: Metadata = { title: "Agents" };
+export const metadata: Metadata = { title: "Agent Workspace" };
 
 
 export default async function Agents({ params }: { params: Promise<{ ws: string }> }) {
@@ -25,8 +26,13 @@ export default async function Agents({ params }: { params: Promise<{ ws: string 
   const startable = registry.filter((a) => a.startableVia === "api");
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader eyebrow="Module" title="Agents" description="Start tasks, follow them live and keep the results. Every run goes through the same engine: credits are held up front, consequential actions wait for approval, and you can stop or retry any run."
-        actions={<ButtonLink href={`/app/runs`} variant="secondary">Run history</ButtonLink>} />
+      <PageHeader {...intro("agents")}
+        actions={<><ButtonLink href={`/app/agents/specialists`} variant="secondary">Browse specialists</ButtonLink><ButtonLink href={`/app/agents/workflows`} variant="primary">Plan a workflow</ButtonLink></>} />
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3" data-testid="agents-explainer">
+        <Link href="/app/agents/specialists" className="card flex flex-col gap-1 p-4 transition-colors hover:bg-surface-2"><span className="title-card">A specialist</span><span className="text-[13px] text-ink-2">{SPECIALIST_VS_WORKFLOW.specialist}</span></Link>
+        <Link href="/app/agents/workflows?preset=first_customer_launch" className="card flex flex-col gap-1 border-spruce/40 p-4 transition-colors hover:border-spruce"><span className="flex items-center gap-2 title-card">A workflow<Badge tone="spruce">First Customer Launch recommended</Badge></span><span className="text-[13px] text-ink-2">{SPECIALIST_VS_WORKFLOW.workflow}</span></Link>
+        <div className="card flex flex-col gap-1 p-4"><span className="title-card">Cost and approvals</span><span className="text-[13px] text-ink-2">{SPECIALIST_VS_WORKFLOW.cost}</span></div>
+      </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-6">
@@ -43,8 +49,10 @@ export default async function Agents({ params }: { params: Promise<{ ws: string 
               </ul>
             ) : <EmptyState compact title="No threads yet" description="Start a task above. The thread keeps the conversation and every run it triggered." />}
           </Section>
-          <div id="tasks" className="scroll-mt-6" />
-          <TaskBoard ws={ws} tasks={tasks.map((t: any) => ({ id: t.id, title: t.title, status: t.status, assignee: t.assignee_agent, fromRun: t.created_by_run_id, created_at: t.created_at }))} canWrite={can(principal, "project.write")} />
+          <Link href="/app/agents/tasks" id="tasks" className="card flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-surface-2">
+            <span className="flex flex-col"><span className="title-card">Tasks</span><span className="caption">{tasks.filter((t: any) => t.status !== "done").length} open · follow-up work your agents proposed or you assigned</span></span>
+            <span className="text-[13px] font-medium text-spruce">Open tasks →</span>
+          </Link>
         </div>
         <div className="flex flex-col gap-6">
           <Card>
@@ -56,7 +64,7 @@ export default async function Agents({ params }: { params: Promise<{ ws: string 
         </div>
       </div>
 
-      <Section title="Your specialists" description="The AI specialists that work inside Aitherly. Each one has a clear job, works within your credits and asks you before anything important happens.">
+      <Disclosure title="Agents built into Aitherly" summary={`${registry.filter((a) => a.startableVia !== "internal").length} agents, what each one does, the tools it may use and when it asks for approval`}>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {registry.filter((a) => a.startableVia !== "internal").map((a) => (
             <Card key={a.key} className="flex flex-col gap-3 p-4">
@@ -78,7 +86,7 @@ export default async function Agents({ params }: { params: Promise<{ ws: string 
             </Card>
           ))}
         </div>
-      </Section>
+      </Disclosure>
     </div>
   );
 }

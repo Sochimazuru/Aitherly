@@ -20,6 +20,7 @@ import type { Principal } from "../authz";
 import { PaystackGateway } from "./paystack";
 import { FlutterwaveGateway } from "./flutterwave";
 import { GatewayError, type NormalizedEvent, type PaymentGateway, type VerifiedPayment } from "./types";
+import { assertPaymentsReady } from "./readiness";
 import { PRICE_CURRENCY, convertUsdCents, currentRate, fxSource, lockedRate } from "./fx";
 
 export const GRACE_DAYS = 3;
@@ -115,6 +116,7 @@ export async function quoteCheckout(principal: Principal, item: { plan?: string;
   const gw = activeGateway();
   if (!gw) throw new AppError("conflict", "Online payments are not enabled in this environment.");
   if (!!item.plan === !!item.topup) throw new AppError("validation_failed", "Choose a plan or a credit pack.");
+  await assertPaymentsReady({ workspaceId: principal.workspaceId, userId: principal.userId });
   const price = await withTx({ role: "app_billing", workspaceId: principal.workspaceId, userId: principal.userId }, (tx) => priceFor(tx, gw, item));
   const currency = paymentCurrency(gw);
   if (currency === PRICE_CURRENCY) return { priceAmountMinor: price.amountMinor, priceCurrency: PRICE_CURRENCY, amountMinor: price.amountMinor, currency, fx: null };
@@ -133,6 +135,7 @@ export async function startCheckout(principal: Principal, user: { email: string 
   if (!gw) throw new AppError("conflict", "Online payments are not enabled in this environment.");
   assertLiveCheckoutAllowed(gw, user.email);
   if (!!item.plan === !!item.topup) throw new AppError("validation_failed", "Choose a plan or a credit pack.");
+  await assertPaymentsReady({ workspaceId: principal.workspaceId, userId: principal.userId });
   await assertPaymentMode(gw);
   const reference = `ait-${gw.mode === "test" ? "t" : "l"}-${randomUUID().replace(/-/g, "")}`;
   const currency = paymentCurrency(gw);

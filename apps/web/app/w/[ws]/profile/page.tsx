@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { listUserWorkspaces, ROLE_LABEL } from "@aitherly/core";
 import { Card, CardHeader, PageHeader } from "@/components/ui";
+import { intro } from "@/lib/sections";
 import { requireWorkspace } from "@/lib/server/auth";
 import { ProfileForm } from "./profile-form";
 
@@ -12,7 +13,7 @@ export default async function Profile({ params }: { params: Promise<{ ws: string
   const workspaces = await listUserWorkspaces(user.user_id);
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <PageHeader title="Profile" description={user.is_demo ? "This is a demo account. A real identity provider will replace demo sign-in later (ADR-005)." : undefined} />
+      <PageHeader {...intro("profile", { description: user.is_demo ? "This is a demo account: your name and title as your team sees them." : undefined })} />
       <ProfileForm name={user.display_name} title={user.title ?? ""} email={user.email} />
       <Card>
         <CardHeader title="Your workspaces" />

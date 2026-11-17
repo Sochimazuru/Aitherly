@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { can, getProject } from "@aitherly/core";
 import { env } from "@aitherly/config";
 import { listRuns, publicPageUrl } from "@aitherly/infra";
 import { growth } from "@aitherly/module-growth";
 import { Badge, PageHeader } from "@/components/ui";
+import { intro } from "@/lib/sections";
 import { requireWorkspace, wsPage, wsTx } from "@/lib/server/auth";
 import { isLive } from "@/lib/server/insights";
 import { PageEditor } from "./page-editor";
@@ -23,7 +23,7 @@ export default async function LandingPage({ params }: { params: Promise<{ ws: st
   const url = publicPageUrl(page.slug, { domain: env().SITE_HOST_DOMAIN, siteHostUrl: env().SITE_HOST_URL });
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow={<Link href={`/app/growth/sites`} className="hover:text-ink">Landing pages · {project.name}</Link>} title={page.title}
+      <PageHeader {...intro("growth", { parents: [{ label: "Growth", href: "/app/growth" }, { label: "Landing pages", href: "/app/growth/sites" }], title: page.title, description: `A landing page for ${project.name}. Edit the content, preview it, and request approval to publish.` })}
         actions={<Badge tone={page.status === "published" ? "spruce" : page.status === "publishing" ? "ember" : "neutral"}>{page.status === "publishing" ? "Awaiting approval" : page.status === "published" ? "Published" : "Draft"}</Badge>} />
       <PageEditor ws={ws} page={{ id: page.id, title: page.title, slug: page.slug, status: page.status, content: page.content }} url={url}
         entries={entries.map((e: any) => ({ id: e.id, email: e.email, name: e.name, status: e.status, consented_at: e.consented_at }))}

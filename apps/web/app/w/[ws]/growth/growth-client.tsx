@@ -23,7 +23,7 @@ export function NewPage({ ws, projects }: { ws: string; projects: { id: string; 
     <>
       <Button variant="primary" onClick={() => setOpen(true)} disabled={!projects.length} data-testid="new-page"><Plus size={16} />New landing page</Button>
       <Dialog open={open} onClose={() => setOpen(false)} title="New landing page" description="Starts from your venture brief, with an opt-in waitlist form."
-        footer={<><Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button><Button variant="primary" onClick={create} loading={busy} disabled={title.trim().length < 2}>Create page</Button></>}>
+        footer={<><Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button><Button variant="primary" celebrate="Let's launch it" onClick={create} loading={busy} disabled={title.trim().length < 2}>Create page</Button></>}>
         <div className="flex flex-col gap-4">
           <Field label="Venture"><Select value={projectId} onChange={(e) => setProjectId(e.target.value)}>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
           <Field label="Page title"><Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} /></Field>
@@ -89,7 +89,7 @@ export function Drafts({ ws, drafts, projects, pages, canWrite, canRun }: { ws: 
         </div>
       ) : <EmptyState compact title="No drafts yet" description="Describe who you want to reach. You get a few drafts to edit, never automatic sends." />}
       <Dialog open={gen} onClose={() => setGen(false)} title="Draft outreach messages" description="Drafts only. Nothing is sent and no contact data is collected."
-        footer={<><Button variant="ghost" onClick={() => setGen(false)}>Cancel</Button><Button variant="accent" onClick={generate} loading={busy} disabled={f.audience.trim().length < 3}>Draft · 2 credits</Button></>}>
+        footer={<><Button variant="ghost" onClick={() => setGen(false)}>Cancel</Button><Button variant="accent" celebrate="Let's reach them" onClick={generate} loading={busy} disabled={f.audience.trim().length < 3}>Draft · 2 credits</Button></>}>
         <div className="flex flex-col gap-4">
           <Field label="Venture"><Select value={f.projectId} onChange={(e) => setF({ ...f, projectId: e.target.value })}>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
           <Field label="Who are you writing to?" hint="A group, not a list of people"><Input value={f.audience} onChange={(e) => setF({ ...f, audience: e.target.value })} maxLength={200} placeholder="Owners of independent coffee shops" /></Field>

@@ -3,6 +3,9 @@
 //
 //   node scripts/supabase-production-migrate.mjs --backup <path/to/backup.dump.gpg>     production
 //   node scripts/supabase-production-migrate.mjs --target staging                      staging (backup optional)
+//   node scripts/supabase-production-migrate.mjs --backup <file> --payment-mode live    production: also move the payment
+//        marker test → live with billing.transition_payment_mode (0024): audited, nothing deleted, test subscriptions
+//        run to the end of their period. Shown read-only first; needs a second typed confirmation ("LIVE").
 //
 // Order: repository guards (db/ committed; every migration file and the runner match the checksums
 // pinned below) → Management API identity checks → hidden postgres password → TLS-verified read-only
@@ -56,13 +59,15 @@ const PINNED = {
   "0021_openrouter_budget_and_fx.sql": "1be8f4e5c6e58f15dd28110410123547106a8a0de2ba7b722045547c519188f8",
   "0022_admin_console.sql": "13861789e9e59c0c4a402fc6a78309613825d9b4509966fe211d88dbce4d4e95",
   "0023_founder_web_research.sql": "b5773493f948688e8f0a9f1acf0c2ed692238521cd7e6bc00dd0b7902df192f8",
+  "0024_payment_mode_transition.sql": "4c97b91a81bafaf509270fafce8d1518c331622c6b56d8f3bd6954508c581456",
 };
 const RUNNER_SHA = "917e662f5bddd69b66c8192dec1d1993630ec04d46b01ebf5e4819296eceadc0";
 
 runMain(async () => {
   const argv = process.argv.slice(2);
   const arg = (n) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : undefined; };
-  const backupFile = arg("backup"), poolerArg = arg("pooler-host");
+  const backupFile = arg("backup"), poolerArg = arg("pooler-host"), paymentMode = arg("payment-mode");
+  if (paymentMode && (paymentMode !== "live" || targetKey !== "production")) { console.error("--payment-mode live is supported for --target production only (staging stays in test mode)."); process.exit(2); }
   const io = makeIo(null);
   const sha256 = (b) => createHash("sha256").update(b).digest("hex");
   const sha256File = (p) => new Promise((res, rej) => { const h = createHash("sha256"); createReadStream(p).on("data", (d) => h.update(d)).on("end", () => res(h.digest("hex"))).on("error", rej); });
@@ -75,6 +80,36 @@ runMain(async () => {
   if (!backupFile && targetKey === "production") fail("Pass --backup <file> for a backup taken with scripts/supabase-production-backup.mjs within the last 24 hours.");
 
   let owner = null;
+  /** test → live payment marker, through the audited function from 0024. Read-only preview, typed confirmation, one transaction. */
+  const transitionPaymentMode = async (client) => {
+    step("Payment mode: test → live (billing.transition_payment_mode)");
+    await client.query("BEGIN READ ONLY");
+    const preview = (await client.query(`SELECT (SELECT mode FROM billing.payment_environment) AS marker,
+      (SELECT count(*)::int FROM billing.payment WHERE mode = 'test') AS test_payments,
+      (SELECT count(*)::int FROM billing.payment WHERE mode = 'live') AS live_payments,
+      (SELECT count(*)::int FROM billing.subscription WHERE mode = 'test' AND status IN ('active','trialing','past_due')) AS test_subs_active,
+      (SELECT count(*)::int FROM billing.plan_price WHERE status = 'approved') AS approved_plan_prices,
+      (SELECT count(*)::int FROM billing.topup_price WHERE status = 'approved') AS approved_topup_prices`)).rows[0];
+    await client.query("ROLLBACK");
+    result.steps.payment_mode_preview = preview;
+    console.log(`  marker: ${preview.marker ?? "none"} · test payments: ${preview.test_payments} · live payments: ${preview.live_payments} · active test subscriptions: ${preview.test_subs_active}`);
+    console.log(`  approved prices: ${preview.approved_plan_prices} plan(s), ${preview.approved_topup_prices} top-up(s)`);
+    if (preview.marker === "live") { ok("already live; nothing to change"); result.outcome = "success (payment mode already live)"; result.finished_at = new Date().toISOString(); save(); await client.end(); return 0; }
+    console.log("  Nothing is deleted. Test rows keep mode=test. Active test subscriptions keep their current period, then end (no renewal under live keys).");
+    const c = await io.visible("\n  Switch this database to LIVE payments? Type LIVE to continue: ");
+    if (c !== "LIVE") { await client.end(); stop("Payment mode not confirmed. Migrations (if any) stay applied; the marker is unchanged."); }
+    await client.query("BEGIN");
+    try {
+      await client.query("SET LOCAL ROLE aitherly_owner");
+      const r = (await client.query("SELECT billing.transition_payment_mode('live', $1) AS r", [`Production launch cutover (${new Date().toISOString().slice(0, 10)})`])).rows[0].r;
+      await client.query("COMMIT");
+      result.steps.payment_mode = r;
+      ok(`payment marker is now live (${r.test_payments} test payment(s) kept as history; ${r.test_subscriptions_ending} test subscription(s) end at period end)`);
+    } catch (e) { await client.query("ROLLBACK").catch(() => {}); stop(`Payment mode transition failed and was rolled back: ${e.message}`); }
+    result.outcome = "success"; result.finished_at = new Date().toISOString(); save(); await client.end();
+    console.log(`\n✓ success. Result: ${RESULT_FILE} (no secrets).`);
+    return 0;
+  };
   try {
     step("Guards: repository, migration checksums and runner");
     const git = (...a) => spawnSync("git", a, { cwd: root, encoding: "utf8" });
@@ -127,7 +162,11 @@ runMain(async () => {
     const pending = files.slice(history.length);
     ok(`${history.length} applied; pending: ${pending.length ? pending.join(", ") : "none"}`);
     result.steps.preflight = { applied: history.length, pending };
-    if (!pending.length) { await owner.end(); result.outcome = "nothing to apply"; result.finished_at = new Date().toISOString(); save(); console.log("\n✓ Nothing to apply."); return 0; }
+    if (!pending.length) {
+      ok("no pending migrations");
+      if (paymentMode) return await transitionPaymentMode(owner);
+      await owner.end(); result.outcome = "nothing to apply"; result.finished_at = new Date().toISOString(); save(); console.log("\n✓ Nothing to apply."); return 0;
+    }
 
     for (const f of pending) console.log(`  · ${f}  sha256 ${PINNED[f].slice(0, 16)}…`);
     const confirm = await io.visible(`\n  Apply ${pending.length} migration(s) to ${PRODUCTION.name}? Type the project name to continue: `);
@@ -153,10 +192,15 @@ runMain(async () => {
     let failed = 0;
     for (const [name, pass] of ver.checks) { console.log(`  ${pass ? "✓" : "✗"} ${name}`); if (!pass) failed++; }
     result.steps.verification = { checks: ver.checks.map(([name, pass]) => ({ name, pass })), migrations: ver.details.migrations };
-    result.outcome = failed ? `applied; ${failed} verification check(s) failed` : "success";
+    if (failed) {
+      result.outcome = `applied; ${failed} verification check(s) failed`; result.finished_at = new Date().toISOString(); save();
+      console.log(`\n✗ ${result.outcome}. Result: ${RESULT_FILE} (no secrets).`); return 1;
+    }
+    if (paymentMode) return await transitionPaymentMode(owner);
+    result.outcome = "success";
     result.finished_at = new Date().toISOString(); save();
-    console.log(`\n${failed ? "✗" : "✓"} ${result.outcome}. Result: ${RESULT_FILE} (no secrets).`);
-    return failed ? 1 : 0;
+    console.log(`\n✓ ${result.outcome}. Result: ${RESULT_FILE} (no secrets).`);
+    return 0;
   } finally {
     if (owner && !owner._ending) await owner.end().catch(() => {});
   }

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Lightbulb } from "@/components/icons";
 import { can } from "@aitherly/core";
 import { Badge, EmptyState, PageHeader, cx, timeAgo } from "@/components/ui";
+import { intro } from "@/lib/sections";
 import { requireWorkspace } from "@/lib/server/auth";
 import { ventureProgress, STAGES } from "@/lib/server/insights";
 import { listProjects } from "@aitherly/core";
@@ -21,7 +22,7 @@ export default async function Ventures({ params, searchParams }: { params: Promi
   const canWrite = can(principal, "project.write");
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Ventures" description="Each venture is one idea with its own brief, assumptions, numbers, research, designs and launch page."
+      <PageHeader {...intro("projects")}
         actions={canWrite ? <NewVenture ws={ws} openInitially={sp.new === "1"} /> : undefined} />
       {rows.length ? (
         <div className="card overflow-hidden">

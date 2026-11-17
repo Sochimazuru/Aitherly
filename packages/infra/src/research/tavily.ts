@@ -20,12 +20,9 @@ export interface TavilySearchResult {
 }
 
 /**
- * Server-side Tavily search. It only accepts a bounded query string, never a URL,
- * and never fetches result URLs itself. The API key is never returned or logged.
- *
- * Search is disabled until the operator has both configured a key and confirmed
- * that Aitherly's Tavily DPA is in place. Results are metadata/snippets only:
- * no raw page content or Tavily-generated answer is requested.
+ * Server-side Tavily search. It never fetches result URLs itself.
+ * Search stays disabled until both the API key and signed-DPA confirmation exist.
+ * Only source metadata and short excerpts are returned; no raw page or generated answer.
  */
 export async function searchTavily(
   query: string,
@@ -35,14 +32,14 @@ export async function searchTavily(
   if (!config.TAVILY_API_KEY) return { status: "not_configured", sources: [], accessedAt: null, creditsUsed: 0 };
   if (!config.TAVILY_DPA_CONFIRMED) return { status: "dpa_required", sources: [], accessedAt: null, creditsUsed: 0 };
 
-  const cleanQuery = query.replace(/[\\u0000-\\u001f\\u007f]/g, " ").replace(/\\s+/g, " ").trim().slice(0, 350);
+  const cleanQuery = query.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 350);
   if (!cleanQuery) return { status: "unavailable", sources: [], accessedAt: null, creditsUsed: 0 };
 
   try {
     const response = await fetch("https://api.tavily.com/search", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${config.TAVILY_API_KEY}`,
+        Authorization: \`Bearer \${config.TAVILY_API_KEY}\`,
         "Content-Type": "application/json",
         Accept: "application/json",
       },
@@ -86,10 +83,10 @@ export async function searchTavily(
       let domain = "";
       try { domain = new URL(url).hostname.toLowerCase(); } catch { continue; }
       const snippet = typeof result.content === "string"
-        ? result.content.replace(/[\\u0000-\\u001f\\u007f]/g, " ").replace(/\\s+/g, " ").trim().slice(0, 1000)
+        ? result.content.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 1000)
         : "";
       sources.push({
-        id: `${sourcePrefix}${sources.length + 1}`,
+        id: \`\${sourcePrefix}\${sources.length + 1}\`,
         title,
         url,
         domain,
@@ -120,8 +117,8 @@ function safePublicUrl(raw: string): string | null {
     if (
       !host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
       host === "::1" || host === "0.0.0.0" ||
-      /^127\\./.test(host) || /^10\\./.test(host) || /^192\\.168\\./.test(host) ||
-      /^169\\.254\\./.test(host) || /^172\\.(1[6-9]|2[0-9]|3[01])\\./.test(host)
+      /^127\./.test(host) || /^10\./.test(host) || /^192\.168\./.test(host) ||
+      /^169\.254\./.test(host) || /^172\.(1[6-9]|2[0-9]|3[01])\./.test(host)
     ) return null;
     url.hash = "";
     return url.toString();

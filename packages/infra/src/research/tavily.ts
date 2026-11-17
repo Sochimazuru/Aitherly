@@ -39,7 +39,7 @@ export async function searchTavily(
     const response = await fetch("https://api.tavily.com/search", {
       method: "POST",
       headers: {
-        Authorization: \`Bearer \${config.TAVILY_API_KEY}\`,
+        Authorization: "Bearer " + config.TAVILY_API_KEY,
         "Content-Type": "application/json",
         Accept: "application/json",
       },
@@ -86,7 +86,7 @@ export async function searchTavily(
         ? result.content.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 1000)
         : "";
       sources.push({
-        id: \`\${sourcePrefix}\${sources.length + 1}\`,
+        id: sourcePrefix + String(sources.length + 1),
         title,
         url,
         domain,

@@ -22,7 +22,7 @@ export interface TavilySearchResult {
 /** True only when the API key, signed-DPA confirmation and master switch are all present. */
 export function tavilySearchReady(): boolean {
   const config = env();
-  return Boolean(config.TAVILY_SEARCH_ENABLED && config.TAVILY_DPA_CONFIRMED && config.TAVILY_API_KEY);
+  return Boolean(config.TAVILY_SEARCH_ENABLED && config.TAVILY_DPA_CONFIRMED && config.TAVILY_NOTICE_PERIOD_COMPLETE && config.TAVILY_API_KEY);
 }
 
 /**

@@ -160,8 +160,11 @@ export const validationAgent: AgentDefinition<Record<string, never>, { summary: 
       customer: String((v.brief as any).customer ?? ""),
       market: String((v.brief as any).market ?? ""),
     });
+    const hasWebSources = webResearch.marketSources.length > 0 || webResearch.competitorSources.length > 0;
     await ctx.tool("founder.save_analysis", {
-      kind: "research_sources", content: webResearch, provenance: "web_researched",
+      kind: "research_sources",
+      content: webResearch,
+      provenance: hasWebSources ? "web_researched" : "ai_generated",
     });
     const researchContext = {
       status: webResearch.status,
@@ -186,7 +189,7 @@ export const validationAgent: AgentDefinition<Record<string, never>, { summary: 
     await ctx.tool("founder.save_analysis", {
       kind: "competitor_research",
       content: { status: webResearch.status, accessedAt: webResearch.accessedAt, sources: webResearch.competitorSources },
-      provenance: "web_researched",
+      provenance: webResearch.competitorSources.length ? "web_researched" : "ai_generated",
     });
     await ctx.item("section", { kind: "competitors", title: "Competitor map" });
     await ctx.markUsable();

@@ -29,8 +29,8 @@ export interface ScreenPlan { kind: ScreenKindV2; purpose: string; sections: str
 
 const RULES: [Archetype, RegExp][] = [
   ["food", /\b(restaurant|caf[eé]|bakery|food|meal|menu|kitchen|catering|chef|dining|takeaway|grocer)/i],
-  ["health", /\b(clinic|patient|health|care home|therapy|therapist|doctor|medical|wellbeing|dental|pharmac|nurse)/i],
   ["education", /\b(course|student|learn|tutor|school|training|teacher|lesson|exam|bootcamp|academy|education)/i],
+  ["health", /\b(clinic|patient|health|care home|therapy|therapist|doctor|medical|wellbeing|dental|pharmac|nurse)/i],
   ["finance", /\b(financ|invoice|budget|accounting|bookkeep|payroll|bank|loan|invest|expense|cash ?flow|fintech|insurance)/i],
   ["marketplace", /\b(marketplace|buyers and sellers|listing|rent(al)?s?\b|book(ing)? (a|local)|hosts?|vendors|freelancers? (and|&) clients)/i],
   ["commerce", /\b(shop|store|e-?commerce|retail|fashion|apparel|products? online|d2c|subscription box|handmade)/i],
@@ -153,8 +153,10 @@ export function reviewScreen(html: string, kind: ScreenKindV2, t: DesignTokens, 
 export function refineScreen(html: string, review: Review, kind: ScreenKindV2, name: string): string {
   let out = html;
   for (const i of review.issues) {
-    if (i.code === "honesty" && /figures/.test(i.message) && !/sample data/i.test(out)) {
-      out = out.replace(/(<(div|section)[^>]*class="[^"]*\b(grid-4|grid-2)\b)/, `<p class="placeholder-note">Sample data for layout only</p>$1`);
+    if (i.code === "honesty" && /figures/i.test(i.message) && !/sample data/i.test(out)) {
+      const note = `<p class="placeholder-note">Sample data for layout only</p>`;
+      const grid = /(<(div|section)[^>]*class="[^"]*\b(grid-4|grid-3|grid-2|bento)\b)/;
+      out = grid.test(out) ? out.replace(grid, `${note}$1`) : out.replace(/(<div class="screen">)/, `$1${note}`);
     }
     if (i.code === "honesty" && /Testimonial/.test(i.message)) out = out.replace(/(class="[^"]*\bquote\b[^"]*"[^>]*>)/, `$1<span class="placeholder-note">Sample testimonial, replace with a real one</span>`);
     if (i.code === "copy") out = out.replace(/(<h1[^>]*>)([\s\S]*?)(<\/h1>)/i, (_m, a, t, c) => `${a}${String(t).replace(/<[^>]+>/g, "").split(/[.,:;—-]/)[0].slice(0, 80)}${c}`);

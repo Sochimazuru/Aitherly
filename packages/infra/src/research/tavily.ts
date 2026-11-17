@@ -27,7 +27,7 @@ export function tavilySearchReady(): boolean {
 
 /**
  * Server-side Tavily search. It never fetches result URLs itself.
- * Search stays disabled until both the API key and signed-DPA confirmation exist.
+ * Search stays disabled unless the explicit switch, signed-DPA confirmation, 30-day notice flag and worker key all exist.
  * Only source metadata and short excerpts are returned; no raw page or generated answer.
  */
 export async function searchTavily(

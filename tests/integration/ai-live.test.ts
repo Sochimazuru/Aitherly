@@ -88,7 +88,7 @@ describe("the OpenRouter adapter", () => {
     expect(body.response_format.json_schema.strict).toBe(true);
     expect(body.response_format.json_schema.schema.properties).toHaveProperty("headline");
     expect(body.response_format.json_schema.schema.additionalProperties).toBe(false);
-    expect(body.provider).toEqual({ zdr: true, data_collection: "deny", require_parameters: true });
+    expect(body.provider).toEqual({ zdr: true, data_collection: "deny" });
     expect(body.messages[0].role).toBe("system");
     expect(body.messages[0].content).toContain("<workspace_data>");
     expect(body.messages[1].content).toContain("<workspace_data>");

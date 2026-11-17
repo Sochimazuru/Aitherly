@@ -6,9 +6,12 @@
  * before anything is saved, then the task's own postprocess runs. Malformed JSON is never accepted.
  *
  * Privacy routing on every request (fail closed): `provider.zdr = true` (zero-data-retention endpoints
- * only), `provider.data_collection = "deny"` (no provider that may store or train on prompts) and
- * `require_parameters = true` (only endpoints that honour structured outputs). If no endpoint meets
- * this policy, OpenRouter refuses the request and so does Aitherly; there is no fallback outside it.
+ * only) and `provider.data_collection = "deny"` (no provider that may store or train on prompts).
+ * We deliberately omit `require_parameters`: OpenRouter treats `response_format` as a soft routing
+ * preference even without it, so endpoints supporting structured outputs are still preferred, while
+ * optional parameters such as reasoning hints do not unnecessarily disqualify an otherwise eligible
+ * ZDR endpoint. The JSON Schema is still strict and every response is validated locally. If no ZDR
+ * endpoint meets the data policy, OpenRouter refuses the request; there is no fallback outside it.
  *
  * Retries: 408/429/5xx and connection errors, twice, with backoff, within AI_TIMEOUT_MS per attempt.
  * Cost: OpenRouter reports the billed cost per request (`usage.cost`, USD); it is recorded as the
@@ -22,7 +25,7 @@ import { aiz, dataMessage, TIER_EFFORT, DATA_RULES, type TaskSpec } from "./task
 export const OPENROUTER_LABEL = "OpenRouter";
 const DEFAULT_BASE = "https://openrouter.ai/api/v1";
 /** The data policy every request carries. */
-export const PRIVACY_ROUTING = { zdr: true, data_collection: "deny", require_parameters: true } as const;
+export const PRIVACY_ROUTING = { zdr: true, data_collection: "deny" } as const;
 
 export function modelForTier(tier: ModelTier): string {
   const e = env();

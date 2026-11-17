@@ -19,6 +19,12 @@ export interface TavilySearchResult {
   creditsUsed: number;
 }
 
+/** True only when the API key, signed-DPA confirmation and master switch are all present. */
+export function tavilySearchReady(): boolean {
+  const config = env();
+  return Boolean(config.TAVILY_SEARCH_ENABLED && config.TAVILY_DPA_CONFIRMED && config.TAVILY_API_KEY);
+}
+
 /**
  * Server-side Tavily search. It never fetches result URLs itself.
  * Search stays disabled until both the API key and signed-DPA confirmation exist.

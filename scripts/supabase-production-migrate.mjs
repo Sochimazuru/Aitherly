@@ -55,6 +55,7 @@ const PINNED = {
   "0020_admin_and_analytics.sql": "bd800ffc60499d7e61ab957d56d728e4cf9050cc3027156dd27ae5b0c054a90e",
   "0021_openrouter_budget_and_fx.sql": "1be8f4e5c6e58f15dd28110410123547106a8a0de2ba7b722045547c519188f8",
   "0022_admin_console.sql": "13861789e9e59c0c4a402fc6a78309613825d9b4509966fe211d88dbce4d4e95",
+  "0023_founder_web_research.sql": "e264bb7fc31dd4ab93866bbfeed1dd9835536052118fab0f0d71cb5da04aa9e3",
 };
 const RUNNER_SHA = "917e662f5bddd69b66c8192dec1d1993630ec04d46b01ebf5e4819296eceadc0";
 

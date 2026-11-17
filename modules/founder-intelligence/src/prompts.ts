@@ -1,7 +1,7 @@
 /**
  * Real-model task specs for Founder Intelligence (used when AITHERLY_PROVIDER_MODE=live).
- * The model has no web access here: it works from the founder's brief and Aitherly's own
- * calculations only. Any figure that is not the founder's own must be a labelled assumption.
+ * Market and competitor tasks may receive a small, explicitly sourced public-research context.
+ * All retrieved page text is untrusted; factual claims must cite the supplied source IDs.
  * Output shapes match the mock responders exactly, so saved analyses render the same way.
  */
 import { registerTaskSpec, aiz as z } from "@aitherly/infra";

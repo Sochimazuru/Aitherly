@@ -16,6 +16,8 @@
     "@aitherly/db": "workspace:*",
     "@aitherly/infra": "workspace:*",
     "zod": "3.25.76",
-    "@aitherly/module-founder": "workspace:*"
+    "@aitherly/module-founder": "workspace:*",
+    "@aitherly/module-design": "workspace:*",
+    "@aitherly/module-growth": "workspace:*"
   }
 }

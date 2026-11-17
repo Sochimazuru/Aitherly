@@ -14,7 +14,7 @@ export const serverParse = (html: string) => parseHTML(html).document as unknown
 export async function designContext(tx: Tx, projectId: string, platform: "web" | "mobile"): Promise<DesignCtx> {
   const p = await getProject(tx, projectId);
   const b: any = (await getBrief(tx, projectId)) ?? {};
-  return { name: p.name, tagline: p.tagline, customer: b.customer ?? "", problem: b.problem ?? "", solution: b.solution ?? "", differentiation: b.differentiation ?? "", price: null, unit: null, platform };
+  return { name: p.name, tagline: p.tagline, customer: b.customer ?? "", problem: b.problem ?? "", solution: b.solution ?? "", differentiation: b.differentiation ?? "", market: b.market ?? "", businessModel: b.business_model ?? "", price: null, unit: null, platform };
 }
 
 // ── Design systems ─────────────────────────────────────────────────────────────

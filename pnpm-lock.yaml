@@ -234,9 +234,15 @@ importers:
       '@aitherly/infra':
         specifier: workspace:*
         version: link:../../packages/infra
+      '@aitherly/module-design':
+        specifier: workspace:*
+        version: link:../design
       '@aitherly/module-founder':
         specifier: workspace:*
         version: link:../founder-intelligence
+      '@aitherly/module-growth':
+        specifier: workspace:*
+        version: link:../growth
       zod:
         specifier: 3.25.76
         version: 3.25.76
@@ -258,6 +264,9 @@ importers:
       '@aitherly/infra':
         specifier: workspace:*
         version: link:../../packages/infra
+      '@aitherly/module-founder':
+        specifier: workspace:*
+        version: link:../founder-intelligence
       linkedom:
         specifier: 0.18.12
         version: 0.18.12
@@ -484,7 +493,6 @@ packages:
   '@embedded-postgres/linux-x64@17.5.0-beta.15':
     resolution: {integrity: sha512-Kf5yATvzPLcNlb8ZBtS/aEaTWeM682rCnPBJW5T11b2iKzEO6qpOzfA2UuZhffEansYzxIoSyHk7jFp+q7rHYA==}
     engines: {node: '>=16'}
-    cpu: [x64]
     os: [linux]
 
   '@emnapi/core@1.11.3':

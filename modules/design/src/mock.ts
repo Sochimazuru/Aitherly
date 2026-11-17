@@ -6,10 +6,14 @@
 import { registerMockResponder } from "@aitherly/infra";
 import { registerDesignSpecs } from "./prompts";
 import { esc } from "@aitherly/infra/render";
+import type { DesignTokens } from "@aitherly/contracts";
+import { discover, refineScreen, reviewScreen, uxArchitecture, type DesignBrief, type Discovery, type Review, type ScreenKindV2, type ScreenPlan } from "./archetypes";
+import { screenHtmlV2 } from "./templates";
 
 export interface DesignCtx {
   name: string; tagline: string; customer: string; problem: string; solution: string; differentiation: string;
   price: number | null; unit: string | null; platform: "web" | "mobile";
+  market?: string; businessModel?: string; spaceBrief?: string; competitors?: string[];
 }
 
 export const SCREEN_KINDS = {
@@ -137,8 +141,26 @@ export function registerDesignResponders() {
     const kinds = planScreens(input.prompt, input.platform, input.count);
     return { text: `Planned ${kinds.length} screens: ${kinds.map((k) => SCREEN_KINDS[k]).join(", ")}. Visual direction: calm, high contrast, one primary action per screen.`, data: { kinds } };
   });
-  registerMockResponder("design.screen", (input: { kind: ScreenKind; ctx: DesignCtx }, { seed }) => {
-    const html = screenHtml(input.kind, input.ctx, seed);
+  registerMockResponder("design.discovery", (input: { brief: DesignBrief; prompt: string }) => {
+    const d = discover(input.brief, input.prompt);
+    return { text: `${d.industry} product for ${d.audience}: ${d.personality.tone}; main goal is to ${d.conversionGoal}.`, data: d };
+  });
+  registerMockResponder("design.ux_architecture", (input: { discovery: Discovery; kinds: ScreenKindV2[] }) => {
+    const screens = uxArchitecture(input.discovery, input.kinds);
+    return { text: `Planned ${screens.length} screens: ${screens.map((x) => `${SCREEN_KINDS[x.kind as ScreenKind] ?? x.kind} (${x.sections.length} sections)`).join(", ")}.`, data: { screens } };
+  });
+  registerMockResponder("design.review", (input: { kind: ScreenKindV2; html: string; tokens: DesignTokens; platform: "web" | "mobile" }) => {
+    const r = reviewScreen(input.html, input.kind, input.tokens, input.platform);
+    return { text: `Scored ${r.score}/100${r.issues.length ? `; ${r.issues.length} issue${r.issues.length === 1 ? "" : "s"} to fix` : ""}.`, data: r };
+  });
+  registerMockResponder("design.refine", (input: { kind: ScreenKindV2; html: string; issues: Review["issues"]; name: string }) => {
+    const html = refineScreen(input.html, { score: 0, issues: input.issues, strengths: [] }, input.kind, input.name);
+    return { text: `Fixed: ${input.issues.map((x) => x.code).join(", ")}.`, data: { html, score: Math.min(100, 100 - Math.max(0, input.issues.length - 1) * 8) } };
+  });
+  registerMockResponder("design.screen", (input: { kind: ScreenKind; ctx: DesignCtx; discovery?: Discovery; plan?: ScreenPlan }, { seed }) => {
+    const html = input.discovery && input.plan
+      ? screenHtmlV2(input.kind as ScreenKindV2, input.ctx as DesignBrief, input.discovery, input.plan)
+      : screenHtml(input.kind, input.ctx, seed);
     return { text: `Drew the ${SCREEN_KINDS[input.kind].toLowerCase()} screen with one primary action and real copy from your brief.`, data: { html } };
   });
   registerMockResponder("design.edit", (input: { instruction: string; text: string; tag: string }) => {

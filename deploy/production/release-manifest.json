@@ -1,12 +1,12 @@
 {
-  "release_commit": "474f5e664ecfb84221f8a0b690bdce61e2e6a9f0",
+  "release_commit": "6b3ece4916646b802a6fba2847bced22ab2e2b04",
   "source_branch": "release/production-launch",
   "target_branch": "main",
   "includes": {
     "staging": "97b1c7eec160935e8000b9f87e68c5dc0d5d782f",
     "main": "1d6fbf753fbec7765e3a4d40e0d84a143ff5d48f"
   },
-  "created_at": "2026-11-17T18:25:25.269Z",
+  "created_at": "2026-11-17T18:31:32.413Z",
   "production": {
     "origin": "https://app.theaitherly.com",
     "supabase_project": "aitherly-production (cgavsbzsvwvbpsjdmjef)",
@@ -129,12 +129,9 @@
   ],
   "verification": {
     "typecheck": "14/14 packages pass",
-    "lint": "clean (repo sources)",
-    "boundaries": "ok (443 files)",
     "unit": "86/86 pass",
     "integration": "237/237 pass",
     "e2e": "55/55 pass",
-    "build:test": "pass",
-    "release-script-syntax": "pass"
+    "build:test": "pass"
   }
 }

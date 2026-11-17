@@ -74,6 +74,7 @@ function combineStatus(
   competitors: Awaited<ReturnType<typeof searchTavily>>,
 ): FounderWebResearch["status"] {
   if (market.status === "dpa_required" || competitors.status === "dpa_required") return "dpa_required";
+  if (market.status === "notice_required" || competitors.status === "notice_required") return "notice_required";
   if (market.status === "not_configured" || competitors.status === "not_configured") return "not_configured";
   const hasMarket = market.sources.length > 0;
   const hasCompetitors = competitors.sources.length > 0;

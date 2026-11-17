@@ -17,9 +17,9 @@ export interface FounderWebResearch {
  * Never pass venture name, tagline, solution, differentiation, assumptions,
  * financial inputs, contacts or the full brief to the search provider.
  */
-export function buildFounderSearchQueries(input: { customer?: string; market?: string }) {
-  const customer = safeTopic(input.customer ?? "");
-  const market = safeTopic(input.market ?? "");
+export function buildFounderSearchQueries(input: { customer?: string; market?: string; ventureName?: string }) {
+  const customer = safeTopic(input.customer ?? "", input.ventureName ?? "");
+  const market = safeTopic(input.market ?? "", input.ventureName ?? "");
   const context = [customer, market].filter(Boolean).join(" ").slice(0, 180);
   if (!context) return null;
   return {
@@ -28,7 +28,7 @@ export function buildFounderSearchQueries(input: { customer?: string; market?: s
   };
 }
 
-export async function researchFounderMarket(input: { customer?: string; market?: string }): Promise<FounderWebResearch> {
+export async function researchFounderMarket(input: { customer?: string; market?: string; ventureName?: string }): Promise<FounderWebResearch> {
   const queries = buildFounderSearchQueries(input);
   if (!queries) {
     return { provider: "Tavily", status: "unavailable", accessedAt: null, creditsUsed: 0, marketSources: [], competitorSources: [] };
@@ -47,12 +47,17 @@ export async function researchFounderMarket(input: { customer?: string; market?:
   };
 }
 
-function safeTopic(value: string): string {
-  // Remove personal/contact details before reducing the input to its first short phrase.
-  const scrubbed = value
+function safeTopic(value: string, excludedName: string): string {
+  // Strip contact details and the venture name before reducing the text to one short phrase.
+  let scrubbed = value
     .replace(/https?:\/\/[^\s]+/gi, " ")
     .replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g, " ")
     .replace(/(?:\+?\d[\d ().-]{6,}\d)/g, " ");
+  const name = excludedName.trim().toLowerCase();
+  if (name.length >= 3) {
+    const at = scrubbed.toLowerCase().indexOf(name);
+    if (at >= 0) scrubbed = scrubbed.slice(0, at) + " " + scrubbed.slice(at + name.length);
+  }
   const firstClause = scrubbed.split(/[;,\.\n]|\b(?:who|without|especially|particularly|including|such as|for example)\b/i)[0] ?? "";
   return firstClause
     .toLowerCase()

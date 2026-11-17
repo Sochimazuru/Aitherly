@@ -24,6 +24,7 @@ describe("Founder web research", () => {
     const q = buildFounderSearchQueries({
       customer: "First-time founders; contact jane@example.com and call +234 801 234 5678",
       market: "Nigeria; launch later in Lagos and across the world",
+      ventureName: "Founders Hub",
       ventureName: "Secret Venture",
       solution: "Sensitive product details",
     } as any);
@@ -34,6 +35,8 @@ describe("Founder web research", () => {
     expect(q!.market).not.toContain("jane");
     expect(q!.market).not.toContain("234");
     expect(q!.market).not.toContain("Secret Venture");
+    expect(q!.market).not.toContain("Founders Hub");
+    expect(q!.competitors).not.toContain("Founders Hub");
     expect(q!.market).not.toContain("Sensitive product details");
     expect(q!.market.length).toBeLessThanOrEqual(350);
     expect(q!.competitors.length).toBeLessThanOrEqual(350);

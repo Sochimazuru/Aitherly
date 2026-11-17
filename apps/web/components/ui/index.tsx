@@ -106,7 +106,7 @@ export function Badge({ children, tone = "neutral", className }: { children: Rea
   return <span className={cx("inline-flex h-5 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium leading-none", tones[tone], className)}>{children}</span>;
 }
 
-export type ProvenanceKind = "verified" | "assumption" | "simulated" | "ai_generated" | "calculated" | "web_researched";
+export type ProvenanceKind = "verified" | "assumption" | "simulated" | "ai_generated" | "calculated" | "web_researched" | "tool_result";
 const PROV: Record<ProvenanceKind, { label: string; cls: string; icon: ReactNode; title: string }> = {
   verified: { label: "Verified", cls: "bg-spruce-soft text-spruce-ink border-transparent", icon: <SealCheck size={12} weight="fill" />, title: "Backed by evidence you recorded" },
   assumption: { label: "Assumption", cls: "bg-amber-soft text-amber border-dashed border-amber/50", icon: <Question size={12} weight="bold" />, title: "Your belief, not yet tested" },

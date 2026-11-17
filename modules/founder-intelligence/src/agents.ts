@@ -32,7 +32,7 @@ export const saveAnalysisTool: ToolDefinition<{ kind: string; content: unknown; 
 export const founderWebResearchTool: ToolDefinition<{ customer: string; market: string }> = {
   key: "founder.web_research", module: "founder", title: "Research public market sources",
   description: "Searches public web sources using only generalized customer-group and market/geography terms.",
-  argsSchema: z.object({ customer: z.string().max(300), market: z.string().max(300) }),
+  argsSchema: z.object({ customer: z.string().max(300), market: z.string().max(300), ventureName: z.string().max(120) }),
   permissions: ["network_fetch"],
   untrustedOutput: true,
   needsApproval: async () => founderWebResearchEnabled(),
@@ -164,6 +164,7 @@ export const validationAgent: AgentDefinition<Record<string, never>, { summary: 
     const webResearch = await ctx.tool("founder.web_research", {
       customer: String((v.brief as any).customer ?? ""),
       market: String((v.brief as any).market ?? ""),
+      ventureName: v.name,
     });
     const hasWebSources = webResearch.marketSources.length > 0 || webResearch.competitorSources.length > 0;
     await ctx.tool("founder.save_analysis", {

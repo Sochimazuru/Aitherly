@@ -15,10 +15,10 @@ Operator shown in the legal pages: **CLASSY-TEK LTD (RC 1002758), Nigeria**. Pub
 - `AI_PROVIDER=openrouter` is the only gateway (direct Anthropic adapter removed, no fallback).
   Model ids `provider/model`, chosen by the blinded benchmark (`scripts/llm-benchmark`, synthetic data):
   - `AI_MODEL_FAST=anthropic/claude-haiku-5.5` (100% schema-valid, 83% task checks, served by Google Vertex under ZDR)
-  - `AI_MODEL_STANDARD` / `AI_MODEL_DEEP=google/gemini-3.1-flash-lite` (100% schema, 94% task checks)
+  - `AI_MODEL_STANDARD=google/gemini-3.1-flash-lite` (100% schema, 94% task checks); `AI_MODEL_DEEP=anthropic/claude-haiku-5.5` to keep Deep-tier requests on the available strict-ZDR route.
   - Sonnet 5.5 could not be measured (the benchmark key has almost no credit); re-run once the production key has credit.
 - Every request: strict JSON schema (`response_format: json_schema, strict`), and privacy routing
-  `provider: { zdr: true, data_collection: "deny", require_parameters: true }`. No logging or training;
+  `provider: { zdr: true, data_collection: "deny" }`. No logging or training;
   fails closed when no compliant endpoint exists (404 data-policy → clear error, no retry elsewhere).
 - All 18 task schemas, prompt-injection framing, validation, refusals, retries (408/429/5xx twice),
   streaming progress, concurrency limit and usage tracking are kept. Usage rows record `served_provider`,

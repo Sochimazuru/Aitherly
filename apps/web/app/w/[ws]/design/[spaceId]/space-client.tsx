@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MagicWand, FileHtml } from "@phosphor-icons/react";
 import { Card, CardHeader } from "@/components/ui";
@@ -39,21 +39,15 @@ export function TokensEditor({ ws, system, canWrite }: { ws: string; system: { i
     <Card>
       <CardHeader title="Design tokens" meta={`${system.name} · version ${system.version}`} actions={canWrite && <Button size="sm" variant="primary" onClick={save} loading={busy} data-testid="save-tokens">Save tokens</Button>} />
       <div className="grid grid-cols-1 gap-4 p-4 md:grid-cols-[minmax(0,1fr)_220px]">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3" data-testid="token-colors">
           {COLOR_KEYS.map(([k, label]) => (
-            <label key={k} className="flex flex-col gap-1.5">
-              <span className="text-[12px] text-muted">{label}</span>
-              <span className="flex items-center gap-2 rounded-lg border border-line-strong bg-surface px-2 py-1.5">
-                <input type="color" value={t.colors[k]} disabled={!canWrite} onChange={(e) => setT({ ...t, colors: { ...t.colors, [k]: e.target.value.toUpperCase() } })} className="size-6 cursor-pointer rounded border-0 bg-transparent p-0" aria-label={label} />
-                <span className="mono text-[12px]">{t.colors[k]}</span>
-              </span>
-            </label>
+            <ColorToken key={k} label={label} value={t.colors[k]} disabled={!canWrite} onChange={(v) => setT({ ...t, colors: { ...t.colors, [k]: v } })} />
           ))}
         </div>
-        <div className="flex flex-col gap-3">
+        <div className="flex min-w-0 flex-col gap-3">
           <Field label="Headings"><Select value={t.fonts.heading} disabled={!canWrite} onChange={(e) => setT({ ...t, fonts: { ...t.fonts, heading: e.target.value } })}>{["Geist", "Manrope", "Georgia", "System"].map((f) => <option key={f}>{f}</option>)}</Select></Field>
           <Field label="Body"><Select value={t.fonts.body} disabled={!canWrite} onChange={(e) => setT({ ...t, fonts: { ...t.fonts, body: e.target.value } })}>{["Geist", "Manrope", "Georgia", "System"].map((f) => <option key={f}>{f}</option>)}</Select></Field>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid min-w-0 grid-cols-2 gap-3 [&>*]:min-w-0">
             <Field label="Radius"><Input type="number" min={0} max={32} value={t.radius} disabled={!canWrite} onChange={(e) => setT({ ...t, radius: Number(e.target.value) })} className="mono" /></Field>
             <Field label="Spacing unit"><Input type="number" min={2} max={12} value={t.spacing} disabled={!canWrite} onChange={(e) => setT({ ...t, spacing: Number(e.target.value) })} className="mono" /></Field>
           </div>
@@ -83,4 +77,27 @@ export function ExportAll({ ws, spaceId, screenIds }: { ws: string; spaceId: str
     } catch (e) { toast({ tone: "error", text: (e as Error).message }); } finally { setBusy(false); }
   }
   return <Button variant="secondary" onClick={run} loading={busy} data-testid="export-html"><FileHtml size={16} />Export HTML</Button>;
+}
+
+/**
+ * One colour token: swatch plus an editable hex value, both kept inside the card at any width.
+ * The hex field accepts typing; the token updates only when the value is a full #RRGGBB colour.
+ */
+function ColorToken({ label, value, disabled, onChange }: { label: string; value: string; disabled: boolean; onChange: (v: string) => void }) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => { setDraft(value); }, [value]);
+  const valid = /^#[0-9A-F]{6}$/i.test(draft);
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <span className="truncate text-[12px] text-muted">{label}</span>
+      <span className={`flex min-w-0 items-center gap-2 rounded-lg border bg-surface px-2 py-1.5 ${valid ? "border-line-strong" : "border-danger"}`}>
+        <input type="color" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value.toUpperCase())}
+          className="size-6 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0" aria-label={`${label} colour picker`} />
+        <input type="text" value={draft} disabled={disabled} maxLength={7} spellCheck={false} aria-label={`${label} hex value`} aria-invalid={!valid}
+          onChange={(e) => { const v = e.target.value.toUpperCase(); setDraft(v); if (/^#[0-9A-F]{6}$/.test(v)) onChange(v); }}
+          onBlur={() => { if (!valid) setDraft(value); }}
+          className="mono w-full min-w-0 bg-transparent text-[12px] text-ink outline-none" />
+      </span>
+    </div>
+  );
 }

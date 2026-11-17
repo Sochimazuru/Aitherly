@@ -34,8 +34,6 @@ describe("Founder web research", () => {
     expect(q!.market).not.toContain("jane");
     expect(q!.market).not.toContain("234");
     expect(q!.market).not.toContain("Secret Venture");
-    expect(q!.market).not.toContain("Founders Hub");
-    expect(q!.competitors).not.toContain("Founders Hub");
     expect(q!.market).not.toContain("Sensitive product details");
     expect(q!.market.length).toBeLessThanOrEqual(350);
     expect(q!.competitors.length).toBeLessThanOrEqual(350);

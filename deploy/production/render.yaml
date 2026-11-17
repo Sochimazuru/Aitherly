@@ -57,6 +57,11 @@ projects:
                 value: "false"
               - key: AI_PROVIDER
                 value: openrouter
+              # Tavily is off until its GDPR DPA is signed and the operator enables searches.
+              - key: TAVILY_SEARCH_ENABLED
+                value: "false"
+              - key: TAVILY_DPA_CONFIRMED
+                value: "false"
               - key: AI_MODEL_FAST
                 value: anthropic/claude-haiku-5.5
               - key: AI_MODEL_STANDARD

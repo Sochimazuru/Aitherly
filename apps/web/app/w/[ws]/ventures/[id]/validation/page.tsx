@@ -82,6 +82,7 @@ export default async function Validation({ params }: { params: Promise<{ ws: str
       {!m ? <EmptyState icon={<MagnifyingGlass size={18} />} title="No validation yet" description="Run the analyst to get a market view, competitor archetypes, segments, a risk register and an opportunity score computed from your own inputs." /> : (
         <>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+            <div className="flex flex-col gap-3">
             <Card>
               <CardHeader title="Market analysis" />
               <div className="flex flex-col gap-4 p-4">
@@ -94,7 +95,6 @@ export default async function Validation({ params }: { params: Promise<{ ws: str
                 <div className="card-inset flex flex-col gap-1 p-3 text-[13px]"><div className="flex items-center gap-2"><span className="font-medium">Market sizing</span></div><span className="mono text-ink-2">{m.sizing.formula}</span><span className="text-ink-2"><CitedText value={m.sizing.example} /></span><span className="caption"><CitedText value={m.sizing.note} /></span></div>
               </div>
             </Card>
-            <div className="flex flex-col gap-3">
               <ResearchStatus status={researchStatus} />
               <ResearchSources sources={marketSources} accessedAt={research?.accessedAt ?? null} title="Market sources" />
             </div>

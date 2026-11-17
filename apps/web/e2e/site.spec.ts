@@ -70,8 +70,8 @@ test.describe("public site", () => {
     await expect(page.getByRole("button", { name: "Open menu" })).toBeFocused();
     expect(await page.evaluate(() => document.body.style.overflow)).toBe("");
     await page.getByRole("button", { name: "Open menu" }).click();
-    await drawer.getByRole("link", { name: "How it works" }).click();
-    await page.waitForURL("**/how-it-works");
+    await drawer.getByRole("link", { name: "Pricing" }).click();
+    await page.waitForURL("**/pricing");
     await ctx.close();
   });
 

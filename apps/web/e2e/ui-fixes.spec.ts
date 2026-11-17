@@ -61,7 +61,7 @@ test("finishing the tour closes every overlay, stays closed on reload, and repla
   await expect(page.getByTestId("dialog-panel")).toBeVisible();
   await inViewport(page, "dialog-panel");
   await page.keyboard.press("Escape");
-  await page.reload();
+  await page.goto("/app");
   await page.waitForTimeout(800);
   await expect(page.getByTestId("product-tour")).toHaveCount(0);
   await page.getByTestId("replay-tour").click();

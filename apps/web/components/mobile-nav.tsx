@@ -17,11 +17,10 @@ export function MobileNav({ signedIn = false }: { signedIn?: boolean }) {
   React.useEffect(() => setOpen(false), [path]);
   React.useEffect(() => {
     if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    // Scroll locking is done by Portal; locking here as well restored "hidden" after it closed.
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); toggleRef.current?.focus(); } };
     document.addEventListener("keydown", onKey);
-    return () => { document.body.style.overflow = prev; document.removeEventListener("keydown", onKey); };
+    return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
   return (

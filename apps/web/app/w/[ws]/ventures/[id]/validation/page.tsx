@@ -45,7 +45,9 @@ function ResearchStatus({ status }: { status: string }) {
     : status === "partial"
       ? "Some searches returned sources and others did not. Only claims with source IDs are grounded in retrieved pages; treat the rest as hypotheses."
       : status === "dpa_required"
-        ? "Web research is disabled until Aitherly's Tavily data-processing agreement has been confirmed."
+        ? "Web research is disabled until the Tavily data-processing agreement has been confirmed."
+        : status === "notice_required"
+          ? "Web research is disabled until 30 days have passed after the Tavily subprocessor notice."
         : status === "not_configured"
           ? "Web research is not configured in this deployment. This analysis uses the saved brief and labelled hypotheses."
           : "Web research could not retrieve sources for this run. The analyst should use saved information and labelled hypotheses only.";

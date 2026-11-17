@@ -50,6 +50,8 @@ function ResearchStatus({ status }: { status: string }) {
           ? "Web research is disabled until 30 days have passed after the Tavily subprocessor notice."
         : status === "not_configured"
           ? "Web research is not configured in this deployment. This analysis uses the saved brief and labelled hypotheses."
+          : status === "rate_limited"
+            ? "Tavily rate or monthly credit limits prevented one or both searches. Check the provider usage limits; this analysis uses available sources and labelled hypotheses."
           : "Web research could not retrieve sources for this run. The analyst should use saved information and labelled hypotheses only.";
   return <p className="caption">{message}</p>;
 }

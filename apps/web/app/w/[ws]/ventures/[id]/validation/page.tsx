@@ -1,11 +1,57 @@
 import { can } from "@aitherly/core";
 import { founder } from "@aitherly/module-founder";
 import { MagnifyingGlass, Warning, Target, TrendUp } from "@/components/icons";
-import { Badge, Card, CardHeader, EmptyState, Section, cx, timeAgo } from "@/components/ui";
+import { Badge, Card, CardHeader, EmptyState, Section, Provenance, cx, timeAgo } from "@/components/ui";
 import { RunAction } from "@/components/run-action";
 import { serviceFacts } from "@/lib/server/site-facts";
 import { requireWorkspace, wsTx } from "@/lib/server/auth";
+import { Badge, Card, CardHeader, EmptyState, Section, Provenance, cx, timeAgo } from "@/components/ui";
 import { latestRun, isLive } from "@/lib/server/insights";
+
+function CitedText({ value }: { value: string }) {
+  const parts = value.split(/(\[(?:M|C)\d+\])/g);
+  return <>{parts.map((part, i) => (/^\[(?:M|C)\d+\]$/.test(part)
+    ? <a key={i} href={`#source-${part.slice(1, -1)}`} className="font-medium text-spruce underline underline-offset-2">{part}</a>
+    : <span key={i}>{part}</span>))}</>;
+}
+
+function ResearchSources({ sources, accessedAt, title }: { sources: any[]; accessedAt: string | null; title: string }) {
+  if (!sources.length) return null;
+  return (
+    <div className="card-inset flex flex-col gap-3 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[13px] font-medium">{title} · {sources.length}</span>
+        {accessedAt && <span className="caption">Searched {new Date(accessedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</span>}
+      </div>
+      <ol className="flex flex-col gap-3">
+        {sources.map((source: any) => (
+          <li key={source.id} id={`source-${source.id}`} className="scroll-mt-24 border-t border-line pt-2 first:border-0 first:pt-0">
+            <div className="flex flex-wrap items-center gap-2 text-[12px]">
+              <span className="mono rounded bg-paper-2 px-1.5 py-0.5">{source.id}</span>
+              <span className="text-muted">{source.domain}</span>
+              {source.publishedAt && <span className="text-muted">Published {source.publishedAt}</span>}
+            </div>
+            <a href={source.url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-[13px] font-medium text-ink underline decoration-line-strong underline-offset-2 hover:text-spruce">{source.title}</a>
+            {source.snippet && <p className="mt-1 text-[12px] leading-5 text-ink-2">{source.snippet}</p>}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function ResearchStatus({ status }: { status: string }) {
+  const message = status === "available"
+    ? "Public sources were retrieved. Factual claims drawn from them use linked source IDs. Check dates and source quality before relying on them."
+    : status === "partial"
+      ? "Some searches returned sources and others did not. Only claims with source IDs are grounded in retrieved pages; treat the rest as hypotheses."
+      : status === "dpa_required"
+        ? "Web research is disabled until Aitherly's Tavily data-processing agreement has been confirmed."
+        : status === "not_configured"
+          ? "Web research is not configured in this deployment. This analysis uses the saved brief and labelled hypotheses."
+          : "Web research could not retrieve sources for this run. The analyst should use saved information and labelled hypotheses only.";
+  return <p className="caption">{message}</p>;
+}
 
 export default async function Validation({ params }: { params: Promise<{ ws: string; id: string }> }) {
   const { ws, id } = await params;
@@ -14,12 +60,17 @@ export default async function Validation({ params }: { params: Promise<{ ws: str
   const comps = await wsTx(principal, "app_founder", (tx) => founder.competitors(tx, id));
   const run = await latestRun(principal, id, "founder.validation");
   const m = a.market?.content, seg = a.segments?.content, risks = a.risks?.content?.risks, opp = a.opportunity?.content;
+  const research = a.research_sources?.content;
+  const marketSources = research?.marketSources ?? [];
+  const competitorResearch = a.competitor_research?.content;
+  const competitorSources = competitorResearch?.sources ?? [];
+  const researchStatus = research?.status ?? "not_configured";
   return (
     <div className="flex flex-col gap-8">
       <div className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-1">
           <h2 className="heading-section">Research and validation</h2>
-          <p className="max-w-[640px] text-[13px] text-muted">The Idea Validator reads your brief and assumptions, then maps the market, the alternatives, customer segments and risks. It does not look anything up: figures it cannot know are left as labelled placeholders for you to fill.</p>
+          <p className="max-w-[640px] text-[13px] text-muted">The Idea Validator uses your brief and assumptions, and can search public sources for market context and competitors when web research is enabled. Source-backed claims include links; unverified ideas remain labelled as hypotheses.</p>
           {run && <p className="caption">Last run {timeAgo(run.created_at)} · {run.credits_consumed} credits</p>}
         </div>
         {can(principal, "run.start") && (
@@ -35,7 +86,8 @@ export default async function Validation({ params }: { params: Promise<{ ws: str
             <Card>
               <CardHeader title="Market analysis" />
               <div className="flex flex-col gap-4 p-4">
-                <p className="text-sm leading-6 text-ink-2">{m.summary}</p>
+                <div className="flex items-center gap-2"><Provenance kind="ai_generated" /><span className="caption">AI synthesis. Source IDs link to the retrieved public pages.</span></div>
+                <p className="text-sm leading-6 text-ink-2"><CitedText value={m.summary} /></p>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="flex flex-col gap-2"><div className="eyebrow">What is changing</div><ul className="flex flex-col gap-2 text-[13px] text-ink-2">{m.trends.map((t: string, i: number) => <li key={i} className="flex gap-2"><TrendUp size={15} className="mt-0.5 shrink-0 text-spruce" />{t}</li>)}</ul></div>
                   <div className="flex flex-col gap-2"><div className="eyebrow">Demand signals to collect</div><ul className="flex flex-col gap-2 text-[13px] text-ink-2">{m.demand_signals.map((d: any, i: number) => <li key={i}><span className="font-medium text-ink">{d.signal}.</span> {d.how}</li>)}</ul></div>

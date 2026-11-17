@@ -126,7 +126,7 @@ if (commit) {
   isAnc("origin/staging", commit) ? ok("staging", `origin/staging ${git("rev-parse", "--short", "origin/staging")} is included`) : bad("staging", "origin/staging is not an ancestor of the release commit (staging work would be lost).");
   isAnc("origin/main", commit) ? ok("main_ff", `origin/main ${git("rev-parse", "--short", "origin/main")} fast-forwards to the release commit`) : bad("main_ff", "origin/main has commits the release does not contain; merge them first (never force-push).");
   for (const [f, test] of [
-    ["modules/agents/src/catalogue/specialists.generated.json", (s) => JSON.parse(s).length >= 292],
+    ["modules/agents/src/catalogue/specialists.generated.json", (s) => JSON.parse(s).specialists?.length >= 292],
     ["modules/agents/src/catalogue/workflows.ts", (s) => (s.match(/^\s{2}\{ id: "/gm) ?? []).length >= 11 || s.includes("first_customer_launch")],
     ["modules/design/src/archetypes.ts", (s) => s.includes("reviewScreen") && s.includes("refineScreen")],
     ["modules/founder-intelligence/src/agents.ts", (s) => s.includes("web_research")],

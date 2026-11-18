@@ -60,6 +60,7 @@ const PINNED = {
   "0022_admin_console.sql": "13861789e9e59c0c4a402fc6a78309613825d9b4509966fe211d88dbce4d4e95",
   "0023_founder_web_research.sql": "b5773493f948688e8f0a9f1acf0c2ed692238521cd7e6bc00dd0b7902df192f8",
   "0024_payment_mode_transition.sql": "4c97b91a81bafaf509270fafce8d1518c331622c6b56d8f3bd6954508c581456",
+  "0025_network_fetch_approvals.sql": "b350d666a890084ccbc215266e4aa6e477cde3ef22becb97a6c25efdfed9b1ff",
 };
 const RUNNER_SHA = "917e662f5bddd69b66c8192dec1d1993630ec04d46b01ebf5e4819296eceadc0";
 

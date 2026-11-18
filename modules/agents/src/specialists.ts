@@ -8,7 +8,7 @@
  * Credits are held up front from the plan, carved into child reservations, and settled on actual use.
  */
 import { z } from "zod";
-import type { AgentDefinition, ChildResult, RunContext, ToolDefinition } from "@aitherly/infra";
+import { webTools, type AgentDefinition, type ChildResult, type RunContext, type ToolDefinition } from "@aitherly/infra";
 import { getProject, getBrief } from "@aitherly/core";
 import { founder } from "@aitherly/module-founder";
 import { design } from "@aitherly/module-design";
@@ -16,6 +16,42 @@ import { getSpecialist, specialistCredits, TIER_CREDIT, memberKey } from "./cata
 import { getPreset, planWorkflow, REVISION_ALLOWANCE, type PlannedStep } from "./catalogue/workflows";
 
 const Finding = z.object({ id: z.string().max(80).optional(), from: z.string().max(120), summary: z.string().max(1500) });
+type ResearchCategory = "market" | "competitors" | "customer_discussions" | "industry_benchmarks" | "official_statistics" | "regulation";
+const RESEARCH_BY_DOMAIN: Record<string, [ResearchCategory, ResearchCategory]> = {
+  research: ["market", "industry_benchmarks"], marketing: ["customer_discussions", "competitors"],
+  design: ["customer_discussions", "market"], customers: ["customer_discussions", "market"],
+  quality: ["industry_benchmarks", "regulation"], engineering: ["industry_benchmarks", "regulation"],
+  finance: ["official_statistics", "industry_benchmarks"], immersive: ["customer_discussions", "competitors"],
+  geo: ["official_statistics", "industry_benchmarks"], industry: ["industry_benchmarks", "market"],
+  product: ["market", "customer_discussions"], strategy: ["market", "competitors"],
+  sales: ["customer_discussions", "competitors"], security: ["regulation", "industry_benchmarks"],
+};
+const RESEARCH_BY_SPECIALIST: Record<string, [ResearchCategory, ResearchCategory]> = { pricing_strategist: ["competitors", "customer_discussions"] };
+const RESEARCH_PURPOSE: Record<ResearchCategory, string> = {
+  market: "market trends and demand indicators", competitors: "competitor alternatives and pricing",
+  customer_discussions: "customer needs and buyer discussions", industry_benchmarks: "industry practices and benchmarks",
+  official_statistics: "official statistics and economic indicators", regulation: "regulatory requirements and compliance guidance",
+};
+function searchSubject(value: string | undefined): string {
+  const firstClause = (value ?? "").replace(/\s+/g, " ").trim().split(/[;,]/)[0]
+    .split(/\b(?:who|that|which|whose|with|aged|where)\b/i)[0].split(/\b(?:in|across|within)\b/i)[0]
+    .replace(/^(?:owners?|founders?|operators?|teams?|users?|customers?|buyers?|consumers?|people|companies|businesses)\s+(?:of|for|at)\s+/i, "").trim();
+  return firstClause.slice(0, 70) || "small businesses";
+}
+function searchGeography(...values: (string | undefined)[]): string | undefined {
+  for (const value of values) {
+    const match = (value ?? "").match(/\b(?:in|across|within)\s+(.+?)(?=\s+(?:who|that|which|whose|with|aged)\b|[,;.]|$)/i);
+    if (match?.[1]?.trim()) return match[1].trim().slice(0, 80);
+  }
+  return undefined;
+}
+function specialistResearchRequests(specialist: ReturnType<typeof getSpecialist>, brief: Record<string, string | undefined>) {
+  if (!specialist) return [];
+  const categories = RESEARCH_BY_SPECIALIST[specialist.id] ?? RESEARCH_BY_DOMAIN[specialist.category] ?? RESEARCH_BY_DOMAIN.strategy;
+  const subject = searchSubject(brief.customer ?? brief.market);
+  const geography = searchGeography(brief.market, brief.customer);
+  return categories.map((category) => ({ category, query: (specialist.name + " " + RESEARCH_PURPOSE[category] + " for " + subject).slice(0, 200), ...(geography ? { geography } : {}) }));
+}
 export const SpecialistInput = z.object({
   specialistId: z.string().max(80).refine((id) => !!getSpecialist(id), "Unknown specialist"),
   text: z.string().trim().min(1).max(4000),
@@ -56,24 +92,49 @@ export const prepareDesignSpaceTool: ToolDefinition<{ name: string; brief: strin
 
 // ── One specialist ─────────────────────────────────────────────────────────────
 export const specialistAgent: AgentDefinition<z.infer<typeof SpecialistInput>, SpecialistOutput> = {
-  key: "agents.specialist", version: 1, module: "agents", displayName: "Specialist",
-  description: "Runs one specialist from the catalogue with its own instructions and model tier, using your venture's saved context.",
-  capabilities: ["Any catalogue specialist", "Structured deliverable", "Saved on the venture", "Hand-off suggestion"],
+  key: "agents.specialist", version: 2, module: "agents", displayName: "Specialist",
+  description: "Runs a catalogue specialist with its own instructions, model tier, venture context and skill-matched public web research.",
+  capabilities: ["Any catalogue specialist", "Skill-matched internet research", "Structured deliverable", "Saved on the venture", "Hand-off suggestion"],
   strategy: "single", startableVia: "api", inputSchema: SpecialistInput as any,
-  outputSchema: z.any(), tools: ["founder.save_analysis", "agents.suggest_handoff"], modelTier: "standard",
-  budget: { maxCredits: 4, maxSteps: 6, timeoutSec: 180 }, approvalPolicy: { requireFor: ["publish", "external_message", "spend"] },
+  outputSchema: z.any(), tools: ["founder.save_analysis", "agents.suggest_handoff", ...webTools.map((tool) => tool.key)], modelTier: "standard",
+  webAccess: {
+    accessLevel: "search_and_fetch",
+    allowedResearchCategories: ["market", "competitors", "customer_discussions", "industry_benchmarks", "official_statistics", "regulation"],
+    allowedDomains: [], maxQueriesPerTask: 2, maxResultsPerQuery: 5, maxSourcesPerTask: 2,
+  },
+  budget: { maxCredits: 4, maxSteps: 10, timeoutSec: 300 },
+  approvalPolicy: { requireFor: ["publish", "external_message", "spend", "network_fetch"] },
   estimateCredits: (i) => specialistCredits(getSpecialist(i.specialistId) ?? { tier: "standard" }),
-  prompt: "specialist/v1: follow the specialist's instructions for this venture; structured deliverable; evidence vs assumptions; no invented facts.",
+  prompt: "specialist/v2: follow the specialist instructions; use current public evidence in the specialist domain where available; cite sources; separate evidence from assumptions; never invent facts.",
   async execute(ctx) {
     const s = getSpecialist(ctx.run.input.specialistId)!;
     const vc = await ventureContext(ctx);
+    // Categories are chosen by the catalogue discipline, never by model output or arbitrary user URLs.
+    const webResearch = await ctx.tool("web.search", {
+      objective: "Find current public evidence relevant to " + s.name + " recommendations",
+      searches: specialistResearchRequests(s, vc.venture.brief),
+    });
+    const candidates = Array.isArray(webResearch?.results)
+      ? webResearch.results.flatMap((result: any) => Array.isArray(result.sources) ? result.sources : [])
+      : [];
+    const webPages: { id: string; title: string; url: string; domain: string; text: string; retrievedAt?: string }[] = [];
+    for (const source of candidates.slice(0, 2)) {
+      const page = await ctx.tool<any>("web.fetch_source", { url: source.url });
+      if (page.status === "ok" && typeof page.text === "string") {
+        webPages.push({ id: source.id, title: source.title, url: source.url, domain: source.domain, text: page.text.slice(0, 3000), retrievedAt: page.retrievedAt });
+      }
+    }
     const r = await ctx.model({
       task: "agents.specialist_task", tier: s.tier, stream: !ctx.run.parentRunId, label: s.name,
-      input: { specialist: { id: s.id, name: s.name, instructions: s.instructions, capabilities: s.capabilities, workflow: s.workflow }, text: ctx.run.input.text, ...vc, findings: ctx.run.input.findings ?? [], handoff: ctx.run.input.handoff ?? null, feedback: ctx.run.input.feedback ?? null },
+      input: {
+        specialist: { id: s.id, name: s.name, instructions: s.instructions, capabilities: s.capabilities, workflow: s.workflow },
+        text: ctx.run.input.text, ...vc, findings: ctx.run.input.findings ?? [], handoff: ctx.run.input.handoff ?? null,
+        feedback: ctx.run.input.feedback ?? null, webResearch, webPages,
+      },
     });
     const out: SpecialistOutput = { specialistId: s.id, name: s.name, ...r.data };
     if (ctx.run.projectId) {
-      await ctx.tool("founder.save_analysis", { kind: `specialist.${s.id}`, content: { ...out, request: ctx.run.input.text.slice(0, 500) }, provenance: "ai_generated" });
+      await ctx.tool("founder.save_analysis", { kind: "specialist." + s.id, content: { ...out, request: ctx.run.input.text.slice(0, 500), webResearchStatus: webResearch?.status ?? "unavailable" }, provenance: "ai_generated" });
     }
     await ctx.markUsable();
     if (out.handoff && ctx.run.threadId && !ctx.run.parentRunId) {

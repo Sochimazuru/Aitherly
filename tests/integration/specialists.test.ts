@@ -55,8 +55,13 @@ describe("catalogue", () => {
     }
   });
 
-  it("specialists get no internet access (agent web policies are unchanged)", () => {
-    expect(webPolicyFor("agents.specialist").accessLevel).toBe("none");
+  it("the shared specialist runner has skill-scoped public web access with bounded search and fetch", () => {
+    const policy = webPolicyFor("agents.specialist");
+    expect(policy.accessLevel).toBe("search_and_fetch");
+    expect(policy.allowedResearchCategories).toEqual(["market", "competitors", "customer_discussions", "industry_benchmarks", "official_statistics", "regulation"]);
+    expect(policy.maxQueriesPerTask).toBe(2);
+    expect(policy.maxResultsPerQuery).toBe(5);
+    expect(policy.maxSourcesPerTask).toBe(2);
     expect(webPolicyFor("agents.workflow").accessLevel).toBe("none");
   });
 });
@@ -79,6 +84,13 @@ describe("routing", () => {
     const { run } = await thread("How should I price the pickup service?");
     expect(run.status).toBe("succeeded");
     expect(run.output.routedTo).toBe("specialist:pricing_strategist");
+    const specialistRun = await as(T, "app_runtime", (tx) => tx.maybe<{ id: string }>(
+      "SELECT id FROM runtime.run WHERE parent_run_id = $1 AND agent_key = $2 ORDER BY created_at DESC LIMIT 1", [run.id, "agents.specialist"]));
+    expect(specialistRun).toBeTruthy();
+    const webCall = await as(T, "app_runtime", (tx) => tx.maybe<{ args: any; result: any }>(
+      "SELECT args, result FROM runtime.tool_call WHERE run_id = $1 AND tool_key = $2 LIMIT 1", [specialistRun!.id, "web.search"]));
+    expect(webCall).toBeTruthy();
+    expect(webCall!.args.searches.map((x: any) => x.category)).toEqual(["competitors", "customer_discussions"]);
     const saved = await as(T, "app_founder", (tx) => founder.latestAnalyses(tx, T.projectId));
     expect(saved["specialist.pricing_strategist"].content.deliverables.length).toBeGreaterThan(0);
   });

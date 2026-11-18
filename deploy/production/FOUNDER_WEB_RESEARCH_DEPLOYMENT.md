@@ -2,7 +2,7 @@
 
 ## What this adds
 
-The Idea Validator can make two Tavily Basic searches per validation run:
+The Idea Validator can make two Tavily Basic searches per validation run. Catalogue specialists can also make two category-matched searches per run and read up to two pages returned by those searches. Their categories are selected from the catalogue discipline: for example, sales and marketing use customer discussions and competitors; finance uses official statistics and industry benchmarks; security and engineering use regulation and industry benchmarks.
 - market trends and demand indicators;
 - public competitor alternatives and pricing.
 
@@ -10,7 +10,7 @@ The tool returns up to five source records per search (title, URL, domain, short
 
 Only generalized terms from the first short customer-segment phrase and first target-market/location phrase are sent to Tavily. The venture name, tagline, detailed problem and solution, differentiation, assumptions, financial inputs, contact details, full brief and model prompts are not sent.
 
-Other agents do not receive a general-purpose browser or web-search tool. Internet access is a per-agent policy enforced in code: Idea Validator (market and competitors) and Business Plan Advisor (official sources only, two searches) are the only agents with access; see `AGENT_WEB_ACCESS.md` for the full matrix. When the integration is disabled, validation continues without any Tavily network call.
+Catalogue specialists use the guarded research service through the shared `agents.specialist` runner. The runner chooses two categories from each specialist's skill profile, sends only a generalised role/customer-segment/geography query, and reads no more than two pages returned by those searches. Source material is treated as untrusted evidence and the model is instructed to cite exact source IDs. Other non-specialist agents remain deny-by-default. When the integration is disabled, specialist work continues without a Tavily network call.
 
 ## Activation gates: all are mandatory
 
@@ -20,7 +20,7 @@ The integration remains off by default. Do not set the enable flags to true unti
 2. **Publish prior subprocessor notice.** Deploy the updated Privacy Policy and Subprocessors page, which lists Tavily as "Not yet active". Give existing customers the notice required by Aitherly's customer DPA. Allow at least 30 full days after the notice is published before enabling the provider.
 3. **Configure the worker key.** Add `TAVILY_API_KEY` only to the Render production worker secret store. Never add it to Vercel, a `NEXT_PUBLIC_` variable, source control, logs or the browser.
 4. **Enable both non-secret flags on both runtimes only after gates 1–3.** Set `TAVILY_DPA_CONFIRMED=true`, `TAVILY_NOTICE_PERIOD_COMPLETE=true` and `TAVILY_SEARCH_ENABLED=true` on the Render worker and Vercel production environment. The API key remains Render-worker-only. Redeploy both runtimes after changing environment variables.
-5. **Verify.** Run Idea Validator once. Confirm two Tavily Basic searches, saved `research_sources` and `competitor_research` records, clickable source IDs, publication dates, retrieval date, `web_researched` provenance only where sources were actually returned, and `tool_result` provenance when no sources were retrieved. Check Render logs for errors, but never log query text, keys or full search results.
+5. **Verify.** Run Idea Validator, Business Plan Advisor and one specialist from at least two different catalogue disciplines. Confirm searches and page reads occur only after approval, returned sources and fetched text are labelled as untrusted, specialist evidence cites exact source IDs, and unavailable research is reported as unavailable rather than presented as fact. Check Render logs for errors, but never log query text, keys or full search results.
 
 If the DPA is not accepted, the notice has not elapsed, or the operator has not approved activation, leave all three flags `false` and do not configure the API key.
 
@@ -37,7 +37,7 @@ Do not run `db:reset`, manually edit `schema_migrations`, or bypass the producti
 
 ## Cost and quota
 
-Each validation run uses at most two Basic searches, and each business plan compile at most two more. Tavily documents Basic Search as one API credit per request, so this is normally two Tavily credits per run. Tavily's Researcher plan currently includes 1,000 free API credits per month; pay-as-you-go is currently listed at USD 0.008 per credit. Keep pay-as-you-go or automatic top-ups disabled until the operator has set an acceptable vendor-side limit. Tavily usage is separate from Aitherly's OpenRouter daily and monthly AI caps and is not charged as Aitherly model tokens.
+Each Idea Validator, Business Plan Advisor or catalogue-specialist run is capped at two Tavily searches. The existing workspace-wide daily search ceiling (`WEB_RESEARCH_DAILY_SEARCHES`, default 40) continues to apply across all agents. Tavily usage is separate from Aitherly's OpenRouter daily and monthly AI caps and is not charged as Aitherly model tokens. Set an acceptable vendor-side usage limit before activation.
 
 ## Data and model privacy
 

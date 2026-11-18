@@ -24,6 +24,7 @@ agent → ctx.tool("web.search" | "web.fetch_source" | "founder.web_research")
 |---|---|---|---|---|---|
 | Idea Validator | `founder.validation` | search and fetch | market, competitors, customer discussions, industry benchmarks | 4 searches, 5 results each, 2 pages read | generalised customer/market terms only; venture name and contacts removed; reads only URLs its own search returned; citations required |
 | Business Plan Advisor | `founder.plan_compiler` | official sources only | official statistics, regulation, industry benchmarks | 2 searches, 5 results each, 0 pages | government and international-institution domains only; evidence listed with source, date and URL; no figures written by the model |
+| Catalogue specialists (shared runner) | `agents.specialist` | search and fetch | two categories selected by specialist discipline: market, competitors, customer discussions, industry benchmarks, official statistics or regulation | 2 searches, 5 results each, 2 pages read | query includes only specialist role, generalised customer segment and geography; source IDs cited; search and fetch are approved and audited |
 | Advisory Board Member | `founder.board_lens` | none | – | – | analytical perspective on saved work |
 | Business Advisory Board | `founder.board` | none | – | – | orchestrates lenses |
 | Customer Persona | `founder.buyer` | none | – | – | simulated opinion must never look like evidence |
@@ -40,6 +41,8 @@ agent → ctx.tool("web.search" | "web.fetch_source" | "founder.web_research")
 | Launch Pipeline | `agents.launch_pipeline` | none | – | – | – |
 | Assistant | `agents.assistant` | none | – | – | no general-purpose browsing |
 | any other key | – | none | – | – | deny by default |
+
+Catalogue specialists share the `agents.specialist` runner. The code maps each catalogue discipline to two permitted research categories (with narrow specialist-specific overrides); the model cannot choose additional categories. The runner issues no more than two generalised searches and retrieves no more than two URLs returned by those searches. For example, sales and marketing roles use customer discussions and competitor research; finance roles use official statistics and industry benchmarks; security and engineering roles use regulation and industry benchmarks.
 
 Hard ceilings regardless of policy: 6 searches, 8 results, 5 pages per run (`WEB_LIMITS`).
 Workspace ceiling: `WEB_RESEARCH_DAILY_SEARCHES` (default 40) searches in any 24 hours, all agents.

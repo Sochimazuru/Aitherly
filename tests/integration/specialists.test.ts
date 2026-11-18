@@ -84,8 +84,11 @@ describe("routing", () => {
     const { run } = await thread("How should I price the pickup service?");
     expect(run.status).toBe("succeeded");
     expect(run.output.routedTo).toBe("specialist:pricing_strategist");
+    const specialistRun = await as(T, "app_runtime", (tx) => tx.maybe<{ id: string }>(
+      "SELECT id FROM runtime.run WHERE parent_run_id = $1 AND agent_key = $2 ORDER BY created_at DESC LIMIT 1", [run.id, "agents.specialist"]));
+    expect(specialistRun).toBeTruthy();
     const webCall = await as(T, "app_runtime", (tx) => tx.maybe<{ args: any; result: any }>(
-      "SELECT args, result FROM runtime.tool_call WHERE run_id = $1 AND tool_key = $2 LIMIT 1", [run.id, "web.search"]));
+      "SELECT args, result FROM runtime.tool_call WHERE run_id = $1 AND tool_key = $2 LIMIT 1", [specialistRun!.id, "web.search"]));
     expect(webCall).toBeTruthy();
     expect(webCall!.args.searches.map((x: any) => x.category)).toEqual(["competitors", "customer_discussions"]);
     const saved = await as(T, "app_founder", (tx) => founder.latestAnalyses(tx, T.projectId));

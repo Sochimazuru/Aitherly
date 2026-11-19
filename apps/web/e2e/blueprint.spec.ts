@@ -14,6 +14,12 @@ test("home uses the Blueprint copy, CTA leads to sign-up, and no forbidden langu
   await expect(page.getByRole("heading", { name: "Your credits are burning on guesswork." })).toBeVisible();
   await expect(page.getByRole("heading", { name: "From reference video to finished video, in four moves." })).toBeVisible();
   await expect(page.getByTestId("comparison")).toContainText("Yes: retention anatomy");
+  // The demo video downloads only once it scrolls into view (mobile page speed).
+  const video = page.getByTestId("demo-video");
+  await expect(video).toHaveAttribute("preload", "none");
+  expect(await video.getAttribute("src")).toBeNull();
+  await video.scrollIntoViewIfNeeded();
+  await expect(video).toHaveAttribute("src", "/media/blueprint-demo.mp4");
   const text = await page.locator("body").innerText();
   for (const f of FORBIDDEN) expect(text).not.toMatch(f);
   await page.getByRole("link", { name: "Start blueprinting" }).first().click();

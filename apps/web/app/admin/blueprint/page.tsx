@@ -22,6 +22,11 @@ export default async function BlueprintAdmin({ searchParams }: { searchParams: P
         <Stat label="Model spend" value={`$${Number(o.cost_usd ?? 0).toFixed(2)}`} hint={`Average per blueprint $${Number(o.avg_cost_per_blueprint ?? 0).toFixed(3)} (ceiling $0.50)`} />
         <Stat label="Open reports" value={fmt.int(o.open_abuse)} hint={`${fmt.int(o.library_items)} library blueprints published`} />
       </Grid>
+      <Grid>
+        <Stat label="Queue" value={`${fmt.int(o.queue_waiting)} waiting · ${fmt.int(o.queue_running)} running`} hint={o.oldest_waiting_min ? `Oldest has waited ${o.oldest_waiting_min} min — add a worker instance on Render if this keeps growing` : "Nothing waiting"} tone={Number(o.oldest_waiting_min ?? 0) > 15 ? "warn" : undefined} />
+        <Stat label="Storage in use" value={o.storage_bytes == null ? "–" : `${(Number(o.storage_bytes) / 1048576).toFixed(0)} MB`} hint="Supabase Free: 1 GB in total (videos are deleted after analysis)" tone={Number(o.storage_bytes ?? 0) > 800 * 1048576 ? "warn" : undefined} />
+        <Stat label="Upload traffic this month" value={`${(Number(o.upload_egress_month_bytes ?? 0) / 1073741824).toFixed(2)} GB`} hint="Worker downloads of uploads; Supabase Free: 5 GB egress a month (links do not count)" tone={Number(o.upload_egress_month_bytes ?? 0) > 4 * 1073741824 ? "warn" : undefined} />
+      </Grid>
       <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border bg-border lg:grid-cols-3">
         <Panel title="Cost by stage" flush><DataTable rows={Object.entries(o.cost_by_stage ?? {}) as [string, string][]} rowKey={([k]) => k} minWidth={260} empty="No calls in period."
           columns={[{ key: "s", label: "Stage", render: ([k]) => k }, { key: "c", label: "USD", align: "right", render: ([, v]) => `$${Number(v).toFixed(4)}` }]} /></Panel>

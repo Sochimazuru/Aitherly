@@ -272,6 +272,19 @@ LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, blueprint AS $$
 $$;
 
 
+
+-- Bytes held in the Blueprint buckets (Supabase's storage.objects); null where that schema does not exist (local).
+CREATE FUNCTION blueprint.storage_bytes() RETURNS bigint
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE v bigint;
+BEGIN
+  IF to_regclass('storage.objects') IS NULL THEN RETURN NULL; END IF;
+  EXECUTE $q$SELECT coalesce(sum((metadata->>'size')::bigint), 0) FROM storage.objects WHERE bucket_id IN ('videos-inbox','packages')$q$ INTO v;
+  RETURN v;
+EXCEPTION WHEN insufficient_privilege THEN RETURN NULL;
+END $$;
+REVOKE ALL ON FUNCTION blueprint.storage_bytes() FROM PUBLIC;
+
 -- ── Admin (app_admin calls these only; no table privileges) ─────────────────────────────────────────────────────
 CREATE FUNCTION core.admin_bp_overview(p_from timestamptz, p_to timestamptz) RETURNS jsonb
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, blueprint, core AS $$
@@ -293,7 +306,13 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, blueprint, co
         WHERE status = 'error' AND created_at BETWEEN p_from AND p_to GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 10) x),
     'credits', (SELECT coalesce(jsonb_object_agg(reason, d), '{}') FROM (SELECT reason, sum(delta) d FROM blueprint.credit_ledger WHERE created_at BETWEEN p_from AND p_to GROUP BY 1) x),
     'open_abuse', (SELECT count(*) FROM blueprint.abuse_report WHERE status = 'open'),
-    'library_items', (SELECT count(*) FROM blueprint.library_item WHERE published))
+    'library_items', (SELECT count(*) FROM blueprint.library_item WHERE published),
+    'queue_waiting', (SELECT count(*) FROM blueprint.job WHERE status = 'queued'),
+    'queue_running', (SELECT count(*) FROM blueprint.job WHERE status = 'running'),
+    'oldest_waiting_min', (SELECT round(extract(epoch FROM now() - min(created_at)) / 60) FROM blueprint.job WHERE status = 'queued'),
+    -- Supabase Free plan budgets: worker downloads of uploads count as egress (5 GB/month); storage holds 1 GB in total.
+    'upload_egress_month_bytes', (SELECT coalesce(sum(size_bytes), 0) FROM blueprint.video WHERE source_kind = 'upload' AND created_at >= date_trunc('month', now())),
+    'storage_bytes', blueprint.storage_bytes())
 $$;
 
 CREATE FUNCTION core.admin_bp_jobs(p_status text, p_limit int) RETURNS jsonb

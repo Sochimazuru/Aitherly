@@ -467,6 +467,9 @@ importers:
       '@aitherly/module-agents':
         specifier: workspace:*
         version: link:../modules/agents
+      '@aitherly/module-blueprint':
+        specifier: workspace:*
+        version: link:../modules/blueprint
       '@aitherly/module-design':
         specifier: workspace:*
         version: link:../modules/design

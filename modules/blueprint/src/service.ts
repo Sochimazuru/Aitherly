@@ -21,8 +21,14 @@ export const COPY = {
   linkFailed: "Link download failed — upload the video file instead.",
 } as const;
 
-const LINK = /^https:\/\/(www\.|m\.)?(youtube\.com\/(watch\?v=|shorts\/)[\w-]{6,}|youtu\.be\/[\w-]{6,}|(www\.|vm\.|vt\.)?tiktok\.com\/[\w@./?=&%-]+)/i;
-export function isSupportedLink(url: string) { return LINK.test(url.trim()) && url.length <= 500; }
+const TIKTOK = /^https:\/\/(www\.|m\.|vm\.|vt\.)?tiktok\.com\/[\w@./?=&%-]+/i;
+const YOUTUBE = /^https:\/\/(www\.|m\.)?(youtube\.com\/(watch\?v=|shorts\/)[\w-]{6,}|youtu\.be\/[\w-]{6,})/i;
+export const isYouTubeLink = (url: string) => YOUTUBE.test(url.trim());
+/** TikTok links always; YouTube only when BLUEPRINT_YOUTUBE_LINKS is on (YouTube blocks cloud servers without a proxy). */
+export function isSupportedLink(url: string) {
+  const u = url.trim();
+  return u.length <= 500 && (TIKTOK.test(u) || (env().BLUEPRINT_YOUTUBE_LINKS && YOUTUBE.test(u)));
+}
 
 const B = (tx: Tx) => <T>(fn: () => Promise<T>) => tx.as("app_blueprint", fn);
 const monthStart = "date_trunc('month', now())";
@@ -95,7 +101,9 @@ export async function submitJob(tx: Tx, p: Principal, input: { mode: "breakdown"
     await tx.query("SELECT pg_advisory_xact_lock(hashtext('blueprint:' || current_setting('app.workspace_id', true)))");
     let videoId = input.videoId;
     if (input.link) {
-      if (!isSupportedLink(input.link)) throw new AppError("validation_failed", "Paste a YouTube or TikTok link, or upload the file.");
+      if (!isSupportedLink(input.link)) throw new AppError("validation_failed", isYouTubeLink(input.link)
+        ? "YouTube links aren't available yet. Download the video and upload the file instead."
+        : "Paste a TikTok link, or upload the file.");
       if (input.attestation !== true) throw new AppError("validation_failed", "Confirm you own this video or have the right to analyze it.");
       const today = Number((await tx.one<{ n: string }>("SELECT count(*) AS n FROM blueprint.video WHERE user_id = $1 AND source_kind = 'link' AND created_at > now() - interval '1 day'", [p.userId])).n);
       if (today >= LIMITS.linksPerDay) throw new AppError("rate_limited", "You can analyze 10 links a day. Upload the file instead, or try tomorrow.");

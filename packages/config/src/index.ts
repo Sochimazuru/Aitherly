@@ -82,6 +82,8 @@ const schema = z
     BLUEPRINT_LOCAL_STORAGE_DIR: z.string().default(".blueprint-storage"),
     JOB_COST_LIMIT_USD: z.coerce.number().positive().max(5).default(0.5),
     /** Largest upload accepted, in MB: 500 per the spec; must not exceed the Supabase project's per-file limit (Free plan: 50). */
+    /** YouTube blocks downloads from cloud servers ("confirm you're not a bot"); off until a residential proxy is configured. */
+    BLUEPRINT_YOUTUBE_LINKS: bool.default("false"),
     BLUEPRINT_MAX_UPLOAD_MB: z.coerce.number().int().min(10).max(5000).default(500),
     MODEL_VISION: z.string().default("google/gemini-2.5-flash,google/gemini-2.5-flash-lite,qwen/qwen2.5-vl-72b-instruct"),
     MODEL_SYNTHESIS: z.string().default("anthropic/claude-sonnet-5.5,anthropic/claude-sonnet-4.5"),

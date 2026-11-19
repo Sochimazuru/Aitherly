@@ -103,9 +103,10 @@ export function UploadBox({ ws, canBlueprint, breakdownsLeft, creditsHint, maxMb
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1.5"><span className="text-[13px] font-medium text-ink">YouTube or TikTok link</span>
-            <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://www.youtube.com/watch?v=…" inputMode="url" data-testid="link-input"
+          <label className="flex flex-col gap-1.5"><span className="text-[13px] font-medium text-ink">TikTok link</span>
+            <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://www.tiktok.com/@creator/video/…" inputMode="url" data-testid="link-input"
               className="h-10 rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-faint focus:border-spruce focus:outline-none focus:ring-2 focus:ring-spruce/20" /></label>
+          <p className="caption" data-testid="youtube-note">YouTube links aren&apos;t available yet: download the video and upload the file instead.</p>
           <label className="flex items-start gap-3 text-[13px] text-ink-2">
             <input type="checkbox" className="mt-0.5 size-4 shrink-0" checked={attest} onChange={(e) => setAttest(e.target.checked)} data-testid="attestation" />
             <span>I own this video or have the right to analyze it. The video is analyzed and deleted; it is never re-hosted. See the <Link href="/legal/acceptable-use" className="underline underline-offset-4" target="_blank">Acceptable Use Policy</Link>.</span>

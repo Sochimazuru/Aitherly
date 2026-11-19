@@ -10,32 +10,32 @@ import { Reveal } from "@/components/ui/reveal";
 
 // Copy: docs/New_version/03-WEBSITE-COPY.md (verbatim; wording changes are the owner's).
 export const metadata: Metadata = {
-  title: { absolute: "Aitherly Blueprint — The plan behind any video, in naira" },
-  description: "Upload any video and get the complete production plan behind it — the script skeleton, the character bible, scene-by-scene prompts for Veo, Kling, Hailuo or CapCut — so you ship yours in 2–3 takes, not 10.",
+  title: { absolute: "Aitherly Blueprint: the plan behind any video, in naira" },
+  description: "Upload any video and get the full production plan behind it: the script skeleton, the character bible, and scene-by-scene prompts for Veo, Kling, Hailuo or CapCut. Ship yours in 2–3 takes instead of 10.",
 };
 export const dynamic = "force-dynamic";
 
 const HEADLINE = "Every great video has a plan. Now you can see it.";
 const PILLARS = [
   { title: "The plan, not just a prompt", body: "Free tools hand you a prompt and wish you luck. You get the full production package: script skeleton, character bible, shot list, per-platform prompts, voiceover spec, edit notes." },
-  { title: "Why it holds attention", body: "We don't just describe what's on screen — we map the hook, the open loops, the pacing. You learn why the video retains viewers, then pour in your own topic." },
+  { title: "Why it holds attention", body: "We map the hook, the open loops and the pacing, not just what's on screen. You see why the video keeps people watching, then pour in your own topic." },
   { title: "Made for here", body: "Naira pricing, Paystack checkout, folktale and Nollywood-recap templates, WhatsApp delivery. No dollar card. No guesswork about which tool does what." },
 ];
 const STEPS = [
-  { icon: UploadCloudIcon, title: "Upload or link.", body: "Any format — mp4, mov, mkv — or paste a link to a video you have the right to analyze." },
+  { icon: UploadCloudIcon, title: "Upload or link.", body: "Upload an mp4, mov or mkv, or paste a link to a video you have the right to analyze." },
   { icon: ScissorsIcon, title: "We take it apart.", body: "Shot by shot: the cuts, the characters, the pacing, the sound, and why it keeps people watching." },
-  { icon: FileTextIcon, title: "You get the blueprint.", body: "A complete production package in PDF, Markdown and JSON — with copy-paste prompts for your generator." },
+  { icon: FileTextIcon, title: "You get the blueprint.", body: "A full production package in PDF, Markdown and JSON, with copy-paste prompts for your generator." },
   { icon: SparklesIcon, title: "You make it yours.", body: "Swap in your topic and script, generate in 2–3 takes, publish." },
 ];
 const COLS = ["Free Gemini / ChatGPT", "Video-to-prompt sites", "vidIQ / 1of10", "Doing it manually", "Aitherly Blueprint"];
 const ROWS: [string, string[]][] = [
   ["What you get", ["A text description", "One generic prompt", "Ideas + analytics", "Trial and error", "The full production package"]],
-  ["Why it retains viewers", ["No", "No", "Partial", "You guess", "Yes — retention anatomy"]],
+  ["Why it retains viewers", ["No", "No", "Partial", "You guess", "Yes: retention anatomy"]],
   ["Character bible for consistency", ["No", "No", "No", "Painful", "Yes"]],
   ["Prompts per platform", ["Generic", "Generic", "No", "—", "Veo, Kling, Hailuo, CapCut, ElevenLabs"]],
   ["Voiceover + edit notes", ["No", "No", "No", "—", "Yes"]],
   ["Naira payments, no dollar card", ["—", "—", "No (USD)", "—", "Yes (Paystack)"]],
-  ["Library of ready blueprints", ["No", "No", "No", "No", "Yes — analyzed once, reused by all"]],
+  ["Library of ready blueprints", ["No", "No", "No", "No", "Yes: analyzed once, reused by all"]],
   ["Built into academy courses", ["No", "No", "No", "No", "Yes"]],
 ];
 
@@ -57,13 +57,13 @@ export default async function Home() {
         <div aria-hidden="true" className="hero-orb hero-orb-b" style={{ width: 620, height: 620, right: "-14%", top: "8%" }} />
         <div className="relative mx-auto flex max-w-6xl flex-col items-center px-5 pt-16 pb-16 text-center sm:px-8 md:pt-24 md:pb-24">
           <span className="word-in mb-6 inline-flex items-center gap-2 rounded-full border border-spruce/30 bg-spruce/10 px-3.5 py-1.5 text-spruce-ink text-xs">
-            <span className="live-dot size-1.5 rounded-full bg-spruce" />New — Blueprint your first video free
+            <span className="live-dot size-1.5 rounded-full bg-spruce" />New: blueprint your first video free
           </span>
           <h1 className="max-w-4xl font-heading font-semibold text-[2.6rem] leading-[1.04] tracking-[-0.035em] sm:text-6xl lg:text-[4.5rem]">
             {HEADLINE.split(" ").map((w, i, all) => <span key={i}><span className="word-in" style={{ animationDelay: `${60 + i * 45}ms` }}>{w}</span>{i < all.length - 1 ? " " : ""}</span>)}
           </h1>
           <p className="word-in mt-6 max-w-2xl text-balance text-base text-muted-foreground leading-relaxed sm:text-lg" style={{ animationDelay: "420ms" }}>
-            Upload any video and get the complete production plan behind it — the script skeleton, the character bible, scene-by-scene prompts for Veo, Kling, Hailuo or CapCut — so you ship yours in 2–3 takes, not 10.
+            Upload any video and get the full production plan behind it: the script skeleton, the character bible, and scene-by-scene prompts for Veo, Kling, Hailuo or CapCut. Ship yours in 2–3 takes instead of 10.
           </p>
           <div className="word-in mt-9 flex flex-col items-center gap-3 sm:flex-row" style={{ animationDelay: "520ms" }}>
             <PlaneCta href={start} label="Start blueprinting" hoverLabel="Let's make it happen." size="lg" />
@@ -80,7 +80,7 @@ export default async function Home() {
         <Reveal className="flex max-w-3xl flex-col gap-5">
           <h2 className="font-heading font-semibold text-3xl tracking-tight md:text-5xl">Your credits are burning on guesswork.</h2>
           <p className="text-muted-foreground leading-relaxed">Regenerating the same scene four times to fix a face. Rationing credits like fuel. Searching YouTube for how the big faceless channels actually do it. Every one of those is a plan you didn&apos;t have.</p>
-          <p className="text-muted-foreground leading-relaxed">Aitherly Blueprint turns any reference video into that plan — the structure, the characters, the pacing, the prompts — so every credit you spend lands closer to the finished video.</p>
+          <p className="text-muted-foreground leading-relaxed">Aitherly Blueprint turns any reference video into that plan (structure, characters, pacing and prompts), so every credit you spend gets you closer to the finished video.</p>
         </Reveal>
         <div className="mt-14 grid grid-cols-1 gap-4 md:grid-cols-3">
           {PILLARS.map((p, i) => (
@@ -119,7 +119,7 @@ export default async function Home() {
                 {vals.map((v, i) => <td key={i} className={`p-4 ${i === vals.length - 1 ? "bg-spruce/5" : ""}`}><Cell v={v} ours={i === vals.length - 1} /></td>)}</tr>))}</tbody>
           </table>
         </div>
-        <p className="mt-5 max-w-3xl text-sm text-muted-foreground">Free chatbots can describe a video. If a description is all you need, use one — then come back when you&apos;re ready to actually ship.</p>
+        <p className="mt-5 max-w-3xl text-sm text-muted-foreground">Free chatbots can describe a video. If a description is all you need, use one. Come back when you&apos;re ready to ship.</p>
       </section>
 
       <CallToAction signedIn={signedIn} />

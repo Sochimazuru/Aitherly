@@ -13,7 +13,7 @@ test("home uses the Blueprint copy, CTA leads to sign-up, and no forbidden langu
   await expect(page.getByTestId("trust-bar")).toHaveText("Built for Nigerian creators · Pay in naira · No dollar card needed · Works with the tools you already use");
   await expect(page.getByRole("heading", { name: "Your credits are burning on guesswork." })).toBeVisible();
   await expect(page.getByRole("heading", { name: "From reference video to finished video, in four moves." })).toBeVisible();
-  await expect(page.getByTestId("comparison")).toContainText("Yes — retention anatomy");
+  await expect(page.getByTestId("comparison")).toContainText("Yes: retention anatomy");
   const text = await page.locator("body").innerText();
   for (const f of FORBIDDEN) expect(text).not.toMatch(f);
   await page.getByRole("link", { name: "Start blueprinting" }).first().click();

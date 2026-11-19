@@ -4,7 +4,7 @@ import { SiteHeader, Container } from "@/components/site/marketing";
 import { FAQ_ITEMS } from "@/lib/blueprint-faq";
 
 // Copy: docs/New_version/03-WEBSITE-COPY.md §6 (verbatim), as an accordion.
-export const metadata: Metadata = { title: { absolute: "FAQ — Aitherly Blueprint" }, description: "Answers about Aitherly Blueprint: what you receive, legality, pricing in naira, links, privacy and refunds." };
+export const metadata: Metadata = { title: { absolute: "FAQ · Aitherly Blueprint" }, description: "Answers about Aitherly Blueprint: what you receive, legality, pricing in naira, links, privacy and refunds." };
 
 
 export default function FaqPage() {

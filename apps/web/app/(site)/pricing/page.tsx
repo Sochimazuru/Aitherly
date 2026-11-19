@@ -7,14 +7,14 @@ import { PlaneCta } from "@/components/plane-cta";
 import { paymentsBadge } from "@/lib/server/site-facts";
 
 // Copy: docs/New_version/03-WEBSITE-COPY.md §5 (verbatim). Amounts match the approved naira catalogue (migration 0026).
-export const metadata: Metadata = { title: { absolute: "Pricing — Aitherly Blueprint" }, description: "One blueprint costs less than one botched regeneration. Pay in naira with Paystack." };
+export const metadata: Metadata = { title: { absolute: "Pricing · Aitherly Blueprint" }, description: "One blueprint costs less than one botched regeneration. Pay in naira with Paystack." };
 export const dynamic = "force-dynamic";
 
 const STUDENT = [
-  { name: "Breakdown", price: "Free", includes: "2 video breakdowns/month — shot-by-shot report, no AI blueprint. No card required.", href: "/login?mode=new", cta: "Start free" },
+  { name: "Breakdown", price: "Free", includes: "2 video breakdowns a month: a shot-by-shot report, no AI blueprint. No card required.", href: "/login?mode=new", cta: "Start free" },
   { name: "Single Blueprint", price: "₦2,500", includes: "One full blueprint. No subscription.", href: "/dashboard/billing", cta: "Buy one" },
   { name: "Credits", price: "₦7,500 / ₦27,000 / ₦65,000", includes: "5 / 20 / 50 credits. Never expire.", href: "/dashboard/billing", cta: "Buy credits" },
-  { name: "Student Pro", price: "₦13,500/month", includes: "10 blueprints/month + full library access + WhatsApp delivery. Best value — 10 blueprints for the price of 5.4.", href: "/dashboard/billing", cta: "Get Student Pro", featured: true },
+  { name: "Student Pro", price: "₦13,500/month", includes: "10 blueprints a month, full library access and WhatsApp delivery. 10 blueprints for the price of 5.4.", href: "/dashboard/billing", cta: "Get Student Pro", featured: true },
 ];
 const ACADEMY = [
   { name: "Academy Seats", price: "₦7,500/seat/month (min 20 seats)", includes: "5 blueprints/seat/month, cohort dashboard, curriculum collections, instructor seats, onboarding call." },
@@ -29,7 +29,7 @@ export default async function PricingPage() {
       <SiteHeader />
       <section className="mx-auto flex max-w-6xl flex-col gap-6 px-5 pt-14 sm:px-8 sm:pt-20">
         <h1 className="max-w-3xl font-heading font-semibold text-[2.4rem] leading-[1.06] tracking-tight sm:text-6xl">One blueprint costs less than one botched regeneration.</h1>
-        <p className="inline-flex w-max items-center gap-2 rounded-full border border-spruce/30 bg-spruce/10 px-3 py-1 text-[13px] text-spruce-ink" data-testid="currency-toggle">Pay in ₦ (default) <span className="text-white/50">— USD coming when we expand.</span></p>
+        <p className="inline-flex w-max items-center gap-2 rounded-full border border-spruce/30 bg-spruce/10 px-3 py-1 text-[13px] text-spruce-ink" data-testid="currency-toggle">Pay in ₦ (default) <span className="text-white/50">USD is coming when we expand.</span></p>
         {paymentsBadge() && <p role="note" className="text-[13px] text-muted-foreground">{paymentsBadge()}</p>}
       </section>
 

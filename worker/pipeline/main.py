@@ -113,11 +113,10 @@ def run_stages(conn, job: Job) -> None:
     s0 = s0_ingest(job)
     with tenant(conn, job.workspace_id) as cur:
         storage_path = None
-        if job.source_kind == "upload":  # keep only the normalized file (when it fits the storage plan's per-file limit)
-            if s0["size"] <= CONFIG.max_upload_mb * 1024 * 1024:
-                storage_path = storage.upload(storage.INBOX, f"{job.workspace_id}/{job.video_id}/normalized.mp4", s0["path"], "video/mp4")
-            if job.upload_path:
-                storage.remove(storage.INBOX, [job.upload_path])
+        # Storage budget (Supabase Free: 1 GB in total): the video itself is not kept after analysis; only the package
+        # (PDF, Markdown, JSON, prompts) is stored for re-download. The raw upload is deleted now.
+        if job.source_kind == "upload" and job.upload_path:
+            storage.remove(storage.INBOX, [job.upload_path])
         cur.execute("""UPDATE blueprint.video SET sha256 = %s, duration_sec = %s, size_bytes = %s, storage_path = coalesce(%s, storage_path), upload_path = NULL,
                        source_deleted = (source_kind = 'link') WHERE id = %s""", (s0["sha256"], s0["duration"], s0["size"], storage_path, job.video_id))
     if deliver_from_cache(conn, job, s0["sha256"]):

@@ -49,7 +49,8 @@ console.log(`\n▸ ${target}: ${E.name}${dry ? " (dry run)" : ""}`);
 const supabaseUrl = `https://${E.ref}.supabase.co`;
 const keys = await sb(`/projects/${E.ref}/api-keys?reveal=true`);
 if (!keys.ok) die(`Supabase API keys unreadable (${keys.status})`);
-const svc = keys.json.find((k) => k.name === "service_role")?.api_key ?? keys.json.find((k) => k.type === "secret")?.api_key;
+// Prefer the project's secret key: legacy service_role keys may be disabled (as on production).
+const svc = keys.json.find((k) => k.type === "secret")?.api_key ?? keys.json.find((k) => k.name === "service_role")?.api_key;
 if (!svc) die("no service key on the project");
 const limit = (await sb(`/projects/${E.ref}/config/storage`)).json?.fileSizeLimit ?? 52428800;
 const maxMb = Math.min(500, Math.floor(limit / 1024 / 1024));

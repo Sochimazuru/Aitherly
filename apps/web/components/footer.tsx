@@ -25,11 +25,6 @@ export function Footer() {
         ))}
       </div>
       <FullWidthDivider />
-      <div className="flex flex-col gap-2 px-5 py-5 text-center text-[12.5px] text-muted-foreground sm:px-8" data-testid="footer-legal">
-        <p>Aitherly Blueprint studies video structure for learning and remaking with your own materials. It does not host, copy or redistribute third-party content.</p>
-        <p>Powered by open-source video analysis: <a className="underline underline-offset-4" href="https://github.com/JuneYaooo/rea-video" rel="noopener">rea-video</a> (Apache-2.0) and <a className="underline underline-offset-4" href="https://github.com/JuneYaooo/rea-toon" rel="noopener">rea-toon</a> (PolyForm Noncommercial, used by permission) by JuneYaooo. <Link className="underline underline-offset-4" href="/legal#open-source">Attribution</Link></p>
-      </div>
-      <FullWidthDivider />
       <div className="flex items-center justify-center px-5 py-5">
         {/* Exactly "© 2026 Aitherly" in every environment (owner requirement): no registration or personal details here. */}
         <p className="text-center text-muted-foreground text-sm" data-testid="footer-copyright">© 2026 Aitherly</p>

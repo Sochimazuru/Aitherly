@@ -112,13 +112,10 @@ def process(conn, job_id: str, workspace_id: str, proxy: LedgerProxy) -> None:
 def run_stages(conn, job: Job) -> None:
     s0 = s0_ingest(job)
     with tenant(conn, job.workspace_id) as cur:
-        storage_path = None
-        # Storage budget (Supabase Free: 1 GB in total): the video itself is not kept after analysis; only the package
-        # (PDF, Markdown, JSON, prompts) is stored for re-download. The raw upload is deleted now.
-        if job.source_kind == "upload" and job.upload_path:
-            storage.remove(storage.INBOX, [job.upload_path])
-        cur.execute("""UPDATE blueprint.video SET sha256 = %s, duration_sec = %s, size_bytes = %s, storage_path = coalesce(%s, storage_path), upload_path = NULL,
-                       source_deleted = (source_kind = 'link') WHERE id = %s""", (s0["sha256"], s0["duration"], s0["size"], storage_path, job.video_id))
+        # The upload is kept until the job is finished (delivered or failed for good), so a retry after a crash or a
+        # redeploy can start again from S0. Only the package is stored long term (Supabase Free: 1 GB in total).
+        cur.execute("""UPDATE blueprint.video SET sha256 = %s, duration_sec = %s, size_bytes = %s,
+                       source_deleted = (source_kind = 'link') WHERE id = %s""", (s0["sha256"], s0["duration"], s0["size"], job.video_id))
     if deliver_from_cache(conn, job, s0["sha256"]):
         return
     s1 = s1_breakdown(job, s0["path"])
@@ -153,6 +150,16 @@ def run_stages(conn, job: Job) -> None:
     deliver(conn, job, payload, package, kind, version, s0, status="delivered")
 
 
+def drop_upload(cur, job: Job) -> None:
+    """The job is finished: delete the raw upload (storage budget) and forget its path."""
+    if job.source_kind == "upload" and job.upload_path:
+        try:
+            storage.remove(storage.INBOX, [job.upload_path])
+        except Exception as e:  # noqa: BLE001  a leftover file is not a reason to fail the job
+            LOG.warning("could not delete upload for job %s: %s", job.id, type(e).__name__)
+    cur.execute("UPDATE blueprint.video SET upload_path = NULL WHERE id = %s", (job.video_id,))
+
+
 def deliver(conn, job: Job, payload: dict, package: dict, kind: str, version: str, s0: dict, status: str) -> None:
     job.progress("S6", "Your blueprint is ready. Let's make it happen." if kind == "blueprint" else "Your breakdown is ready.", None)
     with tenant(conn, job.workspace_id) as cur:
@@ -162,6 +169,7 @@ def deliver(conn, job: Job, payload: dict, package: dict, kind: str, version: st
         bp_id = cur.fetchone()["id"]
         cur.execute("""UPDATE blueprint.job SET status = %s, stage = 'S6', blueprint_id = %s, delivered_at = now(), error = NULL, claimed_by = NULL WHERE id = %s""",
                     (status, bp_id, job.id))
+        drop_upload(cur, job)
         if status == "delivered":
             cur.execute("SELECT blueprint.cache_put(%s, %s, %s, %s, %s, %s, %s)",
                         (s0["sha256"], kind, payload["meta"].get("title") or "", json.dumps(payload), json.dumps(package), version, s0["duration"]))
@@ -201,6 +209,7 @@ def fail(conn, job: Job, message: str, *, retry: bool, keep: float = 0.0, detail
         cur.execute("UPDATE blueprint.job SET status = 'failed', error = %s, claimed_by = NULL, progress = %s WHERE id = %s",
                     (message, json.dumps({"label": message}), job.id))
         refund(cur, job.id, job.charge_source, job.credits_charged, keep=keep)
+        drop_upload(cur, job)
 
 
 def sweep(conn) -> None:
@@ -214,6 +223,14 @@ def sweep(conn) -> None:
                 cur.execute("SELECT charge_source, credits_charged FROM blueprint.job WHERE id = %s", (r["job_id"],))
                 j = cur.fetchone()
                 refund(cur, str(r["job_id"]), j["charge_source"], float(j["credits_charged"] or 0))
+                cur.execute("SELECT v.id, v.upload_path FROM blueprint.video v JOIN blueprint.job j ON j.video_id = v.id WHERE j.id = %s", (r["job_id"],))
+                v = cur.fetchone()
+                if v and v["upload_path"]:
+                    try:
+                        storage.remove(storage.INBOX, [v["upload_path"]])
+                    except Exception:  # noqa: BLE001
+                        pass
+                    cur.execute("UPDATE blueprint.video SET upload_path = NULL WHERE id = %s", (v["id"],))
 
 
 def main() -> None:

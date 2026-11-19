@@ -90,6 +90,16 @@ export const admin = {
     tx.one<{ ok: boolean }>("SELECT core.admin_set_alert_rule($1, $2, $3, $4) AS ok", [key, threshold, enabled, adminId]).then((r) => r.ok),
   auditSearch: (tx: Tx, f: { action?: string; actor?: string; from?: Date | null; to?: Date | null; limit: number; offset: number }) =>
     tx.many<Record<string, any>>("SELECT * FROM core.admin_audit_search($1, $2, $3, $4, $5, $6)", [f.action ?? null, f.actor ?? null, f.from ?? null, f.to ?? null, f.limit, f.offset]),
+  bpOverview: (tx: Tx, r: Range) => j(tx, "core.admin_bp_overview($1, $2)", [r.from, r.to]),
+  bpJobs: (tx: Tx, status: string | null, limit = 100) => j(tx, "core.admin_bp_jobs($1, $2)", [status, limit]),
+  bpGrant: (tx: Tx, adminId: string, workspaceId: string, delta: number, note: string) => j(tx, "core.admin_bp_grant($1, $2, $3, $4)", [workspaceId, delta, note, adminId]),
+  bpSetAcademy: (tx: Tx, adminId: string, workspaceId: string, seats: number, cap: number, active: boolean) =>
+    tx.query("SELECT core.admin_bp_set_academy($1, $2, $3, $4, $5)", [workspaceId, seats, cap, active, adminId]),
+  bpAbuse: (tx: Tx, status: string | null) => j(tx, "core.admin_bp_abuse($1)", [status]),
+  bpResolveAbuse: (tx: Tx, adminId: string, id: string, status: "actioned" | "dismissed", note: string) =>
+    tx.query("SELECT core.admin_bp_resolve_abuse($1, $2, $3, $4)", [id, status, note, adminId]),
+  bpPublish: (tx: Tx, adminId: string, blueprintId: string, slug: string, title: string, niche: string, summary: string) =>
+    tx.one<{ id: string }>("SELECT core.admin_bp_publish($1, $2, $3, $4, $5, $6) AS id", [blueprintId, slug, title, niche, summary, adminId]).then((r) => r.id),
   logData: (tx: Tx, adminId: string, action: string, target: string, data: Record<string, unknown>) =>
     tx.query("SELECT core.admin_log_data($1, $2, $3, $4)", [adminId, action, target, JSON.stringify(data)]),
 };

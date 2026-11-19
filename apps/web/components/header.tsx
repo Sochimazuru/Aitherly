@@ -1,13 +1,13 @@
 "use client";
 /**
  * Public site header (Efferd header-2 adapted): Products dropdown, Pricing, FAQ, Contact, Sign in and the primary
- * "Start building" CTA. Once the page scrolls, the bar settles into a floating rounded panel.
+ * "Start blueprinting" CTA. Once the page scrolls, the bar settles into a floating rounded panel.
  * The Products menu opens on hover, click and keyboard focus; arrow keys move between items and Escape closes it.
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDownIcon, CompassIcon, PenToolIcon, BotIcon, MegaphoneIcon, type LucideIcon } from "lucide-react";
+import { ChevronDownIcon, FileTextIcon, ScanSearchIcon, LibraryBigIcon, GraduationCapIcon, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/logo";
 import { useScroll } from "@/hooks/use-scroll";
@@ -16,10 +16,10 @@ import { MobileNav } from "@/components/mobile-nav";
 import { PlaneCta } from "@/components/plane-cta";
 
 export const products: { label: string; href: string; description: string; icon: LucideIcon }[] = [
-  { label: "Founder Intelligence", href: "/solutions/founder-intelligence", description: "Research, validate and plan the business", icon: CompassIcon },
-  { label: "Design Studio", href: "/solutions/design-studio", description: "Turn the idea into real product screens", icon: PenToolIcon },
-  { label: "AI Agents", href: "/solutions/ai-agents", description: "Delegate work and approve what matters", icon: BotIcon },
-  { label: "Growth", href: "/solutions/growth", description: "Landing pages, waitlists and first outreach", icon: MegaphoneIcon },
+  { label: "Blueprint", href: "/#how-it-works", description: "The full production plan behind any video", icon: FileTextIcon },
+  { label: "Free Breakdown", href: "/pricing", description: "A shot-by-shot report, no card required", icon: ScanSearchIcon },
+  { label: "Sample blueprint", href: "/sample", description: "See exactly what you receive", icon: LibraryBigIcon },
+  { label: "For academies", href: "/pricing#academy", description: "Seats, cohort dashboard, curriculum collections", icon: GraduationCapIcon },
 ];
 export const navLinks = [
   { label: "Pricing", href: "/pricing" },
@@ -71,7 +71,7 @@ function ProductsMenu() {
               </Link>
             </li>
           ))}
-          <li className="mt-1 border-t px-3 pt-2.5 pb-1.5"><Link href="/product" data-product-item tabIndex={open ? 0 : -1} className="text-[13px] text-muted-foreground transition-colors hover:text-foreground">See how they work together</Link></li>
+          <li className="mt-1 border-t px-3 pt-2.5 pb-1.5"><Link href="/#how-it-works" data-product-item tabIndex={open ? 0 : -1} className="text-[13px] text-muted-foreground transition-colors hover:text-foreground">How it works, in four moves</Link></li>
         </ul>
       </div>
     </div>
@@ -101,11 +101,11 @@ export function Header({ signedIn = false }: { signedIn?: boolean }) {
         </div>
         <div className="hidden items-center gap-2 lg:flex">
           {signedIn ? (
-            <PlaneCta href="/app" label="Open workspace" hoverLabel="Back to building" />
+            <PlaneCta href="/dashboard" label="Open dashboard" hoverLabel="Let's make it happen." />
           ) : (
             <>
               <Button asChild size="sm" variant="outline" className="rounded-full px-4"><Link href="/login">Sign in</Link></Button>
-              <PlaneCta href="/login?mode=new" />
+              <PlaneCta href="/login?mode=new" label="Start blueprinting" hoverLabel="Let's make it happen." />
             </>
           )}
         </div>

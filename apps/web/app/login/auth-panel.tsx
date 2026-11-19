@@ -17,7 +17,8 @@ const ERRORS: Record<string, string> = {
   unknown_provider: "That sign-in option is not available.",
 };
 
-export function AuthPanel({ initialMode, initialEmail, providers, error, errorMessage }: {
+export function AuthPanel({ initialMode, initialEmail, providers, error, errorMessage, returnTo }: {
+  returnTo?: string;
   initialMode: Mode; initialEmail: string; providers: Record<"google" | "github", ProviderState>; error?: string; errorMessage?: string;
 }) {
   const [mode, setMode] = useState<Mode>(initialMode);
@@ -38,7 +39,7 @@ export function AuthPanel({ initialMode, initialEmail, providers, error, errorMe
     setBusy(true); setErr(null); setUnverified(false);
     try {
       if (mode === "signin") {
-        const r = await api<{ redirect: string }>("/api/v1/auth/login", { body: { email, password } });
+        const r = await api<{ redirect: string }>("/api/v1/auth/login", { body: { email, password, ...(returnTo ? { returnTo } : {}) } });
         window.location.assign(r.redirect);
         return;
       }
@@ -90,7 +91,7 @@ export function AuthPanel({ initialMode, initialEmail, providers, error, errorMe
 
       {mode !== "forgot" && (
         <>
-          <ProviderButtons status={providers} />
+          <ProviderButtons status={providers} returnTo={returnTo} />
           <AuthDivider>or</AuthDivider>
         </>
       )}

@@ -56,11 +56,11 @@ export function MobileNav({ signedIn = false }: { signedIn?: boolean }) {
             </div>
             <div className="mt-8 flex flex-col gap-2">
               {signedIn ? (
-                <Button asChild className="h-12 w-full"><Link href="/app">Open workspace</Link></Button>
+                <Button asChild className="h-12 w-full"><Link href="/dashboard">Open dashboard</Link></Button>
               ) : (
                 <>
                   <Button asChild className="h-12 w-full" variant="outline"><Link href="/login">Sign in</Link></Button>
-                  <Button asChild className="h-12 w-full"><Link href="/login?mode=new">Start building</Link></Button>
+                  <Button asChild className="h-12 w-full"><Link href="/login?mode=new">Start blueprinting</Link></Button>
                 </>
               )}
             </div>

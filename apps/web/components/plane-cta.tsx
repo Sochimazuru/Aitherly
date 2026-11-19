@@ -10,7 +10,7 @@ import Link from "next/link";
 import { SendIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export function PlaneCta({ href, label = "Start building", hoverLabel = "Let's make it happen", size = "md", className }: {
+export function PlaneCta({ href, label = "Start blueprinting", hoverLabel = "Let's make it happen.", size = "md", className }: {
   href: string; label?: string; hoverLabel?: string; size?: "md" | "lg"; className?: string;
 }) {
   return (

@@ -12,7 +12,7 @@ export function Footer() {
       <div className="grid grid-cols-6 gap-8 px-5 py-12 sm:px-8">
         <div className="col-span-6 flex flex-col gap-4 lg:col-span-3">
           <Link className="w-max text-foreground" href="/" aria-label="Aitherly home"><Logo size={24} /></Link>
-          <p className="max-w-sm text-balance text-muted-foreground text-sm leading-relaxed">One workspace for turning ideas into businesses.</p>
+          <p className="max-w-sm text-balance text-muted-foreground text-sm leading-relaxed">Every great video has a plan. Now you can see it.</p>
           <SocialIcons className="-ml-2.5" />
         </div>
         {COLUMNS.map((col) => (
@@ -25,6 +25,11 @@ export function Footer() {
         ))}
       </div>
       <FullWidthDivider />
+      <div className="flex flex-col gap-2 px-5 py-5 text-center text-[12.5px] text-muted-foreground sm:px-8" data-testid="footer-legal">
+        <p>Aitherly Blueprint studies video structure for learning and remaking with your own materials. It does not host, copy or redistribute third-party content.</p>
+        <p>Powered by open-source video analysis: <a className="underline underline-offset-4" href="https://github.com/JuneYaooo/rea-video" rel="noopener">rea-video</a> (Apache-2.0) and <a className="underline underline-offset-4" href="https://github.com/JuneYaooo/rea-toon" rel="noopener">rea-toon</a> (PolyForm Noncommercial, used by permission) by JuneYaooo. <Link className="underline underline-offset-4" href="/legal#open-source">Attribution</Link></p>
+      </div>
+      <FullWidthDivider />
       <div className="flex items-center justify-center px-5 py-5">
         {/* Exactly "© 2026 Aitherly" in every environment (owner requirement): no registration or personal details here. */}
         <p className="text-center text-muted-foreground text-sm" data-testid="footer-copyright">© 2026 Aitherly</p>
@@ -35,19 +40,19 @@ export function Footer() {
 
 const COLUMNS = [
   { title: "Product", links: [
-    { title: "Founder Intelligence", href: "/solutions/founder-intelligence" },
-    { title: "Design", href: "/solutions/design-studio" },
-    { title: "Agents", href: "/solutions/ai-agents" },
+    { title: "How it works", href: "/#how-it-works" },
+    { title: "Sample blueprint", href: "/sample" },
     { title: "Pricing", href: "/pricing" },
   ] },
   { title: "Company", links: [
-    { title: "About", href: "/about" },
     { title: "Contact", href: "/contact" },
     { title: "FAQ", href: "/faq" },
+    { title: "Report content", href: "/legal/acceptable-use#report" },
   ] },
   { title: "Legal", links: [
     { title: "Privacy Policy", href: "/legal/privacy" },
-    { title: "Terms of Service", href: "/legal/terms" },
-    { title: "All legal documents", href: "/legal" },
+    { title: "Terms & Conditions", href: "/legal/terms" },
+    { title: "Acceptable Use", href: "/legal/acceptable-use" },
+    { title: "Refund Policy", href: "/legal/refund" },
   ] },
 ];

@@ -34,7 +34,7 @@ function env() {
 export { COMPANY, LEGAL_VERSIONS };
 
 /** Effective date shown on the documents (the version string is the date it took effect). */
-export const EFFECTIVE = "17 November 2026";
+export const EFFECTIVE = "19 November 2026";
 
 export function contacts() {
   const e = env();

@@ -1,181 +1,128 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  CompassIcon, PenToolIcon, BotIcon, MegaphoneIcon, SearchCheckIcon, NotebookPenIcon, SheetIcon, LayersIcon, MessagesSquareIcon, FileTextIcon,
-  CheckIcon, ArrowRightIcon, SparkleIcon,
-} from "lucide-react";
+import { UploadCloudIcon, ScissorsIcon, FileTextIcon, SparklesIcon, CheckIcon, MinusIcon } from "lucide-react";
 import { getUser } from "@/lib/server/auth";
 import { Header } from "@/components/header";
 import { PlaneCta } from "@/components/plane-cta";
-import { FeatureSection } from "@/components/feature-section";
 import { CallToAction } from "@/components/cta";
-import { DecorIcon } from "@/components/decor-icon";
 import { FullWidthDivider } from "@/components/full-width-divider";
-import { ParallaxFrame } from "@/components/site/parallax";
-import { DashboardPreview, FounderPreview, DesignPreview } from "@/components/site/product-previews";
 import { Reveal } from "@/components/ui/reveal";
-import { Logo } from "@/components/ui";
 
+// Copy: docs/New_version/03-WEBSITE-COPY.md (verbatim; wording changes are the owner's).
 export const metadata: Metadata = {
-  title: { absolute: "Aitherly · Your next big idea deserves a place to grow" },
-  description: "Explore your opportunity, shape your product and bring the work of building your business together in one intelligent workspace.",
+  title: { absolute: "Aitherly Blueprint — The plan behind any video, in naira" },
+  description: "Upload any video and get the complete production plan behind it — the script skeleton, the character bible, scene-by-scene prompts for Veo, Kling, Hailuo or CapCut — so you ship yours in 2–3 takes, not 10.",
 };
 export const dynamic = "force-dynamic";
 
-const HEADLINE = "Your next big idea deserves a place to grow.";
-
-const SCATTERED = [
-  { icon: NotebookPenIcon, label: "Research notes", x: "4%", y: "10%", r: "-6deg" },
-  { icon: SheetIcon, label: "Spreadsheet", x: "50%", y: "4%", r: "5deg" },
-  { icon: LayersIcon, label: "Design files", x: "48%", y: "64%", r: "-4deg" },
-  { icon: MessagesSquareIcon, label: "Chat threads", x: "0%", y: "66%", r: "4deg" },
-  { icon: FileTextIcon, label: "Plan drafts", x: "22%", y: "36%", r: "-2deg" },
+const HEADLINE = "Every great video has a plan. Now you can see it.";
+const PILLARS = [
+  { title: "The plan, not just a prompt", body: "Free tools hand you a prompt and wish you luck. You get the full production package: script skeleton, character bible, shot list, per-platform prompts, voiceover spec, edit notes." },
+  { title: "Why it holds attention", body: "We don't just describe what's on screen — we map the hook, the open loops, the pacing. You learn why the video retains viewers, then pour in your own topic." },
+  { title: "Made for here", body: "Naira pricing, Paystack checkout, folktale and Nollywood-recap templates, WhatsApp delivery. No dollar card. No guesswork about which tool does what." },
+];
+const STEPS = [
+  { icon: UploadCloudIcon, title: "Upload or link.", body: "Any format — mp4, mov, mkv — or paste a link to a video you have the right to analyze." },
+  { icon: ScissorsIcon, title: "We take it apart.", body: "Shot by shot: the cuts, the characters, the pacing, the sound, and why it keeps people watching." },
+  { icon: FileTextIcon, title: "You get the blueprint.", body: "A complete production package in PDF, Markdown and JSON — with copy-paste prompts for your generator." },
+  { icon: SparklesIcon, title: "You make it yours.", body: "Swap in your topic and script, generate in 2–3 takes, publish." },
+];
+const COLS = ["Free Gemini / ChatGPT", "Video-to-prompt sites", "vidIQ / 1of10", "Doing it manually", "Aitherly Blueprint"];
+const ROWS: [string, string[]][] = [
+  ["What you get", ["A text description", "One generic prompt", "Ideas + analytics", "Trial and error", "The full production package"]],
+  ["Why it retains viewers", ["No", "No", "Partial", "You guess", "Yes — retention anatomy"]],
+  ["Character bible for consistency", ["No", "No", "No", "Painful", "Yes"]],
+  ["Prompts per platform", ["Generic", "Generic", "No", "—", "Veo, Kling, Hailuo, CapCut, ElevenLabs"]],
+  ["Voiceover + edit notes", ["No", "No", "No", "—", "Yes"]],
+  ["Naira payments, no dollar card", ["—", "—", "No (USD)", "—", "Yes (Paystack)"]],
+  ["Library of ready blueprints", ["No", "No", "No", "No", "Yes — analyzed once, reused by all"]],
+  ["Built into academy courses", ["No", "No", "No", "No", "Yes"]],
 ];
 
-/** One workspace: the venture at the centre, the work around it. Positions are percentages of the diagram box. */
-const ORBIT = [
-  { icon: SearchCheckIcon, title: "Business research", body: "Market, competitors and customers", x: 50, y: 6 },
-  { icon: CompassIcon, title: "Idea validation", body: "Buyer panel, numbers and a plan", x: 88, y: 40 },
-  { icon: PenToolIcon, title: "Product design", body: "Screens from your brief", x: 74, y: 90 },
-  { icon: BotIcon, title: "AI-assisted work", body: "Specialists that draft and research", x: 26, y: 90 },
-  { icon: MegaphoneIcon, title: "Growth", body: "Landing pages and waitlists", x: 12, y: 40 },
-];
+function Cell({ v, ours }: { v: string; ours?: boolean }) {
+  if (v === "No") return <span className="inline-flex items-center gap-1 text-faint"><MinusIcon className="size-3.5" aria-hidden />No</span>;
+  return <span className={ours ? "font-medium text-spruce-ink" : "text-muted-foreground"}>{ours && v.startsWith("Yes") && <CheckIcon className="mr-1 inline size-3.5 text-spruce" aria-hidden />}{v}</span>;
+}
 
 export default async function Home() {
   const signedIn = !!(await getUser());
+  const start = signedIn ? "/dashboard" : "/login?mode=new";
   return (
     <>
       <div className="sticky top-0 z-50 px-3 pt-3 md:pt-4"><Header signedIn={signedIn} /></div>
 
-      {/* 1. Hero */}
-      <section className="relative -mt-[76px] overflow-hidden pt-[76px]" aria-label="Aitherly">
+      <section className="relative -mt-[76px] overflow-hidden pt-[76px]" aria-label="Aitherly Blueprint">
         <div aria-hidden="true" className="hero-grid pointer-events-none absolute inset-0" />
         <div aria-hidden="true" className="hero-orb hero-orb-a" style={{ width: 720, height: 720, left: "-12%", top: "-28%" }} />
         <div aria-hidden="true" className="hero-orb hero-orb-b" style={{ width: 620, height: 620, right: "-14%", top: "8%" }} />
-        <div className="relative mx-auto flex max-w-6xl flex-col items-center px-5 pt-16 pb-10 text-center sm:px-8 md:pt-24">
+        <div className="relative mx-auto flex max-w-6xl flex-col items-center px-5 pt-16 pb-16 text-center sm:px-8 md:pt-24 md:pb-24">
           <span className="word-in mb-6 inline-flex items-center gap-2 rounded-full border border-spruce/30 bg-spruce/10 px-3.5 py-1.5 text-spruce-ink text-xs">
-            <span className="live-dot size-1.5 rounded-full bg-spruce" />One workspace for founders
+            <span className="live-dot size-1.5 rounded-full bg-spruce" />New — Blueprint your first video free
           </span>
-          <h1 className="max-w-4xl font-heading font-semibold text-[2.6rem] leading-[1.04] tracking-[-0.035em] sm:text-6xl lg:text-[4.75rem]">
-            {HEADLINE.split(" ").map((w, i) => <span key={i}><span className="word-in" style={{ animationDelay: `${60 + i * 45}ms` }}>{w}</span>{i < HEADLINE.split(" ").length - 1 ? " " : ""}</span>)}
+          <h1 className="max-w-4xl font-heading font-semibold text-[2.6rem] leading-[1.04] tracking-[-0.035em] sm:text-6xl lg:text-[4.5rem]">
+            {HEADLINE.split(" ").map((w, i, all) => <span key={i}><span className="word-in" style={{ animationDelay: `${60 + i * 45}ms` }}>{w}</span>{i < all.length - 1 ? " " : ""}</span>)}
           </h1>
           <p className="word-in mt-6 max-w-2xl text-balance text-base text-muted-foreground leading-relaxed sm:text-lg" style={{ animationDelay: "420ms" }}>
-            Explore your opportunity, shape your product and bring the work of building your business together in one intelligent workspace.
+            Upload any video and get the complete production plan behind it — the script skeleton, the character bible, scene-by-scene prompts for Veo, Kling, Hailuo or CapCut — so you ship yours in 2–3 takes, not 10.
           </p>
           <div className="word-in mt-9 flex flex-col items-center gap-3 sm:flex-row" style={{ animationDelay: "520ms" }}>
-            <PlaneCta href={signedIn ? "/app" : "/login?mode=new"} label={signedIn ? "Open your workspace" : "Start building"} size="lg" />
-            <Link href="#workspace" className="inline-flex h-12 items-center gap-2 rounded-full border px-6 text-sm font-medium text-foreground transition-colors hover:bg-secondary">Explore Aitherly</Link>
+            <PlaneCta href={start} label="Start blueprinting" hoverLabel="Let's make it happen." size="lg" />
+            <Link href="/sample" className="inline-flex h-12 items-center gap-2 rounded-full border px-6 text-sm font-medium text-foreground transition-colors hover:bg-secondary">See a sample blueprint</Link>
           </div>
+          <p className="word-in mt-10 text-[13px] text-muted-foreground" style={{ animationDelay: "600ms" }} data-testid="trust-bar">
+            Built for Nigerian creators · Pay in naira · No dollar card needed · Works with the tools you already use
+          </p>
         </div>
-        <ParallaxFrame className="relative mx-auto max-w-6xl px-3 pb-20 sm:px-8 md:pb-28">
-          <div className="relative">
-            <DecorIcon position="top-left" className="size-4" /><DecorIcon position="top-right" className="size-4" />
-            <DashboardPreview />
-            <DecorIcon position="bottom-left" className="size-4" /><DecorIcon position="bottom-right" className="size-4" />
-          </div>
-        </ParallaxFrame>
       </section>
 
-      {/* 2. The problem */}
       <section className="relative mx-auto max-w-6xl border-x px-5 py-24 sm:px-8 lg:py-32">
         <FullWidthDivider position="top" />
-        <div className="grid items-center gap-14 lg:grid-cols-2">
-          <Reveal className="flex flex-col gap-5">
-            <span className="text-spruce text-xs uppercase tracking-[0.18em]">The problem</span>
-            <h2 className="font-heading font-semibold text-3xl tracking-tight md:text-5xl">Your business is scattered across too many tools.</h2>
-            <p className="max-w-md text-muted-foreground leading-relaxed">Research in one place, numbers in another, designs and plans somewhere else. Nothing connects, so every decision starts from scratch.</p>
-          </Reveal>
-          <Reveal delay={120} className="relative h-80 overflow-hidden sm:h-80 sm:overflow-visible">
-            {SCATTERED.map((c, i) => (
-              <div key={c.label} className="float-chip absolute flex items-center gap-2.5 rounded-xl border bg-card px-4 py-3 text-sm shadow-[0_20px_40px_-20px_rgb(0_0_0/0.9)]"
-                style={{ left: c.x, top: c.y, ["--r" as string]: c.r, animationDelay: `${i * 0.7}s` }}>
-                <c.icon className="size-4 text-muted-foreground" />{c.label}
-              </div>
-            ))}
-          </Reveal>
+        <Reveal className="flex max-w-3xl flex-col gap-5">
+          <h2 className="font-heading font-semibold text-3xl tracking-tight md:text-5xl">Your credits are burning on guesswork.</h2>
+          <p className="text-muted-foreground leading-relaxed">Regenerating the same scene four times to fix a face. Rationing credits like fuel. Searching YouTube for how the big faceless channels actually do it. Every one of those is a plan you didn&apos;t have.</p>
+          <p className="text-muted-foreground leading-relaxed">Aitherly Blueprint turns any reference video into that plan — the structure, the characters, the pacing, the prompts — so every credit you spend lands closer to the finished video.</p>
+        </Reveal>
+        <div className="mt-14 grid grid-cols-1 gap-4 md:grid-cols-3">
+          {PILLARS.map((p, i) => (
+            <Reveal key={p.title} delay={i * 80} className="flex flex-col gap-3 rounded-2xl border bg-card p-6">
+              <h3 className="font-heading font-semibold text-lg">{p.title}</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">{p.body}</p>
+            </Reveal>
+          ))}
         </div>
       </section>
 
-      {/* 3. One workspace */}
-      <section id="workspace" className="relative mx-auto max-w-6xl scroll-mt-24 border-x px-5 py-24 sm:px-8 lg:py-32">
+      <section id="how-it-works" className="relative mx-auto max-w-6xl scroll-mt-24 border-x px-5 py-24 sm:px-8 lg:py-32">
         <FullWidthDivider position="top" />
-        <Reveal className="mx-auto max-w-2xl text-center">
-          <span className="text-spruce text-xs uppercase tracking-[0.18em]">One workspace</span>
-          <h2 className="mt-3 font-heading font-semibold text-3xl tracking-tight md:text-5xl">Everything about your venture, connected.</h2>
-          <p className="mt-4 text-muted-foreground leading-relaxed">What you learn in research shapes how you validate, what you design and the work your AI specialists take on next.</p>
-        </Reveal>
-        {/* Desktop: the venture at the centre with its five areas around it */}
-        <Reveal delay={100} className="relative mx-auto mt-16 hidden aspect-[16/9] max-w-4xl md:block">
-          <svg aria-hidden="true" className="absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-            {ORBIT.map((o) => <line key={o.title} x1="50" y1="50" x2={o.x} y2={o.y} stroke="rgb(111 181 154 / 0.35)" strokeWidth="0.25" strokeDasharray="1 1.4" vectorEffect="non-scaling-stroke" className="orbit-line" />)}
-          </svg>
-          <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2 rounded-2xl border border-spruce/40 bg-card px-6 py-5 shadow-[0_0_80px_-10px_rgb(111_181_154/0.5)]">
-            <span className="text-foreground"><Logo size={22} withWord={false} /></span>
-            <span className="text-sm font-semibold">Your venture</span>
-            <span className="text-[12px] text-muted-foreground">One brief, one workspace</span>
-          </div>
-          {ORBIT.map((o) => (
-            <div key={o.title} className="absolute flex w-44 -translate-x-1/2 lg:w-52 -translate-y-1/2 items-start gap-3 rounded-xl border bg-background/90 p-3 backdrop-blur-sm transition-colors hover:border-spruce/40" style={{ left: `${o.x}%`, top: `${o.y}%` }}>
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-secondary/50"><o.icon className="size-4 text-spruce" /></span>
-              <span className="flex flex-col"><span className="text-[13.5px] font-medium">{o.title}</span><span className="text-[12px] text-muted-foreground">{o.body}</span></span>
-            </div>
-          ))}
-        </Reveal>
-        {/* Mobile and small tablets: a vertical chain instead of a squeezed diagram */}
-        <ol className="mx-auto mt-12 flex max-w-sm flex-col gap-2 md:hidden">
-          {ORBIT.map((o, i) => (
-            <Reveal as="li" key={o.title} delay={i * 60} className="flex items-start gap-3 rounded-xl border bg-card/60 p-3">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-secondary/50"><o.icon className="size-4 text-spruce" /></span>
-              <span className="flex flex-col"><span className="text-[14px] font-medium">{o.title}</span><span className="text-[12.5px] text-muted-foreground">{o.body}</span></span>
+        <Reveal className="max-w-2xl"><h2 className="font-heading font-semibold text-3xl tracking-tight md:text-5xl">From reference video to finished video, in four moves.</h2></Reveal>
+        <ol className="mt-14 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map((s, i) => (
+            <Reveal key={s.title} delay={i * 80} className="flex flex-col gap-3 rounded-2xl border bg-card p-6">
+              <span className="flex items-center gap-3"><span className="mono text-xs text-spruce">0{i + 1}</span><s.icon className="size-5 text-spruce" aria-hidden /></span>
+              <h3 className="font-heading font-semibold text-lg">{s.title}</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">{s.body}</p>
             </Reveal>
           ))}
         </ol>
+        <div className="mt-10"><PlaneCta href={start} label="Start blueprinting" hoverLabel="Let's make it happen." /></div>
       </section>
 
-      {/* 4. Capabilities (AI Agents included here) */}
-      <div className="relative mx-auto max-w-6xl border-x"><FullWidthDivider position="top" /><FeatureSection id="capabilities" /></div>
-
-      {/* 5. Founder Intelligence */}
       <section className="relative mx-auto max-w-6xl border-x px-5 py-24 sm:px-8 lg:py-32">
         <FullWidthDivider position="top" />
-        <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
-          <Reveal>
-            <span className="text-spruce text-xs uppercase tracking-[0.18em]">Founder Intelligence</span>
-            <h2 className="mt-3 font-heading font-semibold text-3xl tracking-tight md:text-4xl">Understand the opportunity before you build.</h2>
-            <p className="mt-4 max-w-md text-muted-foreground leading-relaxed">Work through your idea in the order that matters, with every step feeding the next.</p>
-            <ul className="mt-6 flex flex-col gap-3">
-              {["Explore the market and the opportunity", "See the competitors your customers already use", "Hear customer objections with a buyer panel", "Test a price and shape the offer", "Turn it all into a business plan"].map((p) => (
-                <li key={p} className="flex items-start gap-3 text-foreground/85"><CheckIcon className="mt-0.5 size-4 shrink-0 text-spruce" />{p}</li>
-              ))}
-            </ul>
-            <Link href="/solutions/founder-intelligence" className="group mt-7 inline-flex items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline">Explore Founder Intelligence<ArrowRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" /></Link>
-          </Reveal>
-          <Reveal delay={120}><FounderPreview /></Reveal>
+        <Reveal className="max-w-3xl"><h2 className="font-heading font-semibold text-3xl tracking-tight md:text-5xl">Free tools give you a description. We give you a production.</h2></Reveal>
+        <div className="mt-12 overflow-x-auto rounded-2xl border">
+          <table className="w-full min-w-[860px] text-left text-sm" data-testid="comparison">
+            <thead><tr className="border-b bg-card"><th className="p-4 font-medium text-muted-foreground"><span className="sr-only">Feature</span></th>
+              {COLS.map((c, i) => <th key={c} scope="col" className={`p-4 font-medium ${i === COLS.length - 1 ? "bg-spruce/10 text-spruce-ink" : "text-muted-foreground"}`}>{c}</th>)}</tr></thead>
+            <tbody>{ROWS.map(([label, vals]) => (
+              <tr key={label} className="border-b last:border-0"><th scope="row" className="p-4 font-medium text-foreground">{label}</th>
+                {vals.map((v, i) => <td key={i} className={`p-4 ${i === vals.length - 1 ? "bg-spruce/5" : ""}`}><Cell v={v} ours={i === vals.length - 1} /></td>)}</tr>))}</tbody>
+          </table>
         </div>
+        <p className="mt-5 max-w-3xl text-sm text-muted-foreground">Free chatbots can describe a video. If a description is all you need, use one — then come back when you&apos;re ready to actually ship.</p>
       </section>
 
-      {/* 6. Design Studio */}
-      <section className="relative mx-auto max-w-6xl overflow-hidden border-x px-5 py-24 sm:px-8 lg:py-32">
-        <FullWidthDivider position="top" />
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_60%_at_80%_40%,rgb(111_181_154/0.12),transparent)]" />
-        <div className="relative grid items-center gap-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-16">
-          <Reveal delay={120} className="lg:order-1"><DesignPreview /></Reveal>
-          <Reveal className="lg:order-2">
-            <span className="inline-flex items-center gap-1.5 text-spruce text-xs uppercase tracking-[0.18em]"><SparkleIcon className="size-3.5" />Design Studio</span>
-            <h2 className="mt-3 font-heading font-semibold text-3xl tracking-tight md:text-4xl">See your product while it is still an idea.</h2>
-            <p className="mt-4 max-w-md text-muted-foreground leading-relaxed">Generate real web and mobile screens from your brief, then refine them visually until they feel right.</p>
-            <ul className="mt-6 flex flex-col gap-3">
-              {["Screens generated from what you already wrote", "A visual editor for copy, layout and style", "Versions you can compare and restore", "Share a preview or export when you are ready"].map((p) => (
-                <li key={p} className="flex items-start gap-3 text-foreground/85"><CheckIcon className="mt-0.5 size-4 shrink-0 text-spruce" />{p}</li>
-              ))}
-            </ul>
-            <Link href="/solutions/design-studio" className="group mt-7 inline-flex items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline">Explore Design Studio<ArrowRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" /></Link>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* 7. Final CTA */}
-      <div className="relative mx-auto max-w-6xl border-x"><FullWidthDivider position="top" /><CallToAction signedIn={signedIn} /></div>
+      <CallToAction signedIn={signedIn} />
     </>
   );
 }

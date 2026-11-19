@@ -20,7 +20,7 @@ const config: NextConfig = {
   poweredByHeader: false,
   transpilePackages: [
     "@aitherly/config", "@aitherly/contracts", "@aitherly/core", "@aitherly/db", "@aitherly/infra", "@aitherly/platform",
-    "@aitherly/module-agents", "@aitherly/module-design", "@aitherly/module-founder", "@aitherly/module-growth",
+    "@aitherly/module-agents", "@aitherly/module-design", "@aitherly/module-founder", "@aitherly/module-growth", "@aitherly/module-blueprint",
   ],
   serverExternalPackages: ["pg", "linkedom", "sanitize-html", "@node-rs/argon2"],
   // Monorepo: trace server files from the repository root, and keep the files read at runtime

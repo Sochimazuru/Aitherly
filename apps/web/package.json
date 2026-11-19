@@ -19,6 +19,7 @@
     "@aitherly/db": "workspace:*",
     "@aitherly/infra": "workspace:*",
     "@aitherly/module-agents": "workspace:*",
+    "@aitherly/module-blueprint": "workspace:*",
     "@aitherly/module-design": "workspace:*",
     "@aitherly/module-founder": "workspace:*",
     "@aitherly/module-growth": "workspace:*",

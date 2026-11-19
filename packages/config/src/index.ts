@@ -73,6 +73,19 @@ const schema = z
     TAVILY_API_KEY: z.string().min(1).optional(),
     /** Explicit master switch for outbound Tavily searches. Off by default. */
     TAVILY_SEARCH_ENABLED: bool.default("false"),
+    // Aitherly Blueprint: private Supabase Storage (signed URLs only) and the analysis worker's model routing.
+    SUPABASE_URL: z.string().url().optional(),
+    /** Server-only. Never sent to the browser. Used for signed upload/download URLs and deletes. */
+    SUPABASE_SERVICE_ROLE: z.string().min(20).optional(),
+    /** "local": uploads go to a directory on this machine (development and tests only). */
+    BLUEPRINT_STORAGE: z.enum(["supabase", "local"]).default("supabase"),
+    BLUEPRINT_LOCAL_STORAGE_DIR: z.string().default(".blueprint-storage"),
+    JOB_COST_LIMIT_USD: z.coerce.number().positive().max(5).default(0.5),
+    MODEL_VISION: z.string().default("google/gemini-2.5-flash,google/gemini-2.5-flash-lite,qwen/qwen2.5-vl-72b-instruct"),
+    MODEL_SYNTHESIS: z.string().default("anthropic/claude-sonnet-4.5,google/gemini-2.5-pro"),
+    MODEL_FORMAT: z.string().default("google/gemini-2.5-flash-lite,openai/gpt-5-nano"),
+    POSTHOG_KEY: z.string().optional(),
+    POSTHOG_HOST: z.string().url().default("https://eu.i.posthog.com"),
     /** True only after the operator has obtained and signed Tavily's GDPR DPA. */
     TAVILY_DPA_CONFIRMED: bool.default("false"),
     /** True only after at least 30 days of prior subprocessor notice have elapsed. */

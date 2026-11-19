@@ -91,15 +91,16 @@ export async function paymentReadiness(): Promise<Readiness> {
         const marker = await tx.maybe<{ mode: string }>("SELECT mode FROM billing.payment_environment");
         checks.push({ id: "db_marker", ok: !marker || marker.mode === mode,
           detail: !marker ? `No payment mode recorded yet; the first ${mode} payment records it.` : marker.mode === mode ? `Database payment mode is ${mode}.` : `Database holds ${marker.mode} payment data but the environment is ${mode}.` });
+        // Every active, paid catalogue item needs a matching price in its own currency (USD items, or the naira Blueprint catalogue).
         const missing = await tx.many<{ item: string }>(
           `SELECT 'plan:' || p.key AS item FROM billing.plan p
-             WHERE p.price_cents > 0 AND NOT EXISTS (SELECT 1 FROM billing.plan_price pp WHERE pp.plan_key = p.key AND pp.currency = $1 AND pp.interval = 'monthly'
-               AND pp.amount_minor = p.price_cents AND pp.status = ANY($2))
+             WHERE p.active AND p.price_cents > 0 AND NOT EXISTS (SELECT 1 FROM billing.plan_price pp WHERE pp.plan_key = p.key AND pp.currency = p.currency AND pp.interval = 'monthly'
+               AND pp.amount_minor = p.price_cents AND pp.status = ANY($1))
            UNION ALL
            SELECT 'topup:' || t.key FROM billing.topup t
-             WHERE t.price_cents > 0 AND NOT EXISTS (SELECT 1 FROM billing.topup_price tp WHERE tp.topup_key = t.key AND tp.currency = $1
-               AND tp.amount_minor = t.price_cents AND tp.status = ANY($2))`,
-          [PRICE_CURRENCY, mode === "live" ? ["approved"] : ["approved", "draft"]]);
+             WHERE t.active AND t.price_cents > 0 AND NOT EXISTS (SELECT 1 FROM billing.topup_price tp WHERE tp.topup_key = t.key AND tp.currency = t.currency
+               AND tp.amount_minor = t.price_cents AND tp.status = ANY($1))`,
+          [mode === "live" ? ["approved"] : ["approved", "draft"]]);
         checks.push({ id: "prices", ok: missing.length === 0,
           detail: missing.length ? `No ${mode === "live" ? "approved " : ""}price matching the published catalogue for: ${missing.map((m) => m.item).join(", ")}.` : `Every published plan and top-up has a matching ${mode === "live" ? "approved " : ""}price.` });
         if (e.PAYSTACK_CURRENCY !== PRICE_CURRENCY) {

@@ -80,17 +80,27 @@ export async function assertPaymentMode(gw: PaymentGateway) {
 
 interface PriceRow { amount_minor: string; currency: string; status: string; price_version: string }
 
-/** The catalogue price, always in the pricing currency (USD). */
+/**
+ * The catalogue price. Items priced in the collection currency (the naira Blueprint catalogue) are charged as listed,
+ * with no conversion; USD-priced items are converted at the shown rate. Inactive or retired items cannot be bought.
+ */
 async function priceFor(tx: Tx, gw: PaymentGateway, item: { plan?: string; topup?: string }) {
-  const currency = PRICE_CURRENCY;
-  const row = await tx.as("app_billing", () => item.plan
-    ? tx.maybe<PriceRow>("SELECT amount_minor, currency, status, price_version FROM billing.plan_price WHERE plan_key = $1 AND currency = $2 AND interval = 'monthly'", [item.plan, currency])
-    : tx.maybe<PriceRow>("SELECT amount_minor, currency, status, price_version FROM billing.topup_price WHERE topup_key = $1 AND currency = $2", [item.topup, currency]));
+  const collect = paymentCurrency(gw);
+  const row = await tx.as("app_billing", async () => {
+    const active = item.plan
+      ? await tx.maybe<{ active: boolean; currency: string }>("SELECT active, currency FROM billing.plan WHERE key = $1", [item.plan])
+      : await tx.maybe<{ active: boolean; currency: string }>("SELECT active, currency FROM billing.topup WHERE key = $1", [item.topup]);
+    if (!active || !active.active) return null;
+    const q = (cur: string) => item.plan
+      ? tx.maybe<PriceRow>("SELECT amount_minor, currency, status, price_version FROM billing.plan_price WHERE plan_key = $1 AND currency = $2 AND interval = 'monthly'", [item.plan, cur])
+      : tx.maybe<PriceRow>("SELECT amount_minor, currency, status, price_version FROM billing.topup_price WHERE topup_key = $1 AND currency = $2", [item.topup, cur]);
+    return (active.currency === collect ? await q(collect) : null) ?? await q(PRICE_CURRENCY);
+  });
   if (!row || row.status === "retired") throw new AppError("conflict", "This option is not available for purchase yet.");
   if (gw.mode === "live" && row.status !== "approved") throw new AppError("conflict", "This price has not been approved for live payments.");
   const amount = Number(row.amount_minor);
   if (!Number.isSafeInteger(amount) || amount <= 0) throw new AppError("conflict", "This plan has no paid price.");
-  return { amountMinor: amount, currency, priceVersion: row.price_version };
+  return { amountMinor: amount, currency: row.currency, priceVersion: row.price_version };
 }
 
 async function providerPlanCode(tx: Tx, gw: PaymentGateway, plan: Plan, amountMinor: number, currency: string) {
@@ -119,7 +129,7 @@ export async function quoteCheckout(principal: Principal, item: { plan?: string;
   await assertPaymentsReady({ workspaceId: principal.workspaceId, userId: principal.userId });
   const price = await withTx({ role: "app_billing", workspaceId: principal.workspaceId, userId: principal.userId }, (tx) => priceFor(tx, gw, item));
   const currency = paymentCurrency(gw);
-  if (currency === PRICE_CURRENCY) return { priceAmountMinor: price.amountMinor, priceCurrency: PRICE_CURRENCY, amountMinor: price.amountMinor, currency, fx: null };
+  if (currency === price.currency) return { priceAmountMinor: price.amountMinor, priceCurrency: price.currency, amountMinor: price.amountMinor, currency, fx: null };
   const rate = await currentRate(currency);
   return { priceAmountMinor: price.amountMinor, priceCurrency: PRICE_CURRENCY, amountMinor: convertUsdCents(price.amountMinor, rate.rate), currency,
     fx: { rateId: rate.id, rate: rate.rate, source: fxSource().label, sourceUrl: fxSource().attribution, fetchedAt: rate.fetchedAt, sourceUpdatedAt: rate.sourceUpdatedAt } };
@@ -142,7 +152,7 @@ export async function startCheckout(principal: Principal, user: { email: string 
   const { checkoutUrl, amountMinor } = await withTx({ role: "app_billing", workspaceId: principal.workspaceId, userId: principal.userId }, async (tx) => {
     const price = await priceFor(tx, gw, item);
     let fx: Awaited<ReturnType<typeof lockedRate>> | null = null;
-    if (currency !== PRICE_CURRENCY) {
+    if (currency !== price.currency) {
       if (!fxRateId) throw new AppError("conflict", "Please review the amount in your currency before paying.");
       fx = await lockedRate(tx, fxRateId, currency);
     }
@@ -158,15 +168,15 @@ export async function startCheckout(principal: Principal, user: { email: string 
          price_currency, price_amount_minor, fx_rate, fx_provider, fx_fetched_at, fx_source_updated_at)
        VALUES (nullif(current_setting('app.workspace_id', true), '')::uuid, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::numeric, $14, $15, $16)`,
       [gw.id, gw.mode, reference, item.plan ? "subscription" : "topup", item.plan ?? null, item.topup ?? null, amountMinor, currency, user.email, principal.userId,
-       PRICE_CURRENCY, price.amountMinor, fx?.rate ?? null, fx?.provider ?? null, fx?.fetchedAt ?? null, fx?.sourceUpdatedAt ?? null]));
+       price.currency, price.amountMinor, fx?.rate ?? null, fx?.provider ?? null, fx?.fetchedAt ?? null, fx?.sourceUpdatedAt ?? null]));
     await recordAudit(tx, { action: "billing.checkout_started", actorKind: "user", actorId: principal.userId, targetKind: "payment", targetId: reference,
       data: { provider: gw.id, mode: gw.mode, plan: item.plan ?? null, topup: item.topup ?? null, amount_minor: amountMinor, currency, price_amount_minor: price.amountMinor,
-        price_currency: PRICE_CURRENCY, fx_rate: fx?.rate ?? null, fx_rate_id: fx?.id ?? null, price_version: price.priceVersion } });
+        price_currency: price.currency, fx_rate: fx?.rate ?? null, fx_rate_id: fx?.id ?? null, price_version: price.priceVersion } });
     const init = await gw.initialize({
       reference, email: user.email, amountMinor, currency, planCode,
       callbackUrl: `${env().WEB_URL.replace(/\/$/, "")}/app/billing/return?reference=${encodeURIComponent(reference)}`,
       metadata: { workspace_id: principal.workspaceId, kind: item.plan ? "subscription" : "topup", item: item.plan ?? item.topup ?? "", mode: gw.mode,
-        price: `${(price.amountMinor / 100).toFixed(2)} ${PRICE_CURRENCY}`, ...(fx ? { fx_rate: fx.rate } : {}) },
+        price: `${(price.amountMinor / 100).toFixed(2)} ${price.currency}`, ...(fx ? { fx_rate: fx.rate } : {}) },
     });
     return { checkoutUrl: init.checkoutUrl, amountMinor };
   });
@@ -224,7 +234,14 @@ function mismatchReason(p: PaymentRow, v: VerifiedPayment, workspaceId: string):
 async function applyEntitlement(tx: Tx, gw: PaymentGateway, p: PaymentRow, v: VerifiedPayment, reference: string) {
   const testTag = gw.mode === "test" ? " (test payment)" : "";
   if (p.kind === "topup" && p.topup_key) {
-    const t = await tx.one<{ credits: number; expires_days: number | null; name: string }>("SELECT * FROM billing.topup WHERE key = $1", [p.topup_key]);
+    const t = await tx.one<{ credits: number; expires_days: number | null; name: string; kind: string }>("SELECT * FROM billing.topup WHERE key = $1", [p.topup_key]);
+    if (t.kind === "blueprint_credits") {
+      // Blueprint credits are their own ledger (never mixed with AI credits), idempotent on the payment reference.
+      await tx.query(`INSERT INTO blueprint.credit_ledger(workspace_id, delta, reason, ref)
+        VALUES (nullif(current_setting('app.workspace_id', true), '')::uuid, $1, 'purchase', $2) ON CONFLICT DO NOTHING`, [t.credits, `payment:${reference}`]);
+      await notify(tx, { kind: "billing.payment_succeeded", title: `Payment received: ${t.name}`, body: `${t.credits} blueprint credit${t.credits === 1 ? " was" : "s were"} added. They never expire${testTag}.`, link: "/dashboard/billing" }, "app_billing");
+      return;
+    }
     await grantCredits(tx, { bucket: "topup", amount: t.credits, expiresAt: t.expires_days ? new Date(Date.now() + t.expires_days * 864e5) : null,
       source: `${gw.id}:payment`, sourceRef: reference, memo: `Credit pack: ${t.name}${testTag}` });
     await notify(tx, { kind: "billing.payment_succeeded", title: `Payment received: ${t.name}`, body: `${t.credits} credits were added${testTag}.`, link: "/billing" }, "app_billing");
@@ -239,10 +256,12 @@ async function applyEntitlement(tx: Tx, gw: PaymentGateway, p: PaymentRow, v: Ve
                       grace_until = NULL, cancelled_at = NULL, updated_at = now()`,
       [plan.key, gw.id, gw.mode, reference, v.customerCode, start.toISOString().slice(0, 10), end.toISOString().slice(0, 10)]);
     await tx.as("app_core", () => tx.query("UPDATE core.workspace SET plan_key = $1", [plan.key]));
-    await grantCredits(tx, { bucket: "monthly", amount: plan.monthly_credits, expiresAt: new Date(end.getTime() + 864e5),
+    if (plan.monthly_credits > 0) await grantCredits(tx, { bucket: "monthly", amount: plan.monthly_credits, expiresAt: new Date(end.getTime() + 864e5),
       source: `${gw.id}:payment`, sourceRef: reference, memo: `${plan.name} plan allowance${testTag}` });
+    const bp = Number((plan as Plan & { blueprint_monthly?: number }).blueprint_monthly ?? 0);
     await notify(tx, { kind: "billing.payment_succeeded", title: p.kind === "renewal" ? `${plan.name} plan renewed` : `You are on the ${plan.name} plan`,
-      body: `${plan.monthly_credits} credits were added for this billing period${testTag}.`, link: "/billing" }, "app_billing");
+      body: bp > 0 ? `${bp} blueprints a month are included until ${end.toISOString().slice(0, 10)}${testTag}.` : `${plan.monthly_credits} credits were added for this billing period${testTag}.`,
+      link: bp > 0 ? "/dashboard/billing" : "/billing" }, "app_billing");
   }
 }
 

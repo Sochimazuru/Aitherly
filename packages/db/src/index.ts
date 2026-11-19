@@ -15,11 +15,11 @@ import { env } from "@aitherly/config";
 
 export type ModuleRole =
   | "app_core" | "app_billing" | "app_audit" | "app_runtime" | "app_infra" | "app_vault"
-  | "app_agents" | "app_design" | "app_founder" | "app_growth" | "app_auth" | "app_admin" | "site_reader" | "site_writer";
+  | "app_agents" | "app_design" | "app_founder" | "app_growth" | "app_blueprint" | "app_auth" | "app_admin" | "site_reader" | "site_writer";
 
 const ROLES = new Set<ModuleRole>([
   "app_core", "app_billing", "app_audit", "app_runtime", "app_infra", "app_vault",
-  "app_agents", "app_design", "app_founder", "app_growth", "app_auth", "app_admin", "site_reader", "site_writer",
+  "app_agents", "app_design", "app_founder", "app_growth", "app_blueprint", "app_auth", "app_admin", "site_reader", "site_writer",
 ]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

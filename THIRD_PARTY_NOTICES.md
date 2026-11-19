@@ -53,3 +53,11 @@ Phosphor Icons (MIT) in the application UI. The icon set used inside generated s
 
 `@embedded-postgres/linux-x64` (MIT packaging) distributes the PostgreSQL server binaries,
 PostgreSQL License.
+
+## Aitherly Blueprint analysis engines
+
+- **rea-video** by JuneYaooo, Apache License 2.0. Licence and NOTICE vendored unmodified in `vendor/rea-video/`.
+- **rea-toon** by JuneYaooo, PolyForm Noncommercial 1.0.0, used commercially under written permission (`vendor/CONSENT-rea-toon.md`).
+- **FFmpeg**, LGPL/GPL as configured by the Debian package used in `worker/Dockerfile`.
+
+This product is not endorsed by the upstream authors.

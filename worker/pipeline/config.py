@@ -32,6 +32,7 @@ class Config:
     model_synthesis: list[str] = field(default_factory=lambda: _models("MODEL_SYNTHESIS", "anthropic/claude-sonnet-5.5,anthropic/claude-sonnet-4.5"))
     model_format: list[str] = field(default_factory=lambda: _models("MODEL_FORMAT", "google/gemini-2.5-flash-lite,openai/gpt-5-nano"))
     model_perception: list[str] = field(default_factory=lambda: _models("MODEL_PERCEPTION", "anthropic/claude-haiku-5.5"))
+    max_upload_mb: int = field(default_factory=lambda: int(os.getenv("BLUEPRINT_MAX_UPLOAD_MB", "500")))
     poll_seconds: float = field(default_factory=lambda: float(os.getenv("POLL_SECONDS", "3")))
     call_timeout: int = field(default_factory=lambda: int(os.getenv("AI_TIMEOUT_SECONDS", "120")))
     max_duration_sec: int = 20 * 60

@@ -10,7 +10,8 @@ import { env } from "@aitherly/config";
 
 export const BUCKETS = { inbox: "videos-inbox", packages: "packages" } as const;
 export type Bucket = (typeof BUCKETS)[keyof typeof BUCKETS];
-export const MAX_UPLOAD_BYTES = 500 * 1024 * 1024;
+/** The upload limit in bytes (BLUEPRINT_MAX_UPLOAD_MB; the spec's 500 MB needs a Supabase plan that allows it). */
+export const maxUploadBytes = () => env().BLUEPRINT_MAX_UPLOAD_MB * 1024 * 1024;
 const SAFE_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[A-Za-z0-9._/-]{1,120}$/;
 
 function cfg() {

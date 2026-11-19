@@ -10,7 +10,8 @@
 import { randomUUID } from "node:crypto";
 import { AppError, recordAudit, type Principal } from "@aitherly/core";
 import type { Tx } from "@aitherly/db";
-import { BUCKETS, MAX_UPLOAD_BYTES, objectSize, removeObjects, signedDownloadUrl, signedUploadUrl } from "./storage";
+import { env } from "@aitherly/config";
+import { BUCKETS, maxUploadBytes, objectSize, removeObjects, signedDownloadUrl, signedUploadUrl } from "./storage";
 
 export const LIMITS = { freeBreakdownsPerMonth: 2, uploadsPerHour: 5, linksPerDay: 10, maxDurationSec: 20 * 60, minDurationSec: 60 } as const;
 export const VIDEO_EXTENSIONS = ["mp4", "mov", "mkv", "webm", "avi"] as const;
@@ -72,7 +73,7 @@ export async function createUpload(tx: Tx, p: Principal, f: { filename: string; 
   const ext = (/\.([a-z0-9]{2,4})$/i.exec(f.filename)?.[1] ?? "").toLowerCase();
   if (!(VIDEO_EXTENSIONS as readonly string[]).includes(ext)) throw new AppError("validation_failed", "Upload an mp4, mov, mkv, webm or avi file.");
   if (!Number.isFinite(f.size) || f.size <= 0) throw new AppError("validation_failed", "That file looks empty.");
-  if (f.size > MAX_UPLOAD_BYTES) throw new AppError("validation_failed", "That file is over 500 MB. Trim it or export a smaller version, then try again.");
+  if (f.size > maxUploadBytes()) throw new AppError("validation_failed", `That file is over ${env().BLUEPRINT_MAX_UPLOAD_MB} MB. Export it at 720p or trim it, then try again.`);
   return B(tx)(async () => {
     const recent = Number((await tx.one<{ n: string }>("SELECT count(*) AS n FROM blueprint.video WHERE user_id = $1 AND source_kind = 'upload' AND created_at > now() - interval '1 hour'", [p.userId])).n);
     if (recent >= LIMITS.uploadsPerHour) throw new AppError("rate_limited", "You can upload 5 videos an hour. Try again shortly.");
@@ -108,7 +109,7 @@ export async function submitJob(tx: Tx, p: Principal, input: { mode: "breakdown"
       if (v.upload_path) {
         const size = await objectSize(BUCKETS.inbox, v.upload_path);
         if (!size) throw new AppError("conflict", "The upload has not finished yet. Wait for it to complete, then try again.");
-        if (size > MAX_UPLOAD_BYTES) throw new AppError("validation_failed", "That file is over 500 MB.");
+        if (size > maxUploadBytes()) throw new AppError("validation_failed", `That file is over ${env().BLUEPRINT_MAX_UPLOAD_MB} MB.`);
       }
       const open = await tx.maybe("SELECT 1 FROM blueprint.job WHERE video_id = $1 AND mode = $2 AND status IN ('queued','running')", [videoId, input.mode]);
       if (open) throw new AppError("conflict", "This video is already being analyzed.");

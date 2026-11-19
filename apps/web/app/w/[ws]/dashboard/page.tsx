@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { env } from "@aitherly/config";
 import { blueprint } from "@aitherly/module-blueprint";
 import { Badge, PageHeader, StatusPill, timeAgo } from "@/components/ui";
 import { UploadBox } from "@/components/blueprint/upload-box";
@@ -19,7 +20,7 @@ export default async function NewBlueprint({ params }: { params: Promise<{ ws: s
   return (
     <div className="flex flex-col gap-8">
       <PageHeader {...intro("bpNew")} actions={<span className="caption" data-testid="credit-balance">{e.credits} credit{e.credits === 1 ? "" : "s"} · {e.plan.key === "starter" ? "Free Breakdown plan" : e.plan.name}</span>} />
-      <UploadBox ws={ws} canBlueprint={e.canBlueprint} breakdownsLeft={e.breakdownsLeft} creditsHint={hint} />
+      <UploadBox ws={ws} canBlueprint={e.canBlueprint} breakdownsLeft={e.breakdownsLeft} creditsHint={hint} maxMb={env().BLUEPRINT_MAX_UPLOAD_MB} />
       <section className="flex flex-col gap-3" aria-labelledby="recent">
         <div className="flex items-end justify-between"><h2 id="recent" className="heading-section">Recent</h2><Link href="/dashboard/history" className="text-[13px] text-muted hover:text-ink">All history</Link></div>
         {jobs.length ? <ul className="card divide-y divide-line">{jobs.map((j) => (

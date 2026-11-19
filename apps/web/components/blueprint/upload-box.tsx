@@ -13,7 +13,6 @@ import { api } from "@/lib/client/api";
 import { cx } from "@/components/ui";
 
 const EXT = ["mp4", "mov", "mkv", "webm", "avi"];
-const MAX = 500 * 1024 * 1024;
 type Mode = "blueprint" | "breakdown";
 
 function put(url: string, file: File, headers: Record<string, string>, onProgress: (p: number) => void) {
@@ -29,7 +28,8 @@ function put(url: string, file: File, headers: Record<string, string>, onProgres
   });
 }
 
-export function UploadBox({ ws, canBlueprint, breakdownsLeft, creditsHint }: { ws: string; canBlueprint: boolean; breakdownsLeft: number; creditsHint: string }) {
+export function UploadBox({ ws, canBlueprint, breakdownsLeft, creditsHint, maxMb }: { ws: string; canBlueprint: boolean; breakdownsLeft: number; creditsHint: string; maxMb: number }) {
+  const MAX = maxMb * 1024 * 1024;
   const router = useRouter();
   const [tab, setTab] = useState<"upload" | "link">("upload");
   const [mode, setMode] = useState<Mode>(canBlueprint ? "blueprint" : "breakdown");
@@ -47,7 +47,7 @@ export function UploadBox({ ws, canBlueprint, breakdownsLeft, creditsHint }: { w
     if (!f) return;
     const ext = f.name.split(".").pop()?.toLowerCase() ?? "";
     if (!EXT.includes(ext)) return setError("Upload an mp4, mov, mkv, webm or avi file.");
-    if (f.size > MAX) return setError("That file is over 500 MB. Trim it or export a smaller version, then try again.");
+    if (f.size > MAX) return setError(`That file is over ${maxMb} MB. Export it at 720p or trim it, then try again.`);
     setFile(f);
   };
   const blocked = mode === "blueprint" ? !canBlueprint : breakdownsLeft < 1;
@@ -97,7 +97,7 @@ export function UploadBox({ ws, canBlueprint, breakdownsLeft, creditsHint }: { w
           className={cx("flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed px-6 py-12 text-center transition-colors", drag ? "border-spruce bg-spruce/5" : "border-line-strong")}>
           {file ? <FileVideoIcon className="size-8 text-spruce" aria-hidden /> : <UploadCloudIcon className="size-8 text-faint" aria-hidden />}
           <p className="text-[15px] font-medium text-ink">{file ? file.name : "Drop the video you admire. Leave with the plan behind it."}</p>
-          <p className="caption">{file ? `${(file.size / 1024 / 1024).toFixed(1)} MB` : "mp4, mov, mkv, webm or avi · up to 500 MB · 1 to 20 minutes"}</p>
+          <p className="caption">{file ? `${(file.size / 1024 / 1024).toFixed(1)} MB` : `mp4, mov, mkv, webm or avi · up to ${maxMb} MB · 1 to 20 minutes`}</p>
           <input ref={input} type="file" accept=".mp4,.mov,.mkv,.webm,.avi,video/*" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} data-testid="file-input" aria-label="Choose a video file" />
           <Button variant="secondary" size="sm" onClick={() => input.current?.click()}>{file ? "Choose another file" : "Choose a file"}</Button>
         </div>

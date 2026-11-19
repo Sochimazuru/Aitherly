@@ -113,8 +113,9 @@ def run_stages(conn, job: Job) -> None:
     s0 = s0_ingest(job)
     with tenant(conn, job.workspace_id) as cur:
         storage_path = None
-        if job.source_kind == "upload":  # keep only the normalized file, so the owner can re-download their package
-            storage_path = storage.upload(storage.INBOX, f"{job.workspace_id}/{job.video_id}/normalized.mp4", s0["path"], "video/mp4")
+        if job.source_kind == "upload":  # keep only the normalized file (when it fits the storage plan's per-file limit)
+            if s0["size"] <= CONFIG.max_upload_mb * 1024 * 1024:
+                storage_path = storage.upload(storage.INBOX, f"{job.workspace_id}/{job.video_id}/normalized.mp4", s0["path"], "video/mp4")
             if job.upload_path:
                 storage.remove(storage.INBOX, [job.upload_path])
         cur.execute("""UPDATE blueprint.video SET sha256 = %s, duration_sec = %s, size_bytes = %s, storage_path = coalesce(%s, storage_path), upload_path = NULL,

@@ -333,7 +333,7 @@ export const OAUTH_PENDING_COOKIE = "aitherly_oauth_pending";
 interface OAuthTxn { provider: OAuthProviderId; checks: AuthChecks; mode: "signin" | "link"; userId?: string; sessionId?: string; returnTo: string }
 interface PendingSignup { provider: OAuthProviderId; subject: string; name: string | null }
 
-const safeReturn = (r: string | undefined, fallback: string) => (r && /^\/app(\/[A-Za-z0-9/_-]*)?(\?[A-Za-z0-9=&_-]*)?$/.test(r) ? r : fallback);
+const safeReturn = (r: string | undefined, fallback: string) => (r && /^\/(app|dashboard)(\/[A-Za-z0-9/_-]*)?(\?[A-Za-z0-9=&_-]*)?$/.test(r) ? r : fallback);
 
 /** Start an OAuth round trip. Linking requires a signed-in, freshly authenticated session. */
 export async function oauthStart(provider: OAuthProviderId, mode: "signin" | "link", sessionToken: string | null, returnTo?: string) {
@@ -346,7 +346,7 @@ export async function oauthStart(provider: OAuthProviderId, mode: "signin" | "li
   }
   const checks = newChecks();
   const url = await adapter(provider).authorizationUrl(checks);
-  const txn: OAuthTxn = { provider, checks, mode, userId, sessionId, returnTo: safeReturn(returnTo, mode === "link" ? "/app/settings/security" : "/app") };
+  const txn: OAuthTxn = { provider, checks, mode, userId, sessionId, returnTo: safeReturn(returnTo, mode === "link" ? "/dashboard/settings/security" : "/dashboard") };
   return { url, cookie: seal("oauth-txn", txn, 600) };
 }
 
@@ -403,7 +403,7 @@ export async function oauthCallback(provider: OAuthProviderId, callbackUrl: URL,
       await accountAudit(tx, id, "auth.registered", { method: provider });
       return id;
     });
-    return { kind: "signed_in", session: await openSession(userId, provider, meta, true), returnTo: "/app" };
+    return { kind: "signed_in", session: await openSession(userId, provider, meta, true), returnTo: "/dashboard" };
   }
   // No usable verified email (e.g. GitHub private or unverified): ask for one and verify it.
   const pending: PendingSignup = { provider, subject: ext.subject, name: ext.name };

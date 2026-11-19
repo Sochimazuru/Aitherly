@@ -88,7 +88,7 @@ describe("the OpenRouter adapter", () => {
     expect(body.response_format.json_schema.strict).toBe(true);
     expect(body.response_format.json_schema.schema.properties).toHaveProperty("headline");
     expect(body.response_format.json_schema.schema.additionalProperties).toBe(false);
-    expect(body.provider).toEqual({ zdr: true, data_collection: "deny" });
+    expect(body.provider).toEqual({ data_collection: "deny" });
     expect(body.messages[0].role).toBe("system");
     expect(body.messages[0].content).toContain("<workspace_data>");
     expect(body.messages[1].content).toContain("<workspace_data>");
@@ -109,7 +109,7 @@ describe("the OpenRouter adapter", () => {
     expect(seen[0].body.reasoning.effort).toBe("low");
     expect(seen[1].body.model).toBe("anthropic/claude-haiku-5.5");
     expect(seen[1].body.reasoning.effort).toBe("high");
-    expect(seen.every((s) => s.body.provider.zdr === true && s.body.provider.data_collection === "deny")).toBe(true);
+    expect(seen.every((s) => s.body.provider.zdr === undefined && s.body.provider.data_collection === "deny")).toBe(true);
   });
 
   it("streams the derived text to the live view", async () => {

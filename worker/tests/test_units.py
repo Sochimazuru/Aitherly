@@ -98,7 +98,7 @@ def test_proxy_routes_engine_calls_through_the_budget(monkeypatch):
 
 
 def test_should_fallback():
-    assert should_fallback(429) and should_fallback(503) and should_fallback("timeout") and not should_fallback(400)
+    assert should_fallback(429) and should_fallback(503) and should_fallback("timeout") and should_fallback(404) and not should_fallback(400)
 
 
 def test_parse_json_with_fences():
@@ -145,3 +145,19 @@ def test_sniff_rejects_non_video(tmp_path):
     assert not sniff(p)
     q = tmp_path / "real.mp4"; q.write_bytes(b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 20)
     assert sniff(q)
+
+
+def test_routing_never_trains_synthesis_is_anthropic_direct_and_route_is_logged():
+    seen, rows = [], []
+    def post(url, **kw):
+        body = json.loads(kw["data"]); seen.append(body)
+        r = ok(body["model"]); r._b["provider"] = "Anthropic" if body["model"].startswith("anthropic/") else "Google AI Studio"; r.content = json.dumps(r._b).encode()
+        return r
+    b = budget(rows)
+    chat(b, "synthesis", "synthesis", [], post=post)
+    chat(b, "vision", "vision", [], post=post)
+    chat(b, "formatting", "formatting", [], post=post)
+    assert all("zdr" not in s["provider"] and s["provider"]["data_collection"] == "deny" for s in seen)
+    assert seen[0]["provider"]["only"] == ["anthropic"] and seen[0]["provider"]["allow_fallbacks"] is False and seen[0]["model"].startswith("anthropic/")
+    assert seen[1]["model"] == "google/gemini-2.5-flash" and seen[2]["model"] == "google/gemini-2.5-flash-lite"
+    assert [r["provider"] for r in rows] == ["Anthropic", "Google AI Studio", "Google AI Studio"]

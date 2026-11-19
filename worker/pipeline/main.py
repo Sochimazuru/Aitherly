@@ -39,9 +39,9 @@ def make_recorder(workspace_id: str):
 
     def record(row: dict) -> None:
         with lock, tenant(conn, workspace_id) as cur:
-            cur.execute("""INSERT INTO blueprint.llm_call(workspace_id, job_id, stage, model, prompt_template, prompt_template_version, tokens_in, tokens_out,
-                             cost_usd, latency_ms, status, error) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
-                        (workspace_id, row["job_id"], row["stage"], row["model"], row.get("prompt_template"), row.get("prompt_template_version"), row.get("tokens_in"),
+            cur.execute("""INSERT INTO blueprint.llm_call(workspace_id, job_id, stage, model, provider, prompt_template, prompt_template_version, tokens_in, tokens_out,
+                             cost_usd, latency_ms, status, error) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                        (workspace_id, row["job_id"], row["stage"], row["model"], row.get("provider"), row.get("prompt_template"), row.get("prompt_template_version"), row.get("tokens_in"),
                          row.get("tokens_out"), row.get("cost_usd"), row.get("latency_ms"), row["status"], (row.get("error") or None) and str(row["error"])[:500]))
             cur.execute("UPDATE blueprint.job SET cost_usd = cost_usd + %s WHERE id = %s", (row.get("cost_usd") or 0, row["job_id"]))
     record.close = conn.close  # type: ignore[attr-defined]
@@ -128,7 +128,7 @@ def run_stages(conn, job: Job) -> None:
     if job.mode == "breakdown":
         payload, kind, version = breakdown_payload(job, s1, s0["duration"]), "breakdown", "tools-only"
     else:
-        transcript = s2_perception(job, s0["path"])
+        transcript = s2_perception(job, s1)
         vision = s2_vision(job, s1)
         toon = None
         try:

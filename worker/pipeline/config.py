@@ -29,9 +29,9 @@ class Config:
     job_cost_limit_usd: float = field(default_factory=lambda: float(os.getenv("JOB_COST_LIMIT_USD", "0.50")))
     toon_cost_limit_usd: float = field(default_factory=lambda: float(os.getenv("TOON_COST_LIMIT_USD", "0.12")))
     model_vision: list[str] = field(default_factory=lambda: _models("MODEL_VISION", "google/gemini-2.5-flash,google/gemini-2.5-flash-lite,qwen/qwen2.5-vl-72b-instruct"))
-    model_synthesis: list[str] = field(default_factory=lambda: _models("MODEL_SYNTHESIS", "anthropic/claude-sonnet-4.5,google/gemini-2.5-pro"))
+    model_synthesis: list[str] = field(default_factory=lambda: _models("MODEL_SYNTHESIS", "anthropic/claude-sonnet-5.5,anthropic/claude-sonnet-4.5"))
     model_format: list[str] = field(default_factory=lambda: _models("MODEL_FORMAT", "google/gemini-2.5-flash-lite,openai/gpt-5-nano"))
-    model_perception: list[str] = field(default_factory=lambda: _models("MODEL_PERCEPTION", "google/gemini-2.5-flash,google/gemini-2.5-flash-lite"))
+    model_perception: list[str] = field(default_factory=lambda: _models("MODEL_PERCEPTION", "anthropic/claude-haiku-5.5"))
     poll_seconds: float = field(default_factory=lambda: float(os.getenv("POLL_SECONDS", "3")))
     call_timeout: int = field(default_factory=lambda: int(os.getenv("AI_TIMEOUT_SECONDS", "120")))
     max_duration_sec: int = 20 * 60

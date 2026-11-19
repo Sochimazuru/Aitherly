@@ -174,7 +174,7 @@ export async function startCheckout(principal: Principal, user: { email: string 
         price_currency: price.currency, fx_rate: fx?.rate ?? null, fx_rate_id: fx?.id ?? null, price_version: price.priceVersion } });
     const init = await gw.initialize({
       reference, email: user.email, amountMinor, currency, planCode,
-      callbackUrl: `${env().WEB_URL.replace(/\/$/, "")}/app/billing/return?reference=${encodeURIComponent(reference)}`,
+      callbackUrl: `${env().WEB_URL.replace(/\/$/, "")}/dashboard/billing/return?reference=${encodeURIComponent(reference)}`,
       metadata: { workspace_id: principal.workspaceId, kind: item.plan ? "subscription" : "topup", item: item.plan ?? item.topup ?? "", mode: gw.mode,
         price: `${(price.amountMinor / 100).toFixed(2)} ${price.currency}`, ...(fx ? { fx_rate: fx.rate } : {}) },
     });

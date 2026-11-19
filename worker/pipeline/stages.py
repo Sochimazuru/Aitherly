@@ -146,7 +146,7 @@ def s0_ingest(job: Job) -> dict:
 def s1_breakdown(job: Job, video: Path) -> dict:
     job.progress("S1", "Finding the cuts, shots and sound", None)
     out = job.work / "rea"
-    r = run(["rea-video", "decompose", str(video), "-o", str(out), "--no-stems", "--no-asr", "--no-vlm", "--lang", "en", "--workers", "2"], timeout=3600)
+    r = run(["rea-video", "decompose", str(video), "-o", str(out), "--no-stems", "--no-vlm", "--lang", "en", "--workers", "2"], timeout=3600)
     if r.returncode != 0 or not (out / "breakdown.json").exists():
         LOG.error("rea-video failed for job %s: %s", job.id, (r.stderr or "")[-500:])
         raise RuntimeError("rea-video breakdown failed")
@@ -181,21 +181,13 @@ def _frame_b64(path: Path) -> str:
     return base64.b64encode((small if small.exists() else path).read_bytes()).decode()
 
 
-def s2_perception(job: Job, video: Path) -> dict:
-    """Transcript from the audio track (structure and pacing only)."""
-    audio = job.work / "audio.mp3"
-    r = run(["ffmpeg", "-v", "error", "-y", "-i", str(video), "-vn", "-ac", "1", "-ar", "16000", "-b:a", "32k", str(audio)], timeout=600)
-    if r.returncode != 0 or not audio.exists():
-        return {"segments": [], "music": "", "sfx": []}
-    body, version, _ = template("transcript")
-    text, _ = chat(job.budget, "perception", "perception", [{"role": "system", "content": body}, {"role": "user", "content": [
-        {"type": "text", "text": "Transcribe this audio track."},
-        {"type": "input_audio", "input_audio": {"data": base64.b64encode(audio.read_bytes()).decode(), "format": "mp3"}}]}],
-        json_mode=True, template="transcript", version=version)
-    try:
-        return parse_json(text)
-    except ValueError:
-        return {"segments": [], "raw": text[:4000]}
+def s2_perception(job: Job, s1: dict) -> dict:
+    """Transcript from rea-video's LOCAL speech recognition (SenseVoice on the worker): no audio leaves the worker and it
+    costs nothing. Used for structure and pacing only; the blueprint never reproduces the narration."""
+    sp = s1["breakdown"].get("speech") or {}
+    lines = sp.get("lines") or []
+    return {"language": sp.get("language", ""), "engine": sp.get("engine", "none"),
+            "segments": [{"start": mmss(l.get("start", 0)), "end": mmss(l.get("end", 0)), "text": l.get("text", "")} for l in lines[:400]]}
 
 
 def s2_vision(job: Job, s1: dict) -> dict:

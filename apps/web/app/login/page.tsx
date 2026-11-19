@@ -20,7 +20,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const providers = { google: providerStatus("google"), github: providerStatus("github") };
   const initialEmail = typeof sp.email === "string" && sp.email.length <= 254 ? sp.email : "";
   await ensurePlatform();
-  if (await getUser()) redirect("/app");
+  if (await getUser()) redirect("/dashboard");
   const enabled = demoAuthEnabled();
   const users = enabled ? await listDemoUsers() : [];
   const personas = await Promise.all(users.map(async (u) => {

@@ -23,6 +23,10 @@ import requests
 from .config import CONFIG
 
 LOG = logging.getLogger("blueprint.clients")
+# Routing preferences sent with every request. Never a provider that may train on prompts; zero data retention is NOT
+# enforced (owner decision). Synthesis goes to Anthropic directly (no Bedrock/Vertex resellers, no other fallback provider).
+NO_TRAINING = {"data_collection": "deny"}
+ROLE_PROVIDER = {"synthesis": {**NO_TRAINING, "only": ["anthropic"], "allow_fallbacks": False}}
 ROLE_PARAMS = {"vision": {"temperature": 0.2, "max_tokens": 4000}, "synthesis": {"temperature": 0.4, "max_tokens": 14000},
                "formatting": {"temperature": 0.3, "max_tokens": 4000}, "perception": {"temperature": 0.1, "max_tokens": 8000}, "toon": {}}
 
@@ -36,7 +40,8 @@ class ModelError(RuntimeError):
 
 
 def should_fallback(status: int | str) -> bool:
-    return status == "timeout" or status == 429 or (isinstance(status, int) and status >= 500) or status == 0
+    """Next model on rate limits, provider errors, timeouts and 404 "no endpoint matches the routing/data policy"."""
+    return status in ("timeout", 0, 404, 429) or (isinstance(status, int) and status >= 500)
 
 
 @dataclass
@@ -96,7 +101,7 @@ def chat_raw(budget: JobBudget, stage: str, role: str, body: dict, *, template: 
         try:
             r = post(f"{CONFIG.openrouter_base}/chat/completions", timeout=CONFIG.call_timeout,
                      headers={"authorization": f"Bearer {CONFIG.openrouter_key}", "content-type": "application/json", "x-title": "Aitherly Blueprint"},
-                     data=json.dumps({**body, "model": model, "usage": {"include": True}, "stream": False}))
+                     data=json.dumps({**body, "model": model, "usage": {"include": True}, "stream": False, "provider": ROLE_PROVIDER.get(role, NO_TRAINING)}))
             status = r.status_code
             data = r.json() if r.content else {}
             if r.status_code >= 400 or "error" in data and not data.get("choices"):
@@ -104,7 +109,7 @@ def chat_raw(budget: JobBudget, stage: str, role: str, body: dict, *, template: 
             usage = data.get("usage") or {}
             cost = float(usage.get("cost") or 0)
             budget.add(stage, cost)
-            budget.record({"stage": stage, "model": data.get("model") or model, "prompt_template": template, "prompt_template_version": version,
+            budget.record({"stage": stage, "model": data.get("model") or model, "provider": data.get("provider"), "prompt_template": template, "prompt_template_version": version,
                            "tokens_in": usage.get("prompt_tokens"), "tokens_out": usage.get("completion_tokens"), "cost_usd": cost,
                            "latency_ms": int((time.monotonic() - started) * 1000), "status": "fallback" if i else "ok", "error": None})
             data.setdefault("model", model)
@@ -113,7 +118,7 @@ def chat_raw(budget: JobBudget, stage: str, role: str, body: dict, *, template: 
             status, last = "timeout", "timeout"
         except (requests.RequestException, ModelError, ValueError) as e:
             last = str(e)[:300]
-        budget.record({"stage": stage, "model": model, "prompt_template": template, "prompt_template_version": version, "tokens_in": 0,
+        budget.record({"stage": stage, "model": model, "provider": None, "prompt_template": template, "prompt_template_version": version, "tokens_in": 0,
                        "tokens_out": 0, "cost_usd": 0, "latency_ms": int((time.monotonic() - started) * 1000), "status": "error", "error": last})
         if not should_fallback(status):
             break

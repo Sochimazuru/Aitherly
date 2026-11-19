@@ -7,7 +7,7 @@ import pg from "pg";
 import { env, repoRoot } from "@aitherly/config";
 import { pgConfig } from "@aitherly/db";
 
-const SCHEMAS = ["growth", "founder", "design", "agents", "infra", "jobs", "runtime", "audit", "billing", "core"];
+const SCHEMAS = ["blueprint", "growth", "founder", "design", "agents", "infra", "jobs", "runtime", "audit", "billing", "core"];
 
 export async function migrate(opts: { reset?: boolean; quiet?: boolean } = {}) {
   const e = env();

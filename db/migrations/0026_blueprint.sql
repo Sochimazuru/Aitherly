@@ -120,7 +120,8 @@ CREATE TABLE blueprint.llm_call (                          -- THE data-analysis 
   workspace_id            uuid NOT NULL REFERENCES core.workspace(id) ON DELETE CASCADE,
   job_id                  uuid NOT NULL,
   stage                   text NOT NULL CHECK (stage IN ('perception','vision','synthesis','formatting','toon')),
-  model                   text NOT NULL,
+  model                   text NOT NULL,                  -- the model that actually answered
+  provider                text,                           -- the upstream provider OpenRouter routed to (the route actually used)
   prompt_template         text, prompt_template_version text,
   tokens_in               integer, tokens_out integer,
   cost_usd                numeric(10,6), latency_ms integer,
@@ -283,9 +284,9 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, blueprint, co
     'cost_usd', (SELECT coalesce(sum(cost_usd), 0) FROM blueprint.llm_call WHERE created_at BETWEEN p_from AND p_to),
     'avg_cost_per_blueprint', (SELECT round(avg(cost_usd), 4) FROM blueprint.job WHERE mode = 'blueprint' AND status = 'delivered' AND created_at BETWEEN p_from AND p_to),
     'cost_by_stage', (SELECT coalesce(jsonb_object_agg(stage, c), '{}') FROM (SELECT stage, round(sum(cost_usd), 4) c FROM blueprint.llm_call WHERE created_at BETWEEN p_from AND p_to GROUP BY 1) x),
-    'cost_by_model', (SELECT coalesce(jsonb_agg(x ORDER BY x.cost DESC), '[]') FROM (SELECT model, stage, count(*) calls, round(sum(cost_usd), 4) cost,
+    'cost_by_model', (SELECT coalesce(jsonb_agg(x ORDER BY x.cost DESC), '[]') FROM (SELECT model, provider, stage, count(*) calls, round(sum(cost_usd), 4) cost,
         percentile_disc(0.5) WITHIN GROUP (ORDER BY latency_ms) p50_ms, percentile_disc(0.95) WITHIN GROUP (ORDER BY latency_ms) p95_ms,
-        count(*) FILTER (WHERE status = 'error') errors FROM blueprint.llm_call WHERE created_at BETWEEN p_from AND p_to GROUP BY 1, 2) x),
+        count(*) FILTER (WHERE status = 'error') errors FROM blueprint.llm_call WHERE created_at BETWEEN p_from AND p_to GROUP BY 1, 2, 3) x),
     'cost_by_day', (SELECT coalesce(jsonb_agg(x ORDER BY x.on_date), '[]') FROM (SELECT date_trunc('day', created_at)::date on_date, round(sum(cost_usd), 4) cost, count(*) calls
         FROM blueprint.llm_call WHERE created_at BETWEEN p_from AND p_to GROUP BY 1) x),
     'failures', (SELECT coalesce(jsonb_agg(x), '[]') FROM (SELECT stage, left(error, 120) error, count(*) n FROM blueprint.llm_call

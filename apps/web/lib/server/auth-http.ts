@@ -21,7 +21,7 @@ export function setSession(res: NextResponse, req: NextRequest, s: { token: stri
   res.cookies.set("aitherly_ws", s.workspaceSlug, { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: 60 * 60 * 24 * 90 });
   return res;
 }
-export const afterSignIn = (s: { onboarded: boolean }, returnTo = "/app") => (s.onboarded ? returnTo : "/app/onboarding");
+export const afterSignIn = (_s: { onboarded: boolean }, returnTo = "/dashboard") => returnTo;
 
 /** Unauthenticated JSON endpoint: same-origin only, body validated, uniform errors. */
 export function publicRoute<S extends ZodTypeAny>(schema: S, fn: (ctx: { req: NextRequest; body: z.infer<S> }) => Promise<NextResponse | unknown>) {

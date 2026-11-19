@@ -46,6 +46,13 @@ const config: NextConfig = {
   async rewrites() {
     const has = [{ type: "cookie" as const, key: "aitherly_ws", value: "(?<ws>[a-z0-9][a-z0-9-]{1,46})" }];
     const map: [string, string][] = [
+      ["/dashboard", "/w/:ws/dashboard"],
+      ["/dashboard/profile", "/w/:ws/profile"],
+      ["/dashboard/notifications", "/w/:ws/notifications"],
+      ["/dashboard/settings", "/w/:ws/settings"],
+      ["/dashboard/settings/:path*", "/w/:ws/settings/:path*"],
+      ["/dashboard/billing/return", "/w/:ws/billing/return"],
+      ["/dashboard/:path*", "/w/:ws/dashboard/:path*"],
       ["/app", "/w/:ws"],
       ["/app/projects", "/w/:ws/ventures"],
       ["/app/projects/:id", "/w/:ws/ventures/:id"],
@@ -56,6 +63,20 @@ const config: NextConfig = {
       ["/app/:path*", "/w/:ws/:path*"],
     ];
     return { beforeFiles: map.map(([source, destination]) => ({ source, destination, has })) };
+  },
+  /**
+   * Aitherly Blueprint replaced the earlier workspace product: its pages redirect permanently (301) to the Blueprint
+   * equivalents so links and search results keep working. /app/billing/return stays live for payments already in flight.
+   */
+  async redirects() {
+    const r = (source: string, destination: string) => ({ source, destination, permanent: true });
+    return [
+      r("/app", "/dashboard"), r("/app/profile", "/dashboard/profile"), r("/app/notifications", "/dashboard/notifications"),
+      r("/app/settings", "/dashboard/settings"), r("/app/settings/:path*", "/dashboard/settings/:path*"), r("/app/billing", "/dashboard/billing"),
+      r("/app/:path((?!billing/return).*)", "/dashboard"),
+      r("/product", "/#how-it-works"), r("/how-it-works", "/#how-it-works"), r("/about", "/"), r("/solutions", "/"), r("/solutions/:path*", "/"),
+      r("/legal/ai", "/legal/privacy"), r("/legal/dpa", "/legal/privacy"), r("/legal/notice", "/legal/privacy"), r("/legal/subprocessors", "/legal/privacy#processors"),
+    ];
   },
   async headers() {
     // Pages get frame-busting headers; API routes set their own (the draft page preview is framed by the app itself).

@@ -41,11 +41,11 @@ export function Checkout({ ws, item, label, small, summary }: { ws: string; item
           <ul className="flex list-disc flex-col gap-1 pl-5">
             {isPlan ? <>
               <li>The plan renews every month at the price shown until you cancel.</li>
-              <li>You can cancel at any time in Billing; the plan stays active until the end of the period you paid for.</li>
-              <li>Monthly credits expire at the end of each billing period.</li>
+              <li>You can cancel at any time in Billing; the plan stays active until the end of the month you paid for (not pro-rated).</li>
+              <li>Monthly blueprints reset each month; unused blueprints don't roll over.</li>
             </> : <>
-              <li>Credits are added once the payment is confirmed.</li>
-              <li>Unused top-up credits can be refunded within 14 days of purchase.</li>
+              <li>Credits are added once the payment is confirmed. They never expire.</li>
+              <li>Unused credits are refundable within 7 days of purchase; used blueprints aren't.</li>
             </>}
           </ul>
           {quote && !quote.mock && quote.priceAmountMinor !== null && (
@@ -68,11 +68,11 @@ export function Checkout({ ws, item, label, small, summary }: { ws: string; item
           {quoteError && <p className="text-[13px] text-danger" role="alert" data-testid="checkout-quote-error">{quoteError} <button type="button" className="underline underline-offset-4" onClick={loadQuote}>Try again</button></p>}
           <label className="flex items-start gap-3">
             <input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} data-testid="checkout-accept" />
-            <span>I agree to the <Link className="underline underline-offset-4" href="/legal/terms#billing" target="_blank">Terms of Service</Link>, including the billing, cancellation and refund terms, and I ask for access to start now.</span>
+            <span>I agree to the <Link className="underline underline-offset-4" href="/legal/terms" target="_blank">Terms of Service</Link>, including the billing, cancellation and refund terms, and I ask for access to start now.</span>
           </label>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button variant="primary" celebrate="Almost there!" disabled={!accepted || !ready} loading={busy} onClick={() => go()} data-testid="checkout-continue">{quote?.fx && quote.amountMinor ? `Pay ${money(quote.amountMinor, quote.currency!)}` : "Continue to payment"}</Button>
+            <Button variant="primary" celebrate="Almost there!" disabled={!accepted || !ready} loading={busy} onClick={() => go()} data-testid="checkout-continue">{quote?.fx && quote.amountMinor ? `Pay ${money(quote.amountMinor, quote.currency!)}` : quote && !quote.mock && quote.priceAmountMinor ? `Pay ${money(quote.priceAmountMinor, quote.priceCurrency ?? "NGN")}` : "Continue to payment"}</Button>
           </div>
         </div>
       </Dialog>

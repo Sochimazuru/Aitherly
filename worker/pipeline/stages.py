@@ -146,7 +146,7 @@ def s0_ingest(job: Job) -> dict:
 def s1_breakdown(job: Job, video: Path) -> dict:
     job.progress("S1", "Finding the cuts, shots and sound", None)
     out = job.work / "rea"
-    r = run(["rea-video", "decompose", str(video), "-o", str(out), "--no-stems", "--no-vlm", "--lang", "en", "--workers", "2"], timeout=3600)
+    r = run(["rea-video", "decompose", str(video), "-o", str(out), "--no-stems", "--no-vlm", "--no-packaging", "--lang", "en", "--workers", str(CONFIG.workers)], timeout=3600)
     if r.returncode != 0 or not (out / "breakdown.json").exists():
         LOG.error("rea-video failed for job %s: %s", job.id, (r.stderr or "")[-500:])
         raise RuntimeError("rea-video breakdown failed")
@@ -227,9 +227,13 @@ def s2_toon(job: Job, video: Path, s1: dict) -> dict | None:
     base = job.toon_route(job.budget)
     work = job.work / "toon"
     shutil.copytree(s1["dir"], work / "decomp", dirs_exist_ok=True)
-    r = run(["rea-toon", "analyze", str(work), "--source", str(video), "--lang", "en", "--workers", "3", "--title", job.title or "video"],
-            timeout=1800, env={"REA_TOON_VLM_BASE_URL": base, "REA_TOON_VLM_API_KEY": "proxy", "REA_TOON_VLM_MODEL": "auto", "REA_TOON_BACKEND": "api",
+    try:
+        r = run(["rea-toon", "analyze", str(work), "--source", str(video), "--lang", "en", "--workers", str(max(3, CONFIG.workers)), "--title", job.title or "video"],
+                timeout=CONFIG.toon_timeout_seconds, env={"REA_TOON_VLM_BASE_URL": base, "REA_TOON_VLM_API_KEY": "proxy", "REA_TOON_VLM_MODEL": "auto", "REA_TOON_BACKEND": "api",
                                "REA_VIDEO_BIN": shutil.which("rea-video") or "rea-video"})
+    except subprocess.TimeoutExpired:
+        LOG.warning("rea-toon exceeded %ss for job %s; delivering without the drama layer", CONFIG.toon_timeout_seconds, job.id)
+        return None
     md = next(iter(sorted(work.rglob("VIDEO.md"))), None)
     story = next(iter(sorted(work.rglob("story.json"))), None)
     if r.returncode != 0 and not md:

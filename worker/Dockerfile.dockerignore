@@ -1,4 +1,4 @@
-# Only the worker image is built with Docker (context: repository root). Keep the context small and secret-free.
+# Ignore file for worker/Dockerfile ONLY (BuildKit: <Dockerfile>.dockerignore). The Node services build with their own context.
 **/node_modules
 **/.next
 **/.next-test

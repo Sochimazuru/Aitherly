@@ -33,6 +33,8 @@ class Config:
     model_format: list[str] = field(default_factory=lambda: _models("MODEL_FORMAT", "google/gemini-2.5-flash-lite,openai/gpt-5-nano"))
     model_perception: list[str] = field(default_factory=lambda: _models("MODEL_PERCEPTION", "anthropic/claude-haiku-5.5"))
     max_upload_mb: int = field(default_factory=lambda: int(os.getenv("BLUEPRINT_MAX_UPLOAD_MB", "500")))
+    workers: int = field(default_factory=lambda: int(os.getenv("ANALYSIS_WORKERS", str(max(2, os.cpu_count() or 2)))))
+    toon_timeout_seconds: int = field(default_factory=lambda: int(os.getenv("TOON_TIMEOUT_SECONDS", "300")))
     poll_seconds: float = field(default_factory=lambda: float(os.getenv("POLL_SECONDS", "3")))
     call_timeout: int = field(default_factory=lambda: int(os.getenv("AI_TIMEOUT_SECONDS", "120")))
     max_duration_sec: int = 20 * 60

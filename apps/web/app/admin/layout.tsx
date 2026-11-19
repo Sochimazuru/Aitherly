@@ -1,3 +1,4 @@
+import { ToastProvider } from "@/components/ui/client";
 import type { Metadata } from "next";
 import { env } from "@aitherly/config";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -18,7 +19,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <AdminSidebar email={a.email} environment={e.AITHERLY_ENV} />
       <SidebarInset className="min-w-0 bg-background">
         <AdminHeader environment={e.AITHERLY_ENV} paymentMode={serviceFacts().payments} />
-        <main id="main" className="mx-auto flex w-full max-w-[1320px] min-w-0 flex-1 flex-col gap-6 p-4 md:p-6">{children}</main>
+        <main id="main" className="mx-auto flex w-full max-w-[1320px] min-w-0 flex-1 flex-col gap-6 p-4 md:p-6"><ToastProvider>{children}</ToastProvider></main>
       </SidebarInset>
     </SidebarProvider>
   );

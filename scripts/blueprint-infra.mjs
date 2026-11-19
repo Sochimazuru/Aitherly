@@ -20,7 +20,7 @@ const ENVS = {
   staging: { ref: "jbjhkvvuhrxdzegmdeuo", name: "aitherly-staging", branch: "staging", nodeWorker: "srv-dbroo93bc2fs73corhig", worker: "aitherly-blueprint-worker-staging",
     vercel: { target: ["preview"], gitBranch: "staging" }, plan: "standard" },
   production: { ref: "cgavsbzsvwvbpsjdmjef", name: "aitherly-production", branch: "main", nodeWorker: "srv-dbsovt8ae00c738lt8sg", worker: "aitherly-blueprint-worker-prod",
-    vercel: { target: ["production"] }, plan: "standard" },
+    vercel: { target: ["production"] }, plan: "pro" },
 };
 const E = ENVS[target]; if (!E) { console.error("--target staging|production"); process.exit(2); }
 const VERCEL = { team: "team_tqQbiw3ao5EldbcFiiu3cqxM", project: "prj_1XswSHRk1O5QeiVzjjj5clgoM9nt" };

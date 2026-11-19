@@ -184,6 +184,7 @@ export async function deleteVideo(tx: Tx, p: Principal, videoId: string) {
     const pkgs = await tx.many<{ package: Record<string, string> }>("SELECT package FROM blueprint.blueprint WHERE video_id = $1", [videoId]);
     await removeObjects(BUCKETS.inbox, [v.storage_path, v.upload_path].filter(Boolean) as string[]).catch(() => {});
     await removeObjects(BUCKETS.packages, pkgs.flatMap((x) => Object.values(x.package ?? {}))).catch(() => {});
+    await tx.query("SELECT blueprint.cache_forget($1)", [`${p.workspaceId}/${videoId}/`]);
     await tx.query("DELETE FROM blueprint.blueprint WHERE video_id = $1", [videoId]);
     await tx.query("DELETE FROM blueprint.analysis WHERE video_id = $1", [videoId]);
     await tx.query("UPDATE blueprint.video SET deleted_at = now(), storage_path = NULL, upload_path = NULL, source_url = NULL, source_deleted = true WHERE id = $1", [videoId]);

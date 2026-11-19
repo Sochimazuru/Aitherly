@@ -252,6 +252,19 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, blueprint AS 
   SELECT * FROM blueprint.cache WHERE sha256 = p_sha256 AND kind = p_kind
 $$;
 
+
+CREATE FUNCTION blueprint.cache_put(p_sha256 text, p_kind text, p_title text, p_payload jsonb, p_package jsonb, p_version text, p_duration integer) RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, blueprint AS $$
+  INSERT INTO blueprint.cache(sha256, kind, title, payload, package, version, duration_sec) VALUES (p_sha256, p_kind, p_title, p_payload, p_package, p_version, p_duration)
+  ON CONFLICT (sha256, kind) DO UPDATE SET title = excluded.title, payload = excluded.payload, package = excluded.package, version = excluded.version,
+    duration_sec = excluded.duration_sec, created_at = now()
+$$;
+-- A deleted video takes its cached result with it (its package files are deleted too).
+CREATE FUNCTION blueprint.cache_forget(p_prefix text) RETURNS integer
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, blueprint AS $$
+  WITH d AS (DELETE FROM blueprint.cache WHERE p_prefix ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/$' AND package->>'json' LIKE p_prefix || '%' RETURNING 1) SELECT count(*)::int FROM d
+$$;
+
 CREATE FUNCTION blueprint.report_abuse(p_subject text, p_email text, p_reason text) RETURNS uuid
 LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, blueprint AS $$
   INSERT INTO blueprint.abuse_report(subject, reporter_email, reason) VALUES (p_subject, p_email, p_reason) RETURNING id
@@ -365,14 +378,12 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON blueprint.video, blueprint.job, blueprin
 GRANT SELECT, INSERT ON blueprint.llm_call, blueprint.credit_ledger TO app_blueprint;
 GRANT SELECT ON blueprint.academy, blueprint.library_item, blueprint.prompt_template TO app_blueprint;
 GRANT INSERT ON blueprint.prompt_template TO app_blueprint;
-GRANT INSERT, UPDATE ON blueprint.cache TO app_blueprint;
 GRANT SELECT, INSERT ON blueprint.credit_ledger TO app_billing;                 -- payment confirmation grants credits
 GRANT SELECT ON billing.plan, billing.topup, billing.subscription TO app_blueprint;
 GRANT SELECT ON core.workspace, core.membership, core."user" TO app_blueprint;
-GRANT EXECUTE ON FUNCTION blueprint.claim_job(text), blueprint.requeue_stale(integer), blueprint.cached(text, text) TO app_blueprint;
 REVOKE ALL ON FUNCTION blueprint.report_abuse(text, text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION blueprint.report_abuse(text, text, text) TO app_core;
-REVOKE ALL ON FUNCTION blueprint.claim_job(text), blueprint.requeue_stale(integer), blueprint.cached(text, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION blueprint.claim_job(text), blueprint.requeue_stale(integer), blueprint.cached(text, text) TO app_blueprint;
+REVOKE ALL ON FUNCTION blueprint.claim_job(text), blueprint.requeue_stale(integer), blueprint.cached(text, text), blueprint.cache_put(text, text, text, jsonb, jsonb, text, integer), blueprint.cache_forget(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION blueprint.claim_job(text), blueprint.requeue_stale(integer), blueprint.cached(text, text), blueprint.cache_put(text, text, text, jsonb, jsonb, text, integer), blueprint.cache_forget(text) TO app_blueprint;
 
 RESET ROLE;

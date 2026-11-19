@@ -217,13 +217,16 @@ def s2_vision(job: Job, s1: dict) -> dict:
     return {"scenes": scenes, "hook_notes": hook}
 
 
-def s2_toon(job: Job, video: Path) -> dict | None:
-    """Drama layer (characters, speakers, beats, emotion) with rea-toon. Consent-gated, stage-capped, never fatal."""
+def s2_toon(job: Job, video: Path, s1: dict) -> dict | None:
+    """Drama layer (characters, speakers, beats, emotion) with rea-toon. Consent-gated, stage-capped, never fatal.
+    rea-toon reuses S1's rea-video breakdown (it skips its own survey/decompose when decomp/breakdown.json exists), so the
+    video is decomposed once per job."""
     if not CONFIG.toon_enabled or not job.toon_route:
         return None
     job.progress("S2", "Reading the characters and the drama", None)
     base = job.toon_route(job.budget)
     work = job.work / "toon"
+    shutil.copytree(s1["dir"], work / "decomp", dirs_exist_ok=True)
     r = run(["rea-toon", "analyze", str(work), "--source", str(video), "--lang", "en", "--workers", "3", "--title", job.title or "video"],
             timeout=1800, env={"REA_TOON_VLM_BASE_URL": base, "REA_TOON_VLM_API_KEY": "proxy", "REA_TOON_VLM_MODEL": "auto", "REA_TOON_BACKEND": "api",
                                "REA_VIDEO_BIN": shutil.which("rea-video") or "rea-video"})

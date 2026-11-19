@@ -132,7 +132,7 @@ def run_stages(conn, job: Job) -> None:
         vision = s2_vision(job, s1)
         toon = None
         try:
-            toon = s2_toon(job, s0["path"])
+            toon = s2_toon(job, s0["path"], s1)
         except CostLimitExceeded:
             if job.budget.spent_usd >= job.budget.limit_usd:
                 raise

@@ -1,0 +1,107 @@
+/**
+ * Aitherly Blueprint end to end (local storage, no worker in this stack): public copy, legacy redirects, upload →
+ * job, link attestation gate, cap and credit messages, naira billing, FAQ accordion, admin access, forbidden language.
+ */
+import { test, expect } from "@playwright/test";
+import { apiCall, signInAs } from "./helpers";
+
+const FORBIDDEN = [/clone any YouTube video/i, /download any YouTube video/i, /regenerate 90% identical/i];
+
+test("home uses the Blueprint copy, CTA leads to sign-up, and no forbidden language appears", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Every great video has a plan. Now you can see it.");
+  await expect(page.getByTestId("trust-bar")).toHaveText("Built for Nigerian creators · Pay in naira · No dollar card needed · Works with the tools you already use");
+  await expect(page.getByRole("heading", { name: "Your credits are burning on guesswork." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "From reference video to finished video, in four moves." })).toBeVisible();
+  await expect(page.getByTestId("comparison")).toContainText("Yes — retention anatomy");
+  await expect(page.getByTestId("footer-legal")).toContainText("does not host, copy or redistribute third-party content");
+  await expect(page.getByTestId("footer-legal")).toContainText("rea-video");
+  const text = await page.locator("body").innerText();
+  for (const f of FORBIDDEN) expect(text).not.toMatch(f);
+  await page.getByRole("link", { name: "Start blueprinting" }).first().click();
+  await expect(page).toHaveURL(/\/login\?mode=new/);
+});
+
+test("old product URLs redirect permanently to Blueprint pages", async ({ request }) => {
+  for (const [from, to] of [["/product", "/#how-it-works"], ["/solutions/growth", "/"], ["/about", "/"], ["/legal/ai", "/legal/privacy"], ["/app", "/dashboard"], ["/app/agents", "/dashboard"]]) {
+    const r = await request.get(from, { maxRedirects: 0 });
+    expect(r.status(), from).toBe(308);
+    expect(new URL(r.headers().location, "http://x").pathname + (r.headers().location.includes("#") ? `#${r.headers().location.split("#")[1]}` : ""), from).toBe(to);
+  }
+});
+
+test("pricing shows the naira plans verbatim and the FAQ is an accordion", async ({ page }) => {
+  await page.goto("/pricing");
+  for (const t of ["₦2,500", "₦7,500 / ₦27,000 / ₦65,000", "₦13,500/month", "₦7,500/seat/month (min 20 seats)", "From ₦1,300/credit (1,000+)"]) await expect(page.getByText(t, { exact: true })).toBeVisible();
+  await expect(page.getByTestId("pricing-faq")).toContainText("Cached videos already in the library often cost half a credit.");
+  await page.goto("/faq");
+  const items = page.getByTestId("faq").locator("details");
+  await expect(items).toHaveCount(14);
+  await expect(items.first().locator("p")).toBeHidden();
+  await items.first().locator("summary").click();
+  await expect(items.first().locator("p")).toContainText("We study a video's structure");
+});
+
+test("upload goes to signed storage, creates a breakdown job, and the progress page polls it", async ({ page }) => {
+  const ws = await signInAs(page, "maya");
+  await page.goto("/dashboard");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("New blueprint");
+  await expect(page.getByTestId("upload-box")).toContainText("Drop the video you admire. Leave with the plan behind it.");
+  // Full blueprint needs credits: a new workspace has none, so the cap message shows and the button stays disabled.
+  await expect(page.getByTestId("cap-reached")).toContainText("Grab credits — they never expire.");
+  await page.getByTestId("mode-breakdown").check({ force: true });
+  const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from("ftypmp42"), Buffer.alloc(4096)]);
+  await page.getByTestId("file-input").setInputFiles({ name: "folktale.mp4", mimeType: "video/mp4", buffer: mp4 });
+  await page.getByTestId("start-blueprint").click();
+  await page.waitForURL(/\/dashboard\/jobs\//);
+  await expect(page.getByTestId("job-progress")).toBeVisible();
+  await expect(page.getByTestId("job-label")).toContainText(/Waiting for a worker/);
+  const jobs = await apiCall(page, `/api/v1/w/${ws}/blueprint/jobs`);
+  expect(jobs.body[0]).toMatchObject({ mode: "breakdown", status: "queued", charge_source: "free" });
+});
+
+test("link mode requires the rights attestation; unsupported links and bad files are refused", async ({ page }) => {
+  const ws = await signInAs(page, "jonah");
+  const noAttest = await apiCall(page, `/api/v1/w/${ws}/blueprint/jobs`, { body: { mode: "breakdown", link: "https://www.youtube.com/watch?v=abcdefgh", attestation: false } });
+  expect(noAttest.status).toBe(422);
+  expect(JSON.stringify(noAttest.body)).toContain("right to analyze");
+  const other = await apiCall(page, `/api/v1/w/${ws}/blueprint/jobs`, { body: { mode: "breakdown", link: "https://example.com/video.mp4", attestation: true } });
+  expect(other.status).toBe(422);
+  const bad = await apiCall(page, `/api/v1/w/${ws}/blueprint/uploads`, { body: { filename: "notes.pdf", size: 1000 } });
+  expect(bad.status).toBe(422);
+  const big = await apiCall(page, `/api/v1/w/${ws}/blueprint/uploads`, { body: { filename: "long.mp4", size: 600 * 1024 * 1024 } });
+  expect(big.status).toBe(422);
+  await page.goto("/dashboard");
+  await page.getByRole("tab", { name: "Paste a link" }).click();
+  await page.getByTestId("mode-breakdown").check({ force: true });
+  await page.getByTestId("link-input").fill("https://www.youtube.com/watch?v=abcdefgh");
+  await expect(page.getByTestId("start-blueprint")).toBeDisabled();
+  await page.getByTestId("attestation").check();
+  await expect(page.getByTestId("start-blueprint")).toBeEnabled();
+});
+
+test("credits & billing lists the naira catalogue; blueprint credits are separate from AI credits", async ({ page }) => {
+  const ws = await signInAs(page, "priya");
+  await page.goto("/dashboard/billing");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Credits & Billing");
+  for (const t of ["topup-bp_single", "topup-bp_5", "topup-bp_20", "topup-bp_50"]) await expect(page.getByTestId(t)).toBeVisible();
+  await expect(page.getByTestId("topup-bp_5")).toContainText("₦7,500");
+  const e = await apiCall(page, `/api/v1/w/${ws}/blueprint`);
+  expect(e.body).toMatchObject({ credits: 0, breakdownsLeft: 2, canBlueprint: false });
+});
+
+test("signed-in navigation is the Blueprint menu", async ({ page }) => {
+  await signInAs(page, "maya");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/dashboard/history");
+  const nav = page.getByRole("navigation", { name: "Workspace" }).first();
+  for (const l of ["New blueprint", "History", "Library", "Credits & Billing", "Profile", "Settings"]) await expect(nav.getByRole("link", { name: l, exact: true })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "History", exact: true })).toHaveAttribute("aria-current", "page");
+  for (const old of ["Founder Intelligence", "Design Studio", "AI Agents", "Approvals"]) await expect(nav.getByText(old, { exact: true })).toHaveCount(0);
+});
+
+test("admin Blueprint operations are hidden from non-admins", async ({ page }) => {
+  await signInAs(page, "jonah");
+  const r = await page.goto("/admin/blueprint");
+  expect(r?.status()).toBe(404);
+});

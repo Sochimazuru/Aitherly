@@ -39,9 +39,13 @@ beforeAll(async () => {
   fake = await new PaystackFake().start();
   payments.setGatewayForTests(new PaystackGateway({ mode: "test", secretKey: fake.secret, apiBase: fake.url }));
   await owner(async (c) => { await c.query("DELETE FROM billing.payment_environment"); await c.query("DELETE FROM billing.fx_rate"); });
+  // The USD catalogue was retired for new purchases by 0026 (Blueprint is naira-native); reactivate it here so the
+  // USD → NGN conversion path keeps its full coverage.
+  await owner((c) => c.query("UPDATE billing.plan SET active = true WHERE key IN ('builder','studio'); UPDATE billing.topup SET active = true WHERE key IN ('credits_250','credits_1000')"));
   T = await newTenant("starter");
 });
 afterAll(async () => {
+  await owner((c) => c.query("UPDATE billing.plan SET active = false WHERE key IN ('builder','studio'); UPDATE billing.topup SET active = false WHERE key IN ('credits_250','credits_1000')"));
   payments.setGatewayForTests(undefined); await fake.stop();
   delete process.env.FX_API_BASE; delete process.env.PAYSTACK_CURRENCY; resetEnvForTests();
   await new Promise((r) => fxSrv.close(r));

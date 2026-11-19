@@ -26,7 +26,7 @@ const SYSTEM_TABLES = new Set([
 ]);
 const WRITER: Record<string, ModuleRole> = {
   core: "app_core", billing: "app_billing", runtime: "app_runtime", infra: "app_infra", agents: "app_agents",
-  design: "app_design", founder: "app_founder", growth: "app_growth",
+  design: "app_design", founder: "app_founder", growth: "app_growth", blueprint: "app_blueprint",
 };
 
 let A: Tenant, B: Tenant;
@@ -56,6 +56,19 @@ async function populate(t: Tenant) {
       VALUES (nullif(current_setting('app.workspace_id', true), '')::uuid, 'paystack', 'test', $1, 'topup', 'credits_250', 1500000, 'NGN', 'success') RETURNING id`, [`ait-t-fixture-${t.workspaceId}`]);
     await tx.query(`INSERT INTO billing.refund(workspace_id, payment_id, amount_minor, status) VALUES (nullif(current_setting('app.workspace_id', true), '')::uuid, $1, 100, 'pending')`, [p.id]);
   });
+  // Aitherly Blueprint: one row in every tenant table (written as app_blueprint, as the module and the worker do).
+  await as(t, "app_blueprint", async (tx) => {
+    const ws = "nullif(current_setting('app.workspace_id', true), '')::uuid";
+    const v = await tx.one<{ id: string }>(`INSERT INTO blueprint.video(workspace_id, user_id, title) VALUES (${ws}, $1, 'Fixture') RETURNING id`, [t.userId]);
+    const j = await tx.one<{ id: string }>(`INSERT INTO blueprint.job(workspace_id, video_id, user_id, mode, status) VALUES (${ws}, $1, $2, 'blueprint', 'delivered') RETURNING id`, [v.id, t.userId]);
+    await tx.query(`INSERT INTO blueprint.analysis(workspace_id, video_id, job_id, kind, video_md) VALUES (${ws}, $1, $2, 'tools_only', '# x')`, [v.id, j.id]);
+    const b = await tx.one<{ id: string }>(`INSERT INTO blueprint.blueprint(workspace_id, video_id, job_id, kind, payload, version) VALUES (${ws}, $1, $2, 'blueprint', '{}', 'v1') RETURNING id`, [v.id, j.id]);
+    await tx.query(`INSERT INTO blueprint.llm_call(workspace_id, job_id, stage, model, provider, status, cost_usd) VALUES (${ws}, $1, 'synthesis', 'anthropic/claude-sonnet-5.5', 'Anthropic', 'ok', 0.1)`, [j.id]);
+    await tx.query(`INSERT INTO blueprint.credit_ledger(workspace_id, user_id, delta, reason, ref) VALUES (${ws}, $1, 1, 'purchase', 'fixture')`, [t.userId]);
+    const c = await tx.one<{ id: string }>(`INSERT INTO blueprint.collection(workspace_id, name, created_by) VALUES (${ws}, 'Module 1', $1) RETURNING id`, [t.userId]);
+    await tx.query(`INSERT INTO blueprint.collection_item(workspace_id, collection_id, blueprint_id) VALUES (${ws}, $1, $2)`, [c.id, b.id]);
+  });
+  await owner((c) => c.query("INSERT INTO blueprint.academy(workspace_id, seat_limit) VALUES ($1, 20) ON CONFLICT DO NOTHING", [t.workspaceId]));
   await drain();
 }
 

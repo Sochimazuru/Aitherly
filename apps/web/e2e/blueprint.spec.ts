@@ -14,6 +14,12 @@ test("home uses the Blueprint copy, CTA leads to sign-up, and no forbidden langu
   await expect(page.getByRole("heading", { name: "Your credits are burning on guesswork." })).toBeVisible();
   await expect(page.getByRole("heading", { name: "From reference video to finished video, in four moves." })).toBeVisible();
   await expect(page.getByTestId("comparison")).toContainText("Yes: retention anatomy");
+  // The demo video downloads only once it scrolls into view (mobile page speed).
+  const video = page.getByTestId("demo-video");
+  await expect(video).toHaveAttribute("preload", "none");
+  expect(await video.getAttribute("src")).toBeNull();
+  await video.scrollIntoViewIfNeeded();
+  await expect(video).toHaveAttribute("src", "/media/blueprint-demo.mp4");
   const text = await page.locator("body").innerText();
   for (const f of FORBIDDEN) expect(text).not.toMatch(f);
   await page.getByRole("link", { name: "Start blueprinting" }).first().click();
@@ -62,9 +68,12 @@ test("upload goes to signed storage, creates a breakdown job, and the progress p
 
 test("link mode requires the rights attestation; unsupported links and bad files are refused", async ({ page }) => {
   const ws = await signInAs(page, "jonah");
-  const noAttest = await apiCall(page, `/api/v1/w/${ws}/blueprint/jobs`, { body: { mode: "breakdown", link: "https://www.youtube.com/watch?v=abcdefgh", attestation: false } });
+  const noAttest = await apiCall(page, `/api/v1/w/${ws}/blueprint/jobs`, { body: { mode: "breakdown", link: "https://www.tiktok.com/@aitherly/video/7400000000000000001", attestation: false } });
   expect(noAttest.status).toBe(422);
   expect(JSON.stringify(noAttest.body)).toContain("right to analyze");
+  const yt = await apiCall(page, `/api/v1/w/${ws}/blueprint/jobs`, { body: { mode: "breakdown", link: "https://www.youtube.com/watch?v=abcdefgh", attestation: true } });
+  expect(yt.status).toBe(422);
+  expect(JSON.stringify(yt.body)).toContain("YouTube links aren't available yet");
   const other = await apiCall(page, `/api/v1/w/${ws}/blueprint/jobs`, { body: { mode: "breakdown", link: "https://example.com/video.mp4", attestation: true } });
   expect(other.status).toBe(422);
   const bad = await apiCall(page, `/api/v1/w/${ws}/blueprint/uploads`, { body: { filename: "notes.pdf", size: 1000 } });
@@ -74,7 +83,8 @@ test("link mode requires the rights attestation; unsupported links and bad files
   await page.goto("/dashboard");
   await page.getByRole("tab", { name: "Paste a link" }).click();
   await page.getByTestId("mode-breakdown").check({ force: true });
-  await page.getByTestId("link-input").fill("https://www.youtube.com/watch?v=abcdefgh");
+  await expect(page.getByTestId("youtube-note")).toBeVisible();
+  await page.getByTestId("link-input").fill("https://www.tiktok.com/@aitherly/video/7400000000000000001");
   await expect(page.getByTestId("start-blueprint")).toBeDisabled();
   await page.getByTestId("attestation").check();
   await expect(page.getByTestId("start-blueprint")).toBeEnabled();

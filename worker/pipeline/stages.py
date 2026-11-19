@@ -112,11 +112,13 @@ def s0_ingest(job: Job) -> dict:
     if job.source_kind == "link":
         src = None  # type: ignore[assignment]
         for attempt in range(2):
-            r = run(["yt-dlp", "--no-playlist", "--no-progress", "--max-filesize", "500M", "-f", "bv*[height<=720]+ba/b[height<=720]/b",
+            r = run(["yt-dlp", "--no-playlist", "--no-progress", "--no-update", "--max-filesize", "500M", "-f", "bv*[height<=720]+ba/b[height<=720]/b",
                      "--merge-output-format", "mp4", "-o", str(job.work / "source.%(ext)s"), job.source_url or ""], timeout=900)
-            found = sorted(job.work.glob("source.*"))
+            found = sorted(job.work.glob("source.mp4")) or sorted(p for p in job.work.glob("source.*") if not p.name.endswith((".part", ".ytdl")))
             if r.returncode == 0 and found:
                 src = found[0]; break
+            # The reason (bot check, private, geo-block, removed) goes to the log for operators; the customer sees the plain message.
+            LOG.warning("yt-dlp attempt %s failed for job %s: %s", attempt + 1, job.id, " | ".join((r.stderr or "").strip().splitlines()[-3:])[:600])
         if not src:
             raise JobRejected(COPY["link_failed"])
     else:

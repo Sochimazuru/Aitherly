@@ -90,8 +90,8 @@ describe("entitlements and charging", () => {
     const T = await newTenant("starter");
     const u = await tx(T, (x) => blueprint.createUpload(x, T.p, { filename: "a.mov", size: 100 }));
     expect((await tx(T, (x) => blueprint.submitJob(x, T.p, { mode: "breakdown", videoId: u.videoId })).catch((e) => e)).code).toBe("conflict");
-    expect((await tx(T, (x) => blueprint.submitJob(x, T.p, { mode: "breakdown", link: "https://youtu.be/abcdefgh" })).catch((e) => e)).code).toBe("validation_failed");
-    const ok = await tx(T, (x) => blueprint.submitJob(x, T.p, { mode: "breakdown", link: "https://youtu.be/abcdefgh", attestation: true }));
+    expect((await tx(T, (x) => blueprint.submitJob(x, T.p, { mode: "breakdown", link: "https://www.tiktok.com/@aitherly/video/7400000000000000002" })).catch((e) => e)).code).toBe("validation_failed");
+    const ok = await tx(T, (x) => blueprint.submitJob(x, T.p, { mode: "breakdown", link: "https://www.tiktok.com/@aitherly/video/7400000000000000002", attestation: true }));
     expect((await owner((c) => c.query("SELECT attestation FROM blueprint.job WHERE id = $1", [ok.jobId]))).rows[0].attestation).toBe(true);
   });
 });

@@ -7,6 +7,7 @@ import { PlaneCta } from "@/components/plane-cta";
 import { CallToAction } from "@/components/cta";
 import { FullWidthDivider } from "@/components/full-width-divider";
 import { Reveal } from "@/components/ui/reveal";
+import { LazyVideo } from "@/components/site/lazy-video";
 
 // Copy: docs/New_version/03-WEBSITE-COPY.md (verbatim; wording changes are the owner's).
 export const metadata: Metadata = {
@@ -104,6 +105,11 @@ export default async function Home() {
             </Reveal>
           ))}
         </ol>
+        <Reveal className="mt-12 overflow-hidden rounded-2xl border bg-card shadow-[0_30px_80px_-30px_rgb(0_0_0/0.9)]">
+          <LazyVideo src="/media/blueprint-demo.mp4" poster="/media/blueprint-demo-poster.jpg" className="block aspect-video w-full"
+            label="Demo: a TikTok link pasted in the Aitherly dashboard, the analysis running stage by stage, and the finished blueprint" />
+        </Reveal>
+        <p className="mt-3 text-[13px] text-muted-foreground">Demo with sample results: a TikTok link becomes a full blueprint.</p>
         <div className="mt-10"><PlaneCta href={start} label="Start blueprinting" hoverLabel="Let's make it happen." /></div>
       </section>
 

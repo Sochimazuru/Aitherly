@@ -18,7 +18,7 @@ export function BlueprintAdminActions({ abuse }: { abuse: { id: string; subject:
     <div className="grid grid-cols-1 gap-4 rounded-xl border p-4 lg:grid-cols-2">
       <form className="flex flex-col gap-2" onSubmit={form((f) => ({ action: "grant", workspaceId: f.get("ws"), delta: Number(f.get("delta")), note: f.get("note") }))}>
         <strong className="text-sm">Grant blueprint credits</strong>
-        <input name="ws" placeholder="Workspace id" className={field} required /><input name="delta" type="number" step="0.5" placeholder="Credits (negative to correct)" className={field} required />
+        <input name="ws" placeholder="Workspace ID (Admin → Workspaces, click to copy)" className={field} required /><input name="delta" type="number" step="0.5" placeholder="Credits (negative to correct)" className={field} required />
         <input name="note" placeholder="Reason (audited)" className={field} required minLength={3} /><button className="h-9 rounded-md border text-sm">Grant</button>
       </form>
       <form className="flex flex-col gap-2" onSubmit={form((f) => ({ action: "academy", workspaceId: f.get("ws"), seats: Number(f.get("seats")), cap: Number(f.get("cap")), active: f.get("active") === "on" }))}>

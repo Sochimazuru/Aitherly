@@ -1,5 +1,6 @@
 import { PageTitle, Panel, DataTable, StatusPill, Grid, Stat, fmt } from "@/components/admin/kit";
 import { adminPage, adminRead } from "@/lib/server/admin";
+import { CopyId } from "@/components/admin/copy-id";
 
 export const metadata = { title: "Workspaces and projects" };
 
@@ -19,7 +20,7 @@ export default async function Workspaces() {
       </Grid>
       <div className="overflow-hidden rounded-xl border"><Panel flush>
         <DataTable rows={rows} rowKey={(w: any) => w.id} minWidth={860} columns={[
-          { key: "n", label: "Workspace", render: (w: any) => <span className="flex flex-col"><span className="font-medium">{w.name}</span><span className="text-xs text-muted-foreground">{w.slug}</span></span> },
+          { key: "n", label: "Workspace", render: (w: any) => <span className="flex flex-col"><span className="font-medium">{w.name}</span><span className="text-xs text-muted-foreground">{w.slug}</span><CopyId id={w.id} /></span> },
           { key: "p", label: "Plan", render: (w: any) => w.plan ?? "–" },
           { key: "s", label: "Subscription", render: (w: any) => (w.subscription ? <StatusPill status={w.subscription} /> : <span className="text-muted-foreground">–</span>) },
           { key: "m", label: "Members", align: "right", render: (w: any) => fmt.int(w.members) },

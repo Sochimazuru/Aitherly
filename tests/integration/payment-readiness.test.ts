@@ -79,7 +79,7 @@ describe("checkout gate (database)", () => {
     const r = await R.paymentReadiness();
     expect(failed(r.checks)).toEqual(["db_marker"]);
     for (let i = 0; i < 2; i++) {
-      const err = await payments.quoteCheckout(T.p, { topup: "credits_250" }).catch((e) => e);
+      const err = await payments.quoteCheckout(T.p, { topup: "bp_5" }).catch((e) => e);
       expect(err).toBeInstanceOf(AppError);
       expect(err.message).toMatch(/temporarily unavailable.*Nothing has been charged/);
       expect(err.message).not.toMatch(/database|marker|live|test|cgav|supabase/i);
@@ -92,12 +92,12 @@ describe("checkout gate (database)", () => {
   });
 
   it("a published price without a matching price row is caught", async () => {
-    await owner((c) => c.query("UPDATE billing.topup_price SET amount_minor = amount_minor + 1 WHERE topup_key = 'credits_250' AND currency = 'USD'"));
+    await owner((c) => c.query("UPDATE billing.topup_price SET amount_minor = amount_minor + 1 WHERE topup_key = 'bp_5' AND currency = 'NGN'"));
     try {
       const r = await R.paymentReadiness();
-      expect(r.checks.find((c) => c.id === "prices")).toMatchObject({ ok: false, detail: expect.stringContaining("topup:credits_250") });
+      expect(r.checks.find((c) => c.id === "prices")).toMatchObject({ ok: false, detail: expect.stringContaining("topup:bp_5") });
     } finally {
-      await owner((c) => c.query("UPDATE billing.topup_price SET amount_minor = amount_minor - 1 WHERE topup_key = 'credits_250' AND currency = 'USD'"));
+      await owner((c) => c.query("UPDATE billing.topup_price SET amount_minor = amount_minor - 1 WHERE topup_key = 'bp_5' AND currency = 'NGN'"));
     }
   });
 });

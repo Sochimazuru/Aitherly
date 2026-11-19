@@ -86,6 +86,9 @@ importers:
       '@aitherly/module-agents':
         specifier: workspace:*
         version: link:../../modules/agents
+      '@aitherly/module-blueprint':
+        specifier: workspace:*
+        version: link:../../modules/blueprint
       '@aitherly/module-design':
         specifier: workspace:*
         version: link:../../modules/design
@@ -243,6 +246,21 @@ importers:
       '@aitherly/module-growth':
         specifier: workspace:*
         version: link:../growth
+      zod:
+        specifier: 3.25.76
+        version: 3.25.76
+
+  modules/blueprint:
+    dependencies:
+      '@aitherly/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@aitherly/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@aitherly/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       zod:
         specifier: 3.25.76
         version: 3.25.76
@@ -449,6 +467,9 @@ importers:
       '@aitherly/module-agents':
         specifier: workspace:*
         version: link:../modules/agents
+      '@aitherly/module-blueprint':
+        specifier: workspace:*
+        version: link:../modules/blueprint
       '@aitherly/module-design':
         specifier: workspace:*
         version: link:../modules/design

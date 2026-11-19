@@ -61,8 +61,9 @@ const PINNED = {
   "0023_founder_web_research.sql": "b5773493f948688e8f0a9f1acf0c2ed692238521cd7e6bc00dd0b7902df192f8",
   "0024_payment_mode_transition.sql": "4c97b91a81bafaf509270fafce8d1518c331622c6b56d8f3bd6954508c581456",
   "0025_network_fetch_approvals.sql": "b350d666a890084ccbc215266e4aa6e477cde3ef22becb97a6c25efdfed9b1ff",
+  "0026_blueprint.sql": "8771ba5e8aa73532d991ef95b19cfc452ab40ba9d6c9f29e87b7c1a46471f77f",
 };
-const RUNNER_SHA = "917e662f5bddd69b66c8192dec1d1993630ec04d46b01ebf5e4819296eceadc0";
+const RUNNER_SHA = "efab6fa718c6db0dd6ef8a3d1cfd267462b561e6642f50bff5a2db306a543d48";
 
 runMain(async () => {
   const argv = process.argv.slice(2);

@@ -144,7 +144,7 @@ function Reauth({ open, hasPassword, identities, onClose, onDone }: { open: bool
       ) : (
         <div className="flex flex-col gap-3 text-sm text-ink-2">
           <p>Sign in again with {identities.map((i) => LABEL[i]).join(" or ")} to continue.</p>
-          <div className="flex flex-wrap gap-2">{identities.map((i) => <Button key={i} variant="secondary" onClick={() => window.location.assign(`/api/v1/auth/oauth/${i}/start?mode=signin&returnTo=/app/settings/security`)}>Continue with {LABEL[i]}</Button>)}</div>
+          <div className="flex flex-wrap gap-2">{identities.map((i) => <Button key={i} variant="secondary" onClick={() => window.location.assign(`/api/v1/auth/oauth/${i}/start?mode=signin&returnTo=/dashboard/settings/security`)}>Continue with {LABEL[i]}</Button>)}</div>
         </div>
       )}
     </Dialog>

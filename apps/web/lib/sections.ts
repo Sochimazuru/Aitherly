@@ -6,14 +6,21 @@
 import {
   LayoutDashboardIcon, FolderIcon, BriefcaseIcon, LightbulbIcon, PaletteIcon, MessageSquareIcon, WorkflowIcon, UsersIcon,
   ListChecksIcon, ActivityIcon, TrendingUpIcon, ClipboardCheckIcon, CircleUserIcon, CreditCardIcon, BellIcon, SettingsIcon, ShieldIcon,
-  type LucideIcon,
+  UploadCloudIcon, HistoryIcon, LibraryBigIcon, GraduationCapIcon, FileTextIcon, LoaderIcon, type LucideIcon,
 } from "lucide-react";
 import type { Crumb } from "@/components/ui";
 
-type Group = "Workspace" | "Build a business" | "AI Agents" | "Your account";
+type Group = "Workspace" | "Build a business" | "AI Agents" | "Your account" | "Blueprint" | "Academy";
 interface SectionIntro { group: Group; groupHref?: string; title: string; icon: LucideIcon; description: string }
 
 export const SECTIONS = {
+  bpNew: { group: "Blueprint", groupHref: "/dashboard", title: "New blueprint", icon: UploadCloudIcon, description: "Upload a reference video or paste a link, and get the production plan behind it." },
+  bpJob: { group: "Blueprint", groupHref: "/dashboard", title: "Taking it apart", icon: LoaderIcon, description: "Your video is being analysed. You can leave this page; it keeps going." },
+  bpView: { group: "Blueprint", groupHref: "/dashboard", title: "Blueprint", icon: FileTextIcon, description: "The production package: structure, characters, shots, prompts, voiceover and edit notes." },
+  bpHistory: { group: "Blueprint", groupHref: "/dashboard", title: "History", icon: HistoryIcon, description: "Every breakdown and blueprint you've made. Re-download a package or delete a video at any time." },
+  bpLibrary: { group: "Blueprint", groupHref: "/dashboard", title: "Library", icon: LibraryBigIcon, description: "Ready blueprints, analysed once and shared with everyone. Student Pro opens them all; otherwise unlock one for half a credit." },
+  bpAcademy: { group: "Academy", title: "Cohort dashboard", icon: GraduationCapIcon, description: "Seats, this month's usage per student and the curriculum collections your cohort works from." },
+  bpBilling: { group: "Your account", title: "Credits & Billing", icon: CreditCardIcon, description: "Your plan, your blueprint credits, and buying more in naira with Paystack." },
   overview: { group: "Workspace", title: "Overview", icon: LayoutDashboardIcon, description: "Where your business stands and what to do next." },
   projects: { group: "Workspace", title: "Projects", icon: FolderIcon, description: "Each project is one business idea with its own brief, research, designs and launch page. Open one to keep building it." },
   project: { group: "Build a business", title: "Project Overview", icon: BriefcaseIcon, description: "The business in one place: its brief, the assumptions you are testing, progress and the next step." },

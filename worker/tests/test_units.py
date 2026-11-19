@@ -1,0 +1,163 @@
+"""Unit tests: fallback chain, ledger rows, cost ceiling, the engine proxy, JSON parsing, schema, packaging, gates."""
+import json
+import sys
+from pathlib import Path
+
+import pytest
+import requests
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from pipeline import clients  # noqa: E402
+from pipeline.clients import CostLimitExceeded, JobBudget, LedgerProxy, chat, parse_json, should_fallback  # noqa: E402
+from pipeline.package import blueprint_markdown, prompts_files, render_html  # noqa: E402
+from pipeline.schema import normalize_blueprint, validate_blueprint  # noqa: E402
+from pipeline.stages import sniff, template  # noqa: E402
+
+
+class Resp:
+    def __init__(self, status, body):
+        self.status_code, self._b = status, body
+        self.content = json.dumps(body).encode()
+
+    def json(self):
+        return self._b
+
+
+def ok(model, cost=0.01):
+    return Resp(200, {"model": model, "choices": [{"message": {"content": '{"a": 1}'}}], "usage": {"prompt_tokens": 10, "completion_tokens": 5, "cost": cost}})
+
+
+def budget(rows, limit=0.5):
+    return JobBudget(job_id="j", workspace_id="w", limit_usd=limit, recorder=rows.append)
+
+
+def test_fallback_on_429_and_ledger_rows():
+    calls, rows = [], []
+    def post(url, **kw):
+        m = json.loads(kw["data"])["model"]; calls.append(m)
+        return Resp(429, {"error": {"message": "rate limited"}}) if len(calls) == 1 else ok(m)
+    text, data = chat(budget(rows), "vision", "vision", [{"role": "user", "content": "x"}], post=post)
+    assert text == '{"a": 1}' and len(calls) == 2 and calls[0] != calls[1]
+    assert [r["status"] for r in rows] == ["error", "fallback"] and rows[1]["model"] == calls[1] and rows[1]["cost_usd"] == 0.01
+
+
+def test_no_fallback_on_bad_request():
+    rows, calls = [], []
+    def post(url, **kw):
+        calls.append(1); return Resp(400, {"error": {"message": "bad input"}})
+    with pytest.raises(clients.ModelError):
+        chat(budget(rows), "synthesis", "synthesis", [], post=post)
+    assert len(calls) == 1 and rows[0]["status"] == "error"
+
+
+def test_timeout_falls_back():
+    rows, n = [], []
+    def post(url, **kw):
+        n.append(1)
+        if len(n) == 1:
+            raise requests.Timeout()
+        return ok("m2")
+    chat(budget(rows), "formatting", "formatting", [], post=post)
+    assert [r["status"] for r in rows] == ["error", "fallback"]
+
+
+def test_cost_ceiling_blocks_further_calls():
+    rows = []
+    b = budget(rows, limit=0.05)
+    post = lambda url, **kw: ok("m", cost=0.06)  # noqa: E731
+    chat(b, "synthesis", "synthesis", [], post=post)
+    with pytest.raises(CostLimitExceeded):
+        chat(b, "formatting", "formatting", [], post=post)
+    assert rows[-1]["status"] == "blocked" and b.spent_usd == pytest.approx(0.06)
+
+
+def test_stage_cap():
+    rows = []
+    b = JobBudget(job_id="j", workspace_id="w", limit_usd=1, stage_caps={"toon": 0.02}, recorder=rows.append)
+    chat(b, "toon", "toon", [], post=lambda url, **kw: ok("m", 0.03))
+    with pytest.raises(CostLimitExceeded):
+        chat(b, "toon", "toon", [], post=lambda url, **kw: ok("m", 0.03))
+    chat(b, "synthesis", "synthesis", [], post=lambda url, **kw: ok("m", 0.03))  # other stages still allowed
+
+
+def test_proxy_routes_engine_calls_through_the_budget(monkeypatch):
+    rows = []
+    monkeypatch.setattr(clients, "_http_post", lambda url, **kw: ok(json.loads(kw["data"])["model"], 0.2))
+    proxy = LedgerProxy()
+    try:
+        b = budget(rows, limit=0.3)
+        base = proxy.route(b, "toon", "toon")
+        r1 = requests.post(f"{base}/chat/completions", json={"model": "anything", "messages": []}, timeout=10)
+        assert r1.status_code == 200 and rows[0]["stage"] == "toon"
+        r2 = requests.post(f"{base}/chat/completions", json={"messages": []}, timeout=10)
+        r3 = requests.post(f"{base}/chat/completions", json={"messages": []}, timeout=10)
+        assert r2.status_code == 200 and r3.status_code == 402 and rows[-1]["status"] == "blocked"
+        assert requests.post(f"http://127.0.0.1:{proxy.port}/p/unknown/v1/chat/completions", json={}, timeout=10).status_code == 404
+    finally:
+        proxy.close()
+
+
+def test_should_fallback():
+    assert should_fallback(429) and should_fallback(503) and should_fallback("timeout") and should_fallback(404) and not should_fallback(400)
+
+
+def test_parse_json_with_fences():
+    assert parse_json('```json\n{"x": [1]}\n```') == {"x": [1]}
+    with pytest.raises(ValueError):
+        parse_json("no json here")
+
+
+SAMPLE = {"meta": {"title": "The clever tortoise", "summary": "A folktale recap."}, "retention": {"hook_pattern": "Opens on the punishment, then rewinds.",
+          "open_loops": [{"at": "00:05", "setup": "Why is the shell cracked?", "payoff": "Revealed at the end"}], "pacing": {"avg_shot_sec": "4.2", "map": []}},
+          "script_skeleton": [{"section": "Hook", "beats": ["[your hero] in trouble"]}, {"section": "Setup", "beats": ["[your setting]"]}],
+          "characters": [{"name": "The trickster", "consistency_prompt": "a small tortoise, cracked shell"}],
+          "scenes": [{"id": 1, "shot": "wide", "on_screen": "[your setting] at dusk"}], "voiceover_spec": {"voice": "warm elder", "tone": "playful"},
+          "edit_notes": ["cut on the drum hits"]}
+
+
+def test_schema_normalize_and_validate():
+    bp = normalize_blueprint(SAMPLE)
+    validate_blueprint(bp)
+    assert bp["scenes"][0]["id"] == "1" and bp["retention"]["pacing"]["avg_shot_sec"] == 4.2 and bp["platform_prompts"]["kling"] == []
+    with pytest.raises(Exception):
+        validate_blueprint(normalize_blueprint({"meta": {"title": "x", "summary": ""}}))
+
+
+def test_package_projections_escape_and_include_sections():
+    bp = normalize_blueprint({**SAMPLE, "meta": {"title": "<script>x</script>", "summary": "s"}})
+    bp["platform_prompts"]["kling"] = ["scene one prompt"]
+    html = render_html(bp, "blueprint")
+    assert "<script>x" not in html and "&lt;script&gt;" in html and "Character bible" in html
+    md = blueprint_markdown(bp, "blueprint")
+    assert "## Retention anatomy" in md and "The trickster" in md
+    assert prompts_files(bp)["kling.txt"].startswith("Scene 1: scene one prompt")
+    assert "Upgrade to a full blueprint" in blueprint_markdown({"meta": {}, "retention": {"pacing": {}}, "scenes": []}, "breakdown")
+
+
+def test_templates_are_versioned_files():
+    for name in ("transcript", "vision-scenes", "retention-synthesis", "platform-formatting"):
+        body, version, sha = template(name)
+        assert version == "v1" and len(body) > 100 and len(sha) == 64
+
+
+def test_sniff_rejects_non_video(tmp_path):
+    p = tmp_path / "fake.mp4"; p.write_bytes(b"hello world, not a video at all")
+    assert not sniff(p)
+    q = tmp_path / "real.mp4"; q.write_bytes(b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 20)
+    assert sniff(q)
+
+
+def test_routing_never_trains_synthesis_is_anthropic_direct_and_route_is_logged():
+    seen, rows = [], []
+    def post(url, **kw):
+        body = json.loads(kw["data"]); seen.append(body)
+        r = ok(body["model"]); r._b["provider"] = "Anthropic" if body["model"].startswith("anthropic/") else "Google AI Studio"; r.content = json.dumps(r._b).encode()
+        return r
+    b = budget(rows)
+    chat(b, "synthesis", "synthesis", [], post=post)
+    chat(b, "vision", "vision", [], post=post)
+    chat(b, "formatting", "formatting", [], post=post)
+    assert all("zdr" not in s["provider"] and s["provider"]["data_collection"] == "deny" for s in seen)
+    assert seen[0]["provider"]["only"] == ["anthropic"] and seen[0]["provider"]["allow_fallbacks"] is False and seen[0]["model"].startswith("anthropic/")
+    assert seen[1]["model"] == "google/gemini-2.5-flash" and seen[2]["model"] == "google/gemini-2.5-flash-lite"
+    assert [r["provider"] for r in rows] == ["Anthropic", "Google AI Studio", "Google AI Studio"]

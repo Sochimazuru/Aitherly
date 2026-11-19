@@ -12,11 +12,11 @@ test("notification centre works end to end for a new account", async ({ page }) 
   await page.getByLabel("Your name").fill("Nia Notify");
   await page.getByLabel("Demo email").fill(`notify-${Date.now()}@example.com`);
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(/\/app/);
+  await page.waitForURL(/\/dashboard/);
   const ws = (await page.context().cookies()).find((c) => c.name === "aitherly_ws")!.value;
 
   // Empty state.
-  await page.goto("/app/notifications");
+  await page.goto("/dashboard/notifications");
   await expect(page.getByText("You are all caught up")).toBeVisible();
 
   // Generate notifications through real product actions: an invitation (team) and a run (agent runs).
@@ -25,7 +25,7 @@ test("notification centre works end to end for a new account", async ({ page }) 
   expect(run.status).toBeLessThan(300);
   await expect.poll(async () => (await apiCall(page, `/api/v1/w/${ws}/notifications`)).body.items.length, { timeout: 120_000 }).toBeGreaterThanOrEqual(2);
 
-  await page.goto("/app/notifications");
+  await page.goto("/dashboard/notifications");
   const list = page.getByTestId("notification-list");
   await expect(list.getByText("Invitation sent")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Filter by category" })).toBeVisible();
@@ -59,10 +59,10 @@ test("notification centre works end to end for a new account", async ({ page }) 
 
   // Navigating from a notification opens the related record.
   await page.getByTestId("notification-list").locator("li").first().getByRole("link").click();
-  await page.waitForURL(/\/app\/(runs|projects)\//);
+  await page.waitForURL(/\/dashboard/);
 
   // Preferences: the email choice is stored (notification emails are not sent yet); approvals cannot be muted in-app.
-  await page.goto("/app/settings#notifications");
+  await page.goto("/dashboard/settings#notifications");
   await expect(page.getByText(/Notification emails are not sent yet/)).toBeVisible();
   await page.getByRole("switch", { name: "Team by email" }).click();
   await expect(page.getByText("Notification preferences updated")).toBeVisible();

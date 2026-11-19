@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
       workspaces = await listUserWorkspaces(userId);
     }
     const ws = workspaces[0];
-    const res = NextResponse.json({ redirect: ws.onboarded_at ? "/app" : "/app/onboarding", created });
+    const res = NextResponse.json({ redirect: "/dashboard", created });
     res.cookies.set("aitherly_ws", ws.slug, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 90 });
     res.cookies.set(SESSION_COOKIE, token, { httpOnly: true, sameSite: "lax", secure: req.nextUrl.protocol === "https:", path: "/", maxAge: SESSION_TTL_DAYS * 86400 });
     return res;

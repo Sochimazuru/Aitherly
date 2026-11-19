@@ -4,7 +4,7 @@ export async function signInAs(page: Page, who: "maya" | "jonah" | "priya" | "sa
   await page.goto("/login");
   await page.waitForLoadState("networkidle").catch(() => {});
   await page.getByTestId(`demo-user-${who}`).click();
-  await page.waitForURL(/\/app(\/|$)/);
+  await page.waitForURL(/\/dashboard(\/|$)/);
   // The active workspace lives in a cookie read by the /app rewrites; API paths still name it.
   const ws = (await page.context().cookies()).find((c) => c.name === "aitherly_ws")?.value;
   if (!ws) throw new Error("No active workspace cookie after sign-in");

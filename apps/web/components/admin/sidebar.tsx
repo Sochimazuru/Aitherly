@@ -4,8 +4,7 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboardIcon, UsersIcon, BuildingIcon, RepeatIcon, BanknoteIcon, CoinsIcon, CompassIcon, PenToolIcon, BotIcon, MegaphoneIcon, ActivityIcon,
   CpuIcon, ReceiptIcon, WorkflowIcon, ListTreeIcon, UserPlusIcon, FilterIcon, CalendarCheckIcon, HeartPulseIcon, PlugIcon, WebhookIcon, BellRingIcon,
-  ScrollTextIcon, ShieldCheckIcon, SettingsIcon, FileDownIcon, MailIcon, ChevronRightIcon, ArrowLeftIcon,
-} from "lucide-react";
+  ScrollTextIcon, ShieldCheckIcon, SettingsIcon, FileDownIcon, MailIcon, ChevronRightIcon, ArrowLeftIcon, ClapperboardIcon } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem,
@@ -28,6 +27,9 @@ export const ADMIN_NAV: { label: string; items: Item[] }[] = [
     { href: "/admin/product/agents", label: "AI Agents", icon: BotIcon },
     { href: "/admin/product/growth", label: "Growth", icon: MegaphoneIcon },
     { href: "/admin/engagement", label: "Product engagement", icon: ActivityIcon },
+  ] },
+  { label: "Aitherly Blueprint", items: [
+    { href: "/admin/blueprint", label: "Jobs, costs and reports", icon: ClapperboardIcon },
   ] },
   { label: "AI operations", items: [
     { href: "/admin/ai/providers", label: "Model providers", icon: CpuIcon },

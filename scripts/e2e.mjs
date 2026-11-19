@@ -7,6 +7,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { join } from "node:path";
+import { tmpdir } from "node:os";
 import { root, loadEnv } from "./env.mjs";
 
 const pg = createRequire(join(root, "db/package.json"))("pg");
@@ -14,7 +15,7 @@ const base = loadEnv();
 const DB = "aitherly_e2e";
 // Browser tests never receive live payment keys or real AI keys (the config loader strips them too).
 for (const k of ["PAYSTACK_SECRET_KEY", "PAYSTACK_PUBLIC_KEY", "OPENROUTER_API_KEY", "AITHERLY_BENCH_OPENROUTER_API_KEY"]) delete base[k];
-const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !["PAYSTACK_SECRET_KEY", "PAYSTACK_PUBLIC_KEY", "OPENROUTER_API_KEY", "AITHERLY_BENCH_OPENROUTER_API_KEY"].includes(k))), ...base, WEB_URL: "http://localhost:3100", SITE_HOST_URL: "http://localhost:4101", SITE_HOST_PORT: "4101", FORCE_COLOR: "0" };
+const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !["PAYSTACK_SECRET_KEY", "PAYSTACK_PUBLIC_KEY", "OPENROUTER_API_KEY", "AITHERLY_BENCH_OPENROUTER_API_KEY"].includes(k))), ...base, WEB_URL: "http://localhost:3100", SITE_HOST_URL: "http://localhost:4101", SITE_HOST_PORT: "4101", FORCE_COLOR: "0", BLUEPRINT_STORAGE: "local", BLUEPRINT_LOCAL_STORAGE_DIR: join(tmpdir(), "aitherly-blueprint-e2e") };
 for (const k of ["DATABASE_URL", "DATABASE_OWNER_URL", "SITE_DATABASE_URL"]) env[k] = base[k].replace(/\/aitherly$/, `/${DB}`);
 if (Object.keys(env).filter((k) => k.endsWith("DATABASE_URL") || k === "DATABASE_OWNER_URL").some((k) => !env[k].endsWith(`/${DB}`))) {
   console.error("[e2e] refusing to run: database URLs were not redirected to the e2e database"); process.exit(1);

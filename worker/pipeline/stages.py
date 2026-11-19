@@ -1,0 +1,315 @@
+"""The S0–S6 stage machine (tech spec §4).
+
+S0 normalize + dedupe (ffmpeg, sha256, cache) · S1 tools-only breakdown (rea-video, offline, no AI)
+S2 vision pass (keyframes → scene JSON) + perception (audio → transcript) · S2b drama layer (rea-toon, consent-gated)
+S3 retention synthesis (blueprint.json) · S4 platform formatting · S5 package (PDF, Markdown, JSON, prompts zip)
+S6 delivery + ledger. Breakdown mode runs S0, S1, S5, S6 only and makes ZERO model calls.
+"""
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import logging
+import os
+import re
+import shutil
+import subprocess
+import zipfile
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable
+
+from . import storage
+from .clients import CostLimitExceeded, JobBudget, LedgerProxy, ModelError, chat, parse_json
+from .config import CONFIG, PROMPTS
+from .schema import normalize_blueprint, validate_blueprint
+
+LOG = logging.getLogger("blueprint.stages")
+COPY = {
+    "link_failed": "Link download failed — upload the video file instead.",
+    "too_long": "That video is longer than 20 minutes. Trim it to 20 minutes or less to keep your cost low, then try again.",
+    "too_short": "That video is shorter than a minute. Blueprints need at least 60 seconds of video.",
+    "not_video": "That file has no readable video track. Export it again as an mp4 and upload it.",
+    "error": "That one didn't make it. Upload the file directly and we'll take it from here.",
+    "cost": "This analysis hit our cost safety limit and was stopped. Half your credit was refunded.",
+}
+
+
+class JobRejected(Exception):
+    """A user-facing, non-retryable failure (bad file, too long, link failed)."""
+
+
+@dataclass
+class Job:
+    id: str
+    workspace_id: str
+    video_id: str
+    user_id: str
+    mode: str
+    title: str
+    source_kind: str
+    source_url: str | None
+    upload_path: str | None
+    storage_path: str | None
+    charge_source: str | None
+    credits_charged: float
+    work: Path
+    budget: JobBudget
+    progress: Callable[[str, str, dict | None], None]
+    toon_route: Callable[[JobBudget], str] | None = None
+    templates: dict[str, tuple[str, str]] = field(default_factory=dict)
+
+
+# ── helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+def run(cmd: list[str], timeout: int = 1800, env: dict | None = None, cwd: Path | None = None) -> subprocess.CompletedProcess:
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env={**os.environ, **(env or {})}, cwd=cwd)
+
+
+def probe(path: Path) -> dict:
+    r = run(["ffprobe", "-v", "error", "-print_format", "json", "-show_format", "-show_streams", str(path)], timeout=120)
+    if r.returncode != 0:
+        raise JobRejected(COPY["not_video"])
+    return json.loads(r.stdout or "{}")
+
+
+MAGIC = [(b"ftyp", 4), (b"\x1aE\xdf\xa3", 0), (b"RIFF", 0)]  # mp4/mov (ftyp at 4), mkv/webm (EBML), avi (RIFF)
+
+
+def sniff(path: Path) -> bool:
+    with open(path, "rb") as f:
+        head = f.read(16)
+    return any(head[off:off + len(sig)] == sig for sig, off in MAGIC)
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def mmss(sec: float) -> str:
+    s = int(round(sec or 0)); return f"{s // 60:02d}:{s % 60:02d}"
+
+
+def template(name: str) -> tuple[str, str, str]:
+    """(body, version, sha) of worker/prompts/<name>.v1.md (front matter stripped)."""
+    files = sorted(PROMPTS.glob(f"{name}.v*.md"))
+    if not files:
+        raise RuntimeError(f"prompt template {name} missing")
+    raw = files[-1].read_text(encoding="utf-8")
+    version = re.search(r"^version:\s*(\S+)", raw, re.M).group(1) if raw.startswith("---") else files[-1].stem.split(".")[-1]
+    body = raw.split("---", 2)[2].strip() if raw.startswith("---") else raw
+    return body, version, hashlib.sha256(raw.encode()).hexdigest()
+
+
+# ── S0 ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+def s0_ingest(job: Job) -> dict:
+    job.progress("S0", "Preparing your video", None)
+    src: Path
+    if job.source_kind == "link":
+        src = None  # type: ignore[assignment]
+        for attempt in range(2):
+            r = run(["yt-dlp", "--no-playlist", "--no-progress", "--max-filesize", "500M", "-f", "bv*[height<=720]+ba/b[height<=720]/b",
+                     "--merge-output-format", "mp4", "-o", str(job.work / "source.%(ext)s"), job.source_url or ""], timeout=900)
+            found = sorted(job.work.glob("source.*"))
+            if r.returncode == 0 and found:
+                src = found[0]; break
+        if not src:
+            raise JobRejected(COPY["link_failed"])
+    else:
+        ext = (job.upload_path or "upload.mp4").rsplit(".", 1)[-1]
+        src = storage.download(storage.INBOX, job.upload_path or "", job.work / f"upload.{ext}")
+        if not sniff(src):
+            raise JobRejected(COPY["not_video"])
+    info = probe(src)
+    if not any(s.get("codec_type") == "video" for s in info.get("streams", [])):
+        raise JobRejected(COPY["not_video"])
+    duration = float(info.get("format", {}).get("duration") or 0)
+    if duration > CONFIG.max_duration_sec:
+        raise JobRejected(COPY["too_long"])
+    if duration < CONFIG.min_duration_sec:
+        raise JobRejected(COPY["too_short"])
+    out = job.work / "normalized.mp4"
+    r = run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-vf", "scale=-2:'min(720,ih)'", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+             "-c:a", "aac", "-b:a", "128k", "-ac", "2", "-movflags", "+faststart", str(out)], timeout=1800)
+    if r.returncode != 0 or not out.exists():
+        raise JobRejected(COPY["not_video"])
+    src.unlink(missing_ok=True)  # link sources: deleted immediately; uploads: the raw file is replaced by the normalized one
+    digest = sha256_file(out)
+    return {"path": out, "sha256": digest, "duration": round(duration), "size": out.stat().st_size}
+
+
+# ── S1 ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+def s1_breakdown(job: Job, video: Path) -> dict:
+    job.progress("S1", "Finding the cuts, shots and sound", None)
+    out = job.work / "rea"
+    r = run(["rea-video", "decompose", str(video), "-o", str(out), "--no-stems", "--no-vlm", "--no-packaging", "--lang", "en", "--workers", str(CONFIG.workers)], timeout=3600)
+    if r.returncode != 0 or not (out / "breakdown.json").exists():
+        LOG.error("rea-video failed for job %s: %s", job.id, (r.stderr or "")[-500:])
+        raise RuntimeError("rea-video breakdown failed")
+    breakdown = json.loads((out / "breakdown.json").read_text(encoding="utf-8"))
+    video_md = (out / "VIDEO.md").read_text(encoding="utf-8") if (out / "VIDEO.md").exists() else ""
+    layers = ""
+    for name in ("timeline.md", "content.md", "cast.md", "audio.md", "rhythm.md"):
+        p = out / "video" / name
+        if p.exists():
+            layers += f"\n\n<!-- {name} -->\n" + p.read_text(encoding="utf-8")
+    return {"dir": out, "breakdown": breakdown, "video_md": video_md, "layers": layers}
+
+
+def breakdown_payload(job: Job, s1: dict, duration: int) -> dict:
+    """Tools-only report payload (free tier): structure from the offline breakdown, no model involved."""
+    shots = s1["breakdown"].get("shots") or []
+    desc = re.search(r"^description:\s*'?(.*?)'?$", s1["video_md"], re.M)
+    lengths = [float(s.get("duration") or 0) for s in shots]
+    return {"meta": {"title": job.title or "Breakdown", "duration_sec": duration, "summary": desc.group(1) if desc else "", "kind": "breakdown",
+                     "template_version": "tools-only"},
+            "retention": {"pacing": {"avg_shot_sec": round(sum(lengths) / len(lengths), 1) if lengths else None,
+                                     "cuts_per_minute": round(len(shots) / max(duration / 60, 1e-6), 1) if duration else None}},
+            "scenes": [{"id": str(s.get("index", i + 1)), "start": mmss(s.get("start", 0)), "duration": round(float(s.get("duration") or 0), 1),
+                        "shot": s.get("framing") or "", "motion": s.get("camera_motion") or "", "on_screen": s.get("made") or s.get("label") or "",
+                        "narration_summary": ""} for i, s in enumerate(shots)]}
+
+
+# ── S2 ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+def _frame_b64(path: Path) -> str:
+    small = path.with_suffix(".small.jpg")
+    run(["ffmpeg", "-v", "error", "-y", "-i", str(path), "-vf", "scale=512:-2", "-q:v", "6", str(small)], timeout=60)
+    return base64.b64encode((small if small.exists() else path).read_bytes()).decode()
+
+
+def s2_perception(job: Job, s1: dict) -> dict:
+    """Transcript from rea-video's LOCAL speech recognition (SenseVoice on the worker): no audio leaves the worker and it
+    costs nothing. Used for structure and pacing only; the blueprint never reproduces the narration."""
+    sp = s1["breakdown"].get("speech") or {}
+    lines = sp.get("lines") or []
+    return {"language": sp.get("language", ""), "engine": sp.get("engine", "none"),
+            "segments": [{"start": mmss(l.get("start", 0)), "end": mmss(l.get("end", 0)), "text": l.get("text", "")} for l in lines[:400]]}
+
+
+def s2_vision(job: Job, s1: dict) -> dict:
+    shots = s1["breakdown"].get("shots") or []
+    frames: list[tuple[str, str, Path]] = []
+    for i, s in enumerate(shots[:120]):
+        p = s1["dir"] / "shots" / f"{s.get('id') or f'shot_{i + 1:03d}'}.jpg"
+        if p.exists():
+            frames.append((str(s.get("index", i + 1)), mmss(s.get("start", 0)), p))
+    body, version, _ = template("vision-scenes")
+    scenes: list[dict] = []; hook = ""
+    batches = [frames[i:i + 40] for i in range(0, len(frames), 40)] or [[]]
+    for b, batch in enumerate(batches):
+        done = min(len(frames), (b + 1) * 40)
+        job.progress("S2", f"Taking it apart… scene {done} of {len(frames)}.", {"done": done, "total": len(frames)})
+        content: list[dict] = [{"type": "text", "text": "Offline structural analysis (context):\n" + s1["video_md"][:6000]}]
+        for sid, at, p in batch:
+            content += [{"type": "text", "text": f"Shot {sid} at {at}"}, {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{_frame_b64(p)}"}}]
+        text, _ = chat(job.budget, "vision", "vision", [{"role": "system", "content": body}, {"role": "user", "content": content}],
+                       json_mode=True, template="vision-scenes", version=version)
+        try:
+            out = parse_json(text)
+            scenes += out.get("scenes") or []
+            hook = hook or out.get("hook_notes") or ""
+        except ValueError:
+            LOG.warning("vision batch %s returned no JSON for job %s", b, job.id)
+    return {"scenes": scenes, "hook_notes": hook}
+
+
+def s2_toon(job: Job, video: Path, s1: dict) -> dict | None:
+    """Drama layer (characters, speakers, beats, emotion) with rea-toon. Consent-gated, stage-capped, never fatal.
+    rea-toon reuses S1's rea-video breakdown (it skips its own survey/decompose when decomp/breakdown.json exists), so the
+    video is decomposed once per job."""
+    if not CONFIG.toon_enabled or not job.toon_route:
+        return None
+    job.progress("S2", "Reading the characters and the drama", None)
+    base = job.toon_route(job.budget)
+    work = job.work / "toon"
+    shutil.copytree(s1["dir"], work / "decomp", dirs_exist_ok=True)
+    try:
+        r = run(["rea-toon", "analyze", str(work), "--source", str(video), "--lang", "en", "--workers", str(max(3, CONFIG.workers)), "--title", job.title or "video"],
+                timeout=CONFIG.toon_timeout_seconds, env={"REA_TOON_VLM_BASE_URL": base, "REA_TOON_VLM_API_KEY": "proxy", "REA_TOON_VLM_MODEL": "auto", "REA_TOON_BACKEND": "api",
+                               "REA_VIDEO_BIN": shutil.which("rea-video") or "rea-video"})
+    except subprocess.TimeoutExpired:
+        LOG.warning("rea-toon exceeded %ss for job %s; delivering without the drama layer", CONFIG.toon_timeout_seconds, job.id)
+        return None
+    md = next(iter(sorted(work.rglob("VIDEO.md"))), None)
+    story = next(iter(sorted(work.rglob("story.json"))), None)
+    if r.returncode != 0 and not md:
+        LOG.warning("rea-toon skipped for job %s (exit %s)", job.id, r.returncode)
+        return None
+    return {"video_md": md.read_text(encoding="utf-8")[:20000] if md else "", "story": json.loads(story.read_text(encoding="utf-8")) if story else None}
+
+
+# ── S3 / S4 ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+def s3_synthesis(job: Job, s1: dict, vision: dict, transcript: dict, toon: dict | None, duration: int) -> dict:
+    job.progress("S3", "Writing your blueprint", None)
+    body, version, _ = template("retention-synthesis")
+    ctx = {"duration_sec": duration, "title_hint": job.title, "structural_breakdown": (s1["video_md"] + s1["layers"])[:30000],
+           "scenes": vision.get("scenes", []), "hook_notes": vision.get("hook_notes", ""), "transcript": transcript,
+           "drama_layer": (toon or {}).get("video_md", "")[:12000] if toon else ""}
+    messages = [{"role": "system", "content": body}, {"role": "user", "content": json.dumps(ctx, ensure_ascii=False)}]
+    text, _ = chat(job.budget, "synthesis", "synthesis", messages, json_mode=True, template="retention-synthesis", version=version)
+    try:
+        bp = normalize_blueprint(parse_json(text))
+        validate_blueprint(bp)
+    except (ValueError, Exception) as e:  # one repair attempt, inside the same cost ceiling
+        messages += [{"role": "assistant", "content": text[:20000]}, {"role": "user", "content": f"That was not valid ({str(e)[:200]}). Return the corrected JSON object only."}]
+        text, _ = chat(job.budget, "synthesis", "synthesis", messages, json_mode=True, template="retention-synthesis", version=version)
+        bp = normalize_blueprint(parse_json(text))
+        validate_blueprint(bp)
+    bp["meta"]["template_version"] = f"retention-synthesis {version}"
+    bp["meta"]["duration_sec"] = duration
+    return bp
+
+
+def s4_formatting(job: Job, bp: dict) -> dict:
+    job.progress("S4", "Formatting prompts for your tools", None)
+    body, version, _ = template("platform-formatting")
+    text, _ = chat(job.budget, "formatting", "formatting", [{"role": "system", "content": body}, {"role": "user", "content": json.dumps(
+        {"characters": bp.get("characters", []), "scenes": bp.get("scenes", []), "voiceover_spec": bp.get("voiceover_spec", {})}, ensure_ascii=False)}],
+        json_mode=True, template="platform-formatting", version=version)
+    try:
+        prompts = parse_json(text)
+    except ValueError:
+        prompts = {}
+    bp["platform_prompts"] = {**bp.get("platform_prompts", {}), **{k: v for k, v in prompts.items() if k in bp.get("platform_prompts", {})}}
+    return normalize_blueprint(bp)
+
+
+# ── S5 ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+def s5_package(job: Job, payload: dict, s1: dict, kind: str) -> dict:
+    from .package import blueprint_markdown, render_pdf, prompts_files
+    job.progress("S5", "Packaging your files", None)
+    out = job.work / "package"; out.mkdir(exist_ok=True)
+    base = f"{job.workspace_id}/{job.video_id}/{job.id}"
+    files: dict[str, tuple[Path, str]] = {}
+    (out / "blueprint.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    files["json"] = (out / "blueprint.json", "application/json")
+    (out / "BLUEPRINT.md").write_text(blueprint_markdown(payload, kind), encoding="utf-8")
+    files["md"] = (out / "BLUEPRINT.md", "text/markdown")
+    render_pdf(payload, kind, out / "Blueprint.pdf")
+    files["pdf"] = (out / "Blueprint.pdf", "application/pdf")
+    if kind == "blueprint":
+        with zipfile.ZipFile(out / "prompts.zip", "w", zipfile.ZIP_DEFLATED) as z:
+            for name, content in prompts_files(payload).items():
+                z.writestr(f"prompts/{name}", content)
+        files["prompts"] = (out / "prompts.zip", "application/zip")
+    if (s1["dir"] / "VIDEO.md").exists():
+        files["video_md"] = (s1["dir"] / "VIDEO.md", "text/markdown")
+    if (s1["dir"] / "report.html").exists():
+        files["report"] = (s1["dir"] / "report.html", "text/html")
+    names = {"json": "blueprint.json", "md": "BLUEPRINT.md", "pdf": "Blueprint.pdf", "prompts": "prompts.zip", "video_md": "VIDEO.md", "report": "report.html"}
+    package = {}
+    for key, (path, ctype) in files.items():
+        package[key] = storage.upload(storage.PACKAGES, f"{base}/{names[key]}", path, ctype)
+    return package
+
+
+def job_cost_error(e: Exception) -> bool:
+    return isinstance(e, CostLimitExceeded)
+
+
+__all__ = ["Job", "JobRejected", "COPY", "s0_ingest", "s1_breakdown", "breakdown_payload", "s2_perception", "s2_vision", "s2_toon",
+           "s3_synthesis", "s4_formatting", "s5_package", "template", "ModelError", "CostLimitExceeded", "LedgerProxy"]

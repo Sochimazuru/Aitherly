@@ -1,99 +1,73 @@
 import type { Metadata } from "next";
-import { billing } from "@aitherly/core";
-import { withTx } from "@aitherly/db";
-import { PricingSection } from "@/components/pricing-section";
-import { CheckIcon, MinusIcon } from "lucide-react";
+import Link from "next/link";
+import { CheckIcon } from "lucide-react";
 import { getUser } from "@/lib/server/auth";
-import { Band, ClosingCta, FeatureList, PageIntro, SiteHeader } from "@/components/site/marketing";
+import { SiteHeader } from "@/components/site/marketing";
+import { PlaneCta } from "@/components/plane-cta";
 import { paymentsBadge } from "@/lib/server/site-facts";
 
-export const metadata: Metadata = { title: "Pricing", description: "Aitherly plans and credits: every plan includes all four modules and a monthly credit allowance. Runs only charge for the work they complete." };
+// Copy: docs/New_version/03-WEBSITE-COPY.md §5 (verbatim). Amounts match the approved naira catalogue (migration 0026).
+export const metadata: Metadata = { title: { absolute: "Pricing — Aitherly Blueprint" }, description: "One blueprint costs less than one botched regeneration. Pay in naira with Paystack." };
 export const dynamic = "force-dynamic";
 
-
-const FEATURE_ROWS: [string, string][] = [["founder", "Founder Intelligence"], ["design", "Design Studio"], ["agents", "AI Agents"], ["growth", "Growth tools"], ["exports", "Exports"], ["team", "Team roles and permissions"], ["byok", "Bring your own AI provider key"]];
-const QUOTA_ROWS: [string, string][] = [["published_pages", "Published pages"], ["design_spaces", "Design spaces"], ["panel_size_max", "Largest buyer panel"], ["members", "Team members"], ["ventures", "Ventures"]];
-
-interface CatalogRow { action: string; credits: number; description: string }
+const STUDENT = [
+  { name: "Breakdown", price: "Free", includes: "2 video breakdowns/month — shot-by-shot report, no AI blueprint. No card required.", href: "/login?mode=new", cta: "Start free" },
+  { name: "Single Blueprint", price: "₦2,500", includes: "One full blueprint. No subscription.", href: "/dashboard/billing", cta: "Buy one" },
+  { name: "Credits", price: "₦7,500 / ₦27,000 / ₦65,000", includes: "5 / 20 / 50 credits. Never expire.", href: "/dashboard/billing", cta: "Buy credits" },
+  { name: "Student Pro", price: "₦13,500/month", includes: "10 blueprints/month + full library access + WhatsApp delivery. Best value — 10 blueprints for the price of 5.4.", href: "/dashboard/billing", cta: "Get Student Pro", featured: true },
+];
+const ACADEMY = [
+  { name: "Academy Seats", price: "₦7,500/seat/month (min 20 seats)", includes: "5 blueprints/seat/month, cohort dashboard, curriculum collections, instructor seats, onboarding call." },
+  { name: "Bulk Credits", price: "From ₦1,300/credit (1,000+)", includes: "Pooled credits for the whole academy. Talk to us." },
+];
 
 export default async function PricingPage() {
   const signedIn = !!(await getUser());
-  const { list, catalog } = await withTx({ role: "app_billing" }, async (tx) => ({
-    list: await billing.plans(tx),
-    catalog: await tx.many<CatalogRow>("SELECT action, credits, description FROM billing.price_catalog ORDER BY credits DESC, action"),
-  }));
+  const go = (href: string) => (signedIn ? href : `/login?mode=new&next=${encodeURIComponent(href)}`);
   return (
     <>
       <SiteHeader />
-      <PageIntro eyebrow="Pricing" title="Simple plans. Credits you can see."
-        body="Every plan includes the four modules and a monthly credit allowance. Runs reserve credits up front and only charge for the work they complete." />
+      <section className="mx-auto flex max-w-6xl flex-col gap-6 px-5 pt-14 sm:px-8 sm:pt-20">
+        <h1 className="max-w-3xl font-heading font-semibold text-[2.4rem] leading-[1.06] tracking-tight sm:text-6xl">One blueprint costs less than one botched regeneration.</h1>
+        <p className="inline-flex w-max items-center gap-2 rounded-full border border-spruce/30 bg-spruce/10 px-3 py-1 text-[13px] text-spruce-ink" data-testid="currency-toggle">Pay in ₦ (default) <span className="text-white/50">— USD coming when we expand.</span></p>
+        {paymentsBadge() && <p role="note" className="text-[13px] text-muted-foreground">{paymentsBadge()}</p>}
+      </section>
 
-      <section>
-        <div className="mx-auto w-full max-w-[1320px] py-16 lg:py-20">
-          {paymentsBadge() && <div role="note" className="mx-5 mb-8 flex sm:mx-8 lg:mx-auto lg:max-w-5xl flex-col gap-1 rounded-2xl border border-[#c9a46a]/25 bg-[#c9a46a]/[0.06] px-5 py-4 text-sm sm:flex-row sm:items-center sm:gap-3">
-            <span className="font-semibold text-[#e3c48f]">Pre-launch pricing</span>
-            <span className="text-white/70">{paymentsBadge()}. Prices may change before launch.</span>
-          </div>}
-          <PricingSection plans={list} signedIn={signedIn} heading={false} />
+      <section className="mx-auto max-w-6xl px-5 py-12 sm:px-8" aria-labelledby="student">
+        <h2 id="student" className="mb-5 font-heading font-semibold text-2xl tracking-tight">Student plans</h2>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {STUDENT.map((p) => (
+            <div key={p.name} className={`flex flex-col gap-4 rounded-2xl border p-6 ${p.featured ? "border-spruce/50 bg-spruce/[0.06]" : "bg-card"}`} data-testid={`plan-${p.name}`}>
+              <div className="flex items-center justify-between"><h3 className="font-heading font-semibold text-lg">{p.name}</h3>{p.featured && <span className="rounded-full bg-spruce/15 px-2 py-0.5 text-[11px] text-spruce-ink">Best value</span>}</div>
+              <p className="text-2xl font-semibold tracking-tight">{p.price}</p>
+              <p className="flex gap-2 text-sm text-muted-foreground"><CheckIcon className="mt-0.5 size-4 shrink-0 text-spruce" aria-hidden />{p.includes}</p>
+              <div className="mt-auto pt-2">{p.featured ? <PlaneCta href={go(p.href)} label={p.cta} hoverLabel="Let's make it happen." />
+                : <Link href={go(p.href)} className="inline-flex h-10 items-center rounded-full border px-5 text-sm font-medium transition-colors hover:bg-secondary">{p.cta}</Link>}</div>
+            </div>
+          ))}
         </div>
       </section>
 
-      <section aria-labelledby="compare" className="mx-auto w-full max-w-5xl px-5 pb-20 sm:px-8">
-        <h2 id="compare" className="mb-6 font-heading text-2xl font-semibold tracking-tight sm:text-3xl">Compare plans</h2>
-        <div className="overflow-x-auto rounded-2xl border">
-          <table className="w-full min-w-[560px] text-left text-sm">
-            <caption className="sr-only">Plan comparison</caption>
-            <thead className="bg-secondary/40 text-[12px] uppercase tracking-[0.08em] text-muted-foreground">
-              <tr><th scope="col" className="px-5 py-3 font-medium">What you get</th>{list.map((p) => <th key={p.key} scope="col" className="px-5 py-3 text-center font-medium text-foreground">{p.name}</th>)}</tr>
-            </thead>
-            <tbody className="divide-y">
-              <tr><th scope="row" className="px-5 py-3.5 font-normal text-foreground/85">Price</th>{list.map((p) => <td key={p.key} className="px-5 py-3.5 text-center">{p.price_cents ? `$${(p.price_cents / 100).toFixed(p.price_cents % 100 ? 2 : 0)} / month` : "Free"}</td>)}</tr>
-              <tr><th scope="row" className="px-5 py-3.5 font-normal text-foreground/85">Credits every month</th>{list.map((p) => <td key={p.key} className="mono px-5 py-3.5 text-center">{p.monthly_credits.toLocaleString("en-US")}</td>)}</tr>
-              {FEATURE_ROWS.filter(([k]) => list.some((p) => p.features.includes(k))).map(([k, label]) => (
-                <tr key={k}><th scope="row" className="px-5 py-3.5 font-normal text-foreground/85">{label}</th>{list.map((p) => <td key={p.key} className="px-5 py-3.5 text-center">{p.features.includes(k) ? <CheckIcon aria-label="Included" className="mx-auto size-4 text-spruce" /> : <MinusIcon aria-label="Not included" className="mx-auto size-4 text-muted-foreground/50" />}</td>)}</tr>
-              ))}
-              {QUOTA_ROWS.filter(([k]) => list.some((p) => p.quotas[k] != null)).map(([k, label]) => (
-                <tr key={k}><th scope="row" className="px-5 py-3.5 font-normal text-foreground/85">{label}</th>{list.map((p) => <td key={p.key} className="mono px-5 py-3.5 text-center">{p.quotas[k] ?? "–"}</td>)}</tr>
-              ))}
-            </tbody>
-          </table>
+      <section id="academy" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-12 sm:px-8" aria-labelledby="academy-h">
+        <h2 id="academy-h" className="mb-5 font-heading font-semibold text-2xl tracking-tight">Academy plans</h2>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {ACADEMY.map((p) => (
+            <div key={p.name} className="flex flex-col gap-3 rounded-2xl border bg-card p-6">
+              <h3 className="font-heading font-semibold text-lg">{p.name}</h3>
+              <p className="text-xl font-semibold tracking-tight">{p.price}</p>
+              <p className="text-sm text-muted-foreground">{p.includes}</p>
+              <Link href="/contact?topic=academy" className="mt-auto inline-flex h-10 w-max items-center rounded-full border px-5 text-sm font-medium transition-colors hover:bg-secondary">Talk to us</Link>
+            </div>
+          ))}
         </div>
       </section>
 
-      <Band tone="raised" eyebrow="Credits" title="What a credit buys." body="Credit prices depend on the kind of step, not on how long you wait. Calculations from your own inputs are free.">
-        <div className="overflow-hidden rounded-2xl border border-white/[0.08]">
-          <table className="w-full text-left text-sm">
-            <caption className="sr-only">Credit cost per action</caption>
-            <thead className="bg-white/[0.03] text-[12px] uppercase tracking-[0.08em] text-faint"><tr><th scope="col" className="px-5 py-3 font-medium">Action</th><th scope="col" className="px-5 py-3 text-right font-medium">Credits</th></tr></thead>
-            <tbody className="divide-y divide-white/[0.06]">
-              {catalog.map((c) => (
-                <tr key={c.action}><td className="px-5 py-3.5 text-white/80">{c.description}</td><td className="metric px-5 py-3.5 text-right text-white">{c.credits}</td></tr>
-              ))}
-            </tbody>
-          </table>
+      <section className="mx-auto flex max-w-6xl flex-col gap-6 px-5 pb-24 sm:px-8">
+        <div className="rounded-2xl border bg-card p-6 text-sm leading-relaxed text-muted-foreground" data-testid="pricing-faq">
+          <strong className="text-foreground">What counts as one blueprint?</strong> One reference video → one complete production package, whatever its length up to 20 minutes. Cached videos already in the library often cost half a credit.
         </div>
-      </Band>
-
-      <Band eyebrow="Billing" title="How billing works.">
-        <FeatureList items={[
-          { title: "Billed monthly", body: "Paid plans renew every month from the day you subscribe. Your monthly credits arrive with each renewal." },
-          { title: "Prices shown before you pay", body: "Prices are set in US dollars. If your card is charged in another currency, checkout shows the converted amount and the rate before you confirm." },
-          { title: "Change or cancel any time", body: "Upgrade from Billing and usage in your workspace. Cancel to stop renewal: your plan stays active until the end of the period you paid for, then the workspace moves to Starter." },
-          { title: "Secure checkout", body: "Payments run through Paystack's hosted checkout. Aitherly never sees or stores your card details." },
-        ]} />
-      </Band>
-
-      <Band eyebrow="Fair use" title="You pay for work, not for failures.">
-        <FeatureList items={[
-          { title: "Reserved, then settled", body: "A run holds an estimate when it starts, charges for the steps completed and releases the rest when it ends." },
-          { title: "Platform failures refunded", body: "If a run fails on our side without producing usable output, every credit it held is returned." },
-          { title: "Your own key", body: "On plans with bring-your-own-key, steps on your key cost no credits. If your key fails, the run stops; it never switches to ours." },
-          { title: "Top-ups", body: "Need more in a busy month? Add a credit pack from the billing page without changing plan." },
-        ]} />
-      </Band>
-
-      <ClosingCta title="Try every module before you pick a plan." />
+        <div className="flex flex-col items-start gap-2"><PlaneCta href={signedIn ? "/dashboard" : "/login?mode=new"} label="Start free" hoverLabel="Let's make it happen." size="lg" /></div>
+      </section>
     </>
   );
 }
-

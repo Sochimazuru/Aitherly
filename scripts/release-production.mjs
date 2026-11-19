@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* eslint-disable @typescript-eslint/no-unused-expressions -- preflight lines are `cond ? ok(...) : bad(...)`: each branch records one check */
 // One deliberate production release: `pnpm release:production`.
 //
 // Phase 1, preflight (read-only, nothing is written anywhere, safe to run any time; `--check` stops here):
@@ -29,6 +30,7 @@ import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
+import { capacityFrom, dailyLimitFor } from "./lib/vercel-capacity.mjs";
 
 const root = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
 const argv = process.argv.slice(2);
@@ -38,7 +40,7 @@ const arg = (n) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 
 const MANIFEST_FILE = join(root, "deploy/production/release-manifest.json");
 const PROD = { origin: "https://app.theaitherly.com", ref: "cgavsbzsvwvbpsjdmjef", name: "aitherly-production" };
 const STAGING = { ref: "jbjhkvvuhrxdzegmdeuo", name: "aitherly-staging" };
-const VERCEL = { team: "team_tqQbiw3ao5EldbcFiiu3cqxM", project: "prj_1XswSHRk1O5QeiVzjjj5clgoM9nt", dailyLimit: 6000 };
+const VERCEL = { team: "team_tqQbiw3ao5EldbcFiiu3cqxM", project: "prj_1XswSHRk1O5QeiVzjjj5clgoM9nt", projectName: "aitherly-web" };
 const RENDER = { worker: "srv-dbsovt8ae00c738lt8sg", siteHost: "srv-dbsovt8ae00c738lt8u0", stagingWorker: "srv-dbroo93bc2fs73corhig" };
 const WEBHOOK_PATH = "/api/v1/billing/webhooks/paystack";
 // Production configuration for live payments. Values for *_KEY come from the local .env (never printed).
@@ -87,17 +89,20 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fmtUtc = (ms) => new Date(ms).toISOString().slice(0, 16).replace("T", " ") + " UTC";
 
 async function vercelCapacity() {
+  // The limit comes from the team's actual plan (Hobby 100 / Pro 6,000 per rolling 24 h); an unknown plan fails closed.
+  const team = await vercel(`/v2/teams/${VERCEL.team}`);
+  if (!team.ok) return { error: `Vercel team unreadable (${team.status})` };
+  const plan = team.json?.billing?.plan ?? null;
+  const limit = dailyLimitFor(plan);
+  if (limit == null) return { error: `Unknown Vercel plan "${plan}": no daily deployment limit is known for it`, plan };
   const since = Date.now() - 24 * 3600_000; let until; const all = [];
-  for (let i = 0; i < 61; i++) {
+  for (let i = 0; i <= Math.ceil(limit / 100); i++) {
     const r = await vercel(`/v6/deployments?since=${since}&limit=100${until ? `&until=${until}` : ""}`);
-    if (!r.ok) return { error: `Vercel API ${r.status}` };
+    if (!r.ok) return { error: `Vercel API ${r.status}`, plan, limit };
     const items = r.json.deployments ?? []; all.push(...items);
     if (items.length < 100) break; until = items.at(-1).created;
   }
-  const used = all.length, free = VERCEL.dailyLimit - used;
-  const sorted = all.map((d) => d.created).sort((a, b) => a - b);
-  const nextSlot = free > 0 ? null : sorted[used - VERCEL.dailyLimit] + 24 * 3600_000; // when enough age out for one more
-  return { used, free, nextSlot };
+  return { plan, ...capacityFrom(all.map((d) => d.created), limit) };
 }
 
 // ── main ───────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -204,11 +209,13 @@ const envs = await vercel(`/v9/projects/${VERCEL.project}/env`);
 envs.ok ? ok("vercel_env", `Vercel project env readable (${envs.json.envs.length} entries)`) : bad("vercel_env", `Vercel env unreadable (${envs.status})`);
 
 step("7. Deployment capacity (read-only: no deployment is created to test it)");
+const vproj = await vercel(`/v9/projects/${VERCEL.project}`);
+vproj.ok && vproj.json.name === VERCEL.projectName && vproj.json.accountId === VERCEL.team ? ok("vercel_project", `Vercel project ${VERCEL.projectName} belongs to the release team`) : bad("vercel_project", `Vercel project check failed (${vproj.status} ${vproj.json?.name ?? ""})`);
 const cap = await vercelCapacity();
 report.steps.vercel_capacity = cap;
 if (cap.error) bad("vercel_capacity", cap.error);
-else if (cap.free >= 1) ok("vercel_capacity", `${cap.used} deployments in the last 24 h on the Hobby plan; room for ${cap.free} (this release needs 1)`);
-else bad("vercel_capacity", `${cap.used} deployments in the last 24 h: no capacity. Earliest safe time for one deployment: ${fmtUtc(cap.nextSlot)} (rolling 24-hour window). Do not retry before then.`);
+else if (cap.free >= 1) ok("vercel_capacity", `${cap.used} deployments in the last 24 h on the ${cap.plan} plan (limit ${cap.limit.toLocaleString("en-US")}); room for ${cap.free.toLocaleString("en-US")} (this release needs 1)`);
+else bad("vercel_capacity", `${cap.used} deployments in the last 24 h on the ${cap.plan} plan (limit ${cap.limit.toLocaleString("en-US")}): no capacity. Earliest safe time for one deployment: ${fmtUtc(cap.nextSlot)} (rolling 24-hour window). Do not retry before then.`);
 for (const [id, name] of [[RENDER.worker, "worker"], [RENDER.siteHost, "site host"]]) {
   const s = await render(`/services/${id}`);
   s.ok && s.json.suspended === "not_suspended" && s.json.branch === "main" ? ok(`render_${name}`, `Render production ${name}: branch main, auto-deploy ${s.json.autoDeploy}, not suspended`) : bad(`render_${name}`, `Render production ${name} not ready (${s.status})`);

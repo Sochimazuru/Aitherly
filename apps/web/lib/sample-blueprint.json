@@ -1,0 +1,354 @@
+{
+ "meta": {
+  "niche": "folktales",
+  "title": "Chaptered Animal Folktale: Trickster Plot, Feast Twist, Closing Lesson (90s)",
+  "summary": "A 90-second narrated folktale split into six equal 15-second chapters. The chapters follow a classic fable arc: village setup, a disruptive sound, the feast, a shock beat and a lesson. The reference is a bare template render (flat colour cards with chapter titles and two colour-stripe wipes). The story-level skeleton is reusable, but its pacing is slow, so the blueprint below keeps the six-chapter structure and adds the visual change and curiosity gaps that the reference lacks.",
+  "language": "en",
+  "duration_sec": 90,
+  "template_version": "retention-synthesis v1"
+ },
+ "scenes": [
+  {
+   "id": "1",
+   "shot": "Full screen. Reference: a flat dark-blue card with a white title. Your version: a wide establishing image of [your setting] with the title as a lower-third.",
+   "start": "00:00",
+   "motion": "Static in the reference. Add a slow push-in or parallax drift, and cut the 15s into 3–4 sub-beats of 4–5s each.",
+   "duration": 15,
+   "on_screen": "Title text 'Once upon a time in [your setting] (part 1)' over an image of [your hero] in daily life. Add the one-line stakes tease in the first 3 seconds.",
+   "narration_summary": "Tease the stakes, open with the fable formula, introduce [your trickster] and what they want."
+  },
+  {
+   "id": "2",
+   "shot": "Full screen abstract colour wipe (reference: vertical stripes in red, green, yellow, blue, magenta and cyan).",
+   "start": "00:15",
+   "motion": "Diagonal wipe. Use it as a short transition, not a 15s scene: 1–2s of wipe, then show [your trickster] setting the plan in motion.",
+   "duration": 15,
+   "on_screen": "Brief colour-wipe transition in your palette, then an image of [your trickster] making a decision or forming [your trick].",
+   "narration_summary": "Mark the turn: the calm ends and [your trickster] commits to the plan. Plant [your rule] that will matter later."
+  },
+  {
+   "id": "3",
+   "shot": "Full screen teal card with a white title in the reference. Your version: a medium shot of [your group] reacting to [your signal].",
+   "start": "00:30",
+   "motion": "Static in the reference. Add a push-in on the reaction faces or a slight camera shake in time with the sound.",
+   "duration": 15,
+   "on_screen": "Title text 'But [your signal] began…' with an image of [your group] looking up or gathering. Sound effect: [your signal] audio.",
+   "narration_summary": "Introduce the disruption, explain what the signal means and show [your group] preparing for [your event]."
+  },
+  {
+   "id": "4",
+   "shot": "Full screen teal card with a white title in the reference. Your version: wide shot of [your event] in full swing, with [your trickster] at the edge.",
+   "start": "00:45",
+   "motion": "Static in the reference. Add a slow pan across the crowd and a final push-in on [your trickster].",
+   "duration": 15,
+   "on_screen": "Title text 'The feast of [your group] (part 4)' over a lively [your event] scene. Show [your trickster]'s offer or lie as a visible action.",
+   "narration_summary": "Name the event, show [your trickster]'s trick being used and raise the stakes so the viewer expects a payoff."
+  },
+  {
+   "id": "5",
+   "shot": "Full screen abstract colour wipe (reference: vertical stripes, same as the first wipe).",
+   "start": "01:00",
+   "motion": "Diagonal wipe. Keep it to 1–2s and land straight on the shock beat.",
+   "duration": 15,
+   "on_screen": "Colour wipe, then the reversal image: [your consequence] hitting [your trickster] at the height of [your event]. Hold on the reaction faces.",
+   "narration_summary": "Deliver the twist: the flaw in the plan is revealed and [your group] reacts. This is the emotional peak, so keep sentences short."
+  },
+  {
+   "id": "6",
+   "shot": "Full screen dark-blue card with a white title in the reference. Your version: quiet closing image of [your setting] with the lesson as large text.",
+   "start": "01:15",
+   "motion": "Static. A slow pull-back or fade-to-dark helps signal that the story is ending.",
+   "duration": 15,
+   "on_screen": "Title text 'The lesson we keep: [your moral] (part 6)' over a calm closing image, then a follow CTA card.",
+   "narration_summary": "State the moral in one sentence, link it to everyday life, ask a comment question and tease the next tale."
+  }
+ ],
+ "retention": {
+  "pacing": {
+   "map": [
+    {
+     "at": "00:00",
+     "beat": "Hook / opening chapter: calm title card with the village setup",
+     "energy": "low"
+    },
+    {
+     "at": "00:15",
+     "beat": "Wipe transition: abstract colour burst marks the first turn",
+     "energy": "rising"
+    },
+    {
+     "at": "00:30",
+     "beat": "Disruption: a sound or signal interrupts the calm",
+     "energy": "rising"
+    },
+    {
+     "at": "00:45",
+     "beat": "The central event is named and the plan is in motion",
+     "energy": "rising"
+    },
+    {
+     "at": "01:00",
+     "beat": "Second wipe: the shock or reversal lands",
+     "energy": "peak"
+    },
+    {
+     "at": "01:15",
+     "beat": "Lesson: the story slows down and states its meaning",
+     "energy": "falling"
+    }
+   ],
+   "avg_shot_sec": 15.0,
+   "cuts_per_minute": 4.0
+  },
+  "open_loops": [
+   {
+    "at": "00:00",
+    "setup": "Chapter 1 promises a village story and hints that something is about to change ('part 1' signals a bigger saga).",
+    "payoff": "Paid off at 00:30–00:45, when the disruption arrives and the plan is revealed."
+   },
+   {
+    "at": "00:30",
+    "setup": "A sound ([your signal, e.g. drums]) starts, so the viewer asks what it means and who it is for.",
+    "payoff": "At 00:45 the sound is revealed as the invitation to [your event, e.g. a feast]."
+   },
+   {
+    "at": "00:45",
+    "setup": "The event is named ('the feast of [your group]'), so the viewer asks what [your trickster] is planning to do there.",
+    "payoff": "At 01:00–01:15 the plan succeeds or backfires (the shock beat), and the consequence is shown."
+   },
+   {
+    "at": "01:00",
+    "setup": "The colour-stripe wipe signals a turn. The viewer expects a consequence for [your trickster].",
+    "payoff": "At 01:15 the lesson card states what the story means."
+   }
+  ],
+  "hook_pattern": "The reference opens on a calm 'Once upon a time…' title card, which is a soft hook that relies on curiosity about the fable. To reuse the structure with a stronger hook, put one line of stakes or a question in the first 3 seconds, before the 'once upon a time': '[your trickster] had a plan that would cost [group] everything.' Then slide into the classic opener. Keep the first image concrete: [your hero] in [your setting], not a text-only card."
+ },
+ "characters": [
+  {
+   "look": "Small animal or human figure with sly, expressive eyes and a distinctive shape, e.g. [your trickster species]; the same face and proportions in every image.",
+   "name": "The trickster",
+   "role": "Protagonist whose clever plan drives the story and whose flaw decides the outcome.",
+   "voice": "Narrator voices the character with a smooth, slightly teasing tone (no separate voice needed).",
+   "wardrobe": "One signature item, e.g. a [colour] cloth or a patterned shell; keep colours fixed across scenes.",
+   "consistency_prompt": "[your trickster species], sly expression, [signature item in colour], simple folk-art illustration, warm earthy palette, consistent proportions, plain background, full body, front three-quarter view"
+  },
+  {
+   "look": "A varied crowd of [your group, e.g. birds or villagers] with bright, saturated plumage or patterned clothing; one leader who is easy to spot.",
+   "name": "The hosts",
+   "role": "The group that holds the event and sets the rule the trickster exploits.",
+   "voice": "Warm, communal, slightly proud when speaking as the group.",
+   "wardrobe": "Festival colours: [colour 1], [colour 2], [colour 3], with one leader accessory.",
+   "consistency_prompt": "group of [your group] gathered for a feast, bright festival colours, one leader with [accessory], same folk-art illustration style as the trickster, warm village setting"
+  },
+  {
+   "look": "Not shown; optionally a simple drum or fire icon as a recurring motif.",
+   "name": "The narrator",
+   "role": "Off-screen storyteller who frames the tale and delivers the lesson.",
+   "voice": "Warm elder storyteller, measured and intimate.",
+   "wardrobe": "n/a",
+   "consistency_prompt": "n/a (voice only); recurring motif: [your signal icon, e.g. a hand drum] in the corner of key shots"
+  }
+ ],
+ "edit_notes": [
+  "The reference holds one static card for 15 seconds at a time (4 cuts per minute). For retention, break each chapter into 3–4 visual beats of 3–5 seconds with a push-in, pan or new image.",
+  "Keep the six-chapter structure and chapter titles as on-screen labels; they act as a progress signal.",
+  "Use the colour-stripe wipe as a 1–2 second transition into the turn and the twist, not as a full scene. Match its colours to your palette.",
+  "Keep text cards short: one line, large white sans-serif, high contrast, placed in the safe zone.",
+  "Add captions that follow the narration word by word, with the key word of each sentence highlighted.",
+  "Music: a soft folk instrument bed at low volume; add a drum or percussion layer for the disruption chapter and rise to a peak at the twist, then drop out for the lesson.",
+  "Sound design: add one signature sound ([your signal]) at 00:30 and a short hit at the twist; leave silence for half a second before the moral.",
+  "The reference is 16:9 (1280x720). For TikTok or Shorts, rebuild in 9:16 and re-frame subjects to the centre."
+ ],
+ "voiceover_spec": {
+  "tone": "Calm and inviting at the start, tightening through the feast, a beat of stillness at the twist, soft and reflective for the lesson",
+  "notes": [
+   "Roughly 200–220 words fit in 90 seconds at this pace; trim the setup first if you run over.",
+   "Pause for half a second before the disruption line and before the moral.",
+   "Slow slightly on the lesson sentence so it lands as the takeaway.",
+   "Keep the trickster's lines in the same voice, with a sly lilt rather than a new voice.",
+   "No voice or transcript was available in the reference, so these delivery choices are structural recommendations, not a copy."
+  ],
+  "voice": "Warm elder storyteller, mid-low register, intimate",
+  "pace_wpm": 140
+ },
+ "script_skeleton": [
+  {
+   "beats": [
+    "One-line tease: '[your trickster] had a plan, and it would change [your setting] forever.'",
+    "'Once upon a time in [your setting]…' to slide into the fable voice.",
+    "Introduce [your trickster] with one trait, e.g. 'clever but hungry for [desire]'."
+   ],
+   "purpose": "Give the viewer a reason to stay before the classic opener, using stakes or a question.",
+   "section": "Hook"
+  },
+  {
+   "beats": [
+    "Describe daily life in [your setting] in two sentences.",
+    "State what [your trickster] wants and why it can't have it honestly.",
+    "Plant the rule or custom that will matter later: [your rule, e.g. 'guests must give their own name']."
+   ],
+   "purpose": "Establish the world, the normal order and what [your trickster] wants.",
+   "section": "Setup"
+  },
+  {
+   "beats": [
+    "'But then [your signal, e.g. the drums] began…' and say what the sound means.",
+    "[your group] prepares for [your event].",
+    "[your trickster] makes a persuasive offer or small lie to join in or to gain something: [your trick].",
+    "Show one cost or risk the others overlook."
+   ],
+   "purpose": "Break the calm with a signal and move the plan forward.",
+   "section": "Rising tension"
+  },
+  {
+   "beats": [
+    "At the height of [your event], [your trickster] does [your move].",
+    "Reveal the flaw: [your consequence] happens because of [your rule or betrayed trust].",
+    "Hold one beat of silence before the fallout."
+   ],
+   "purpose": "Flip the situation so the plan's flaw or its victims' reaction is revealed.",
+   "section": "Twist"
+  },
+  {
+   "beats": [
+    "[your group] responds by [your reaction].",
+    "[your trickster] ends up [your outcome, e.g. stranded / shamed / rewarded unfairly].",
+    "One visual image that sums up the result."
+   ],
+   "purpose": "Show the consequence at full emotional strength.",
+   "section": "Climax"
+  },
+  {
+   "beats": [
+    "State the lesson in one sentence: 'The lesson we keep: [your moral].'",
+    "Connect it to modern life in one line: '[real-life situation].'",
+    "Question for comments: 'Have you met a [trickster type] like this?'"
+   ],
+   "purpose": "Give the story its meaning and a reason to share or comment.",
+   "section": "Lesson"
+  },
+  {
+   "beats": [
+    "'Follow for the next tale from [your region or culture].'",
+    "Tease the next story in five words: '[next tale teaser].'"
+   ],
+   "purpose": "Convert attention into a follow without breaking the tone.",
+   "section": "CTA"
+  }
+ ],
+ "platform_prompts": {
+  "kling": [
+   "[your setting] establishing shot, slow push-in, folk-art illustration, 5s",
+   "[your trickster] forming [your trick], medium shot, folk-art illustration, 5s",
+   "[your group] reacting to [your signal], medium shot with camera shake, folk-art illustration, 5s",
+   "[your event] in full swing, wide shot with pan and push-in, folk-art illustration, 5s",
+   "[your consequence] hitting [your trickster], medium shot, dramatic lighting, folk-art illustration, 5s",
+   "[your setting] closing shot, slow pull-back, folk-art illustration, 5s"
+  ],
+  "hailuo": [
+   "Establishing [your setting], slow zoom in, folk art.",
+   "Trickster forms plan, medium shot, folk art.",
+   "Group gathers for signal, shaky cam, folk art.",
+   "Event chaos, trickster's offer, wide pan, folk art.",
+   "Consequence hits trickster, shock reaction, folk art.",
+   "Calm closing, moral revealed, slow zoom out, folk art."
+  ],
+  "veo3_json": [
+   {
+    "scene": "1",
+    "prompt": {
+     "audio": "Gentle, inviting music",
+     "style": "Simple folk-art illustration, warm earthy palette",
+     "action": "Slow push-in or parallax drift over the scene. The title text is overlaid. A one-line stakes tease appears in the first 3 seconds.",
+     "camera": "Wide establishing shot, slow push-in",
+     "setting": "[your setting]",
+     "subject": "A wide establishing image of [your setting] with the title 'Once upon a time in [your setting] (part 1)' as a lower-third.",
+     "lighting": "Warm, natural light",
+     "duration_sec": 15
+    }
+   },
+   {
+    "scene": "2",
+    "prompt": {
+     "audio": "Subtle sound effect indicating a plan forming",
+     "style": "Simple folk-art illustration, warm earthy palette",
+     "action": "Diagonal wipe transition, then the trickster is shown making a decision or forming the trick.",
+     "camera": "Medium shot, static",
+     "setting": "Simple folk-art illustration background",
+     "subject": "[your trickster] forming [your trick].",
+     "lighting": "Warm, natural light",
+     "duration_sec": 15
+    }
+   },
+   {
+    "audio": "[your signal] audio effect",
+    "scene": "3",
+    "style": "Simple folk-art illustration, warm earthy palette",
+    "action": "Push-in on the reaction faces or slight camera shake in time with the sound effect.",
+    "camera": "Medium shot, push-in or slight shake",
+    "prompt": "A medium shot of [your group] looking up or gathering, reacting to [your signal]. The title 'But [your signal] began…' is overlaid.",
+    "setting": "Village setting",
+    "lighting": "Warm, natural light",
+    "duration_sec": 15
+   },
+   {
+    "audio": "Lively, festive music",
+    "scene": "4",
+    "style": "Simple folk-art illustration, warm earthy palette",
+    "action": "Slow pan across the crowd, ending with a push-in on [your trickster]. Show [your trickster]'s offer or lie as a visible action.",
+    "camera": "Wide shot, slow pan, push-in",
+    "prompt": "A lively [your event] scene with [your trickster] at the edge. The title 'The feast of [your group] (part 4)' is overlaid.",
+    "setting": "[your event] setting",
+    "lighting": "Festive, bright light",
+    "duration_sec": 15
+   },
+   {
+    "audio": "Sudden dramatic sound effect, followed by silence or gasps",
+    "scene": "5",
+    "style": "Simple folk-art illustration, warm earthy palette, with dramatic contrast",
+    "action": "Diagonal wipe transition, landing directly on the shock beat. Hold on reaction faces.",
+    "camera": "Medium shot, static, holding on faces",
+    "prompt": "The reversal image: [your consequence] hitting [your trickster] at the height of [your event]. Hold on the reaction faces.",
+    "setting": "[your event] setting, with a sense of shock",
+    "lighting": "Sudden shift to dramatic lighting",
+    "duration_sec": 15
+   },
+   {
+    "audio": "Calm, reflective music",
+    "scene": "6",
+    "style": "Simple folk-art illustration, warm earthy palette",
+    "action": "Slow pull-back or fade-to-dark.",
+    "camera": "Wide shot, slow pull-back or fade",
+    "prompt": "A calm closing image of [your setting] with the lesson text 'The lesson we keep: [your moral]' as large text. A follow CTA card appears.",
+    "setting": "[your setting]",
+    "lighting": "Soft, fading light",
+    "duration_sec": 15
+   }
+  ],
+  "elevenlabs": "Voice type: Warm elder storyteller. Stability: High. Style: Calm and inviting, tightening through the feast, still at the twist, reflective for the lesson. Pace: 140 WPM. Notes: Pause before disruption and moral. Slow slightly on the lesson. Trickster's lines have a sly lilt within the narrator's voice.",
+  "capcut_checklist": [
+   "Import all video clips and audio files.",
+   "Trim clips to match scene durations and pacing.",
+   "Add title text overlays for scene introductions and the moral.",
+   "Incorporate sound effects for the signal and the consequence.",
+   "Add background music: gentle at start, festive for the event, calm for the end.",
+   "Apply diagonal wipe transitions between key scenes.",
+   "Add a CTA card at the end.",
+   "Export video in desired resolution and format."
+  ],
+  "midjourney_char_refs": [
+   "[your trickster species], sly expression, [signature item in colour], simple folk-art illustration, warm earthy palette, consistent proportions, plain background, full body, front three-quarter view --ar 2:3",
+   "Group of [your group] gathered for a feast, bright festival colours, one leader with [accessory], same folk-art illustration style as the trickster, warm village setting, consistent proportions, full body, front three-quarter view --ar 2:3"
+  ]
+ },
+ "regeneration_checklist": [
+  "If the trickster looks different between images, reuse the same consistency prompt verbatim and lock the seed or reference image first.",
+  "If the style drifts, restate the style line (folk-art illustration, warm earthy palette) at the start of the prompt before changing anything else.",
+  "If the crowd looks messy, reduce the number of individuals and name one leader with a distinct accessory.",
+  "If text is garbled in generated images, remove it from the prompt and add titles in the editor.",
+  "If motion looks jittery in video generation, shorten the clip to 4–5 seconds and lower the motion strength before changing the prompt.",
+  "If the twist does not read clearly, simplify the image to one subject and one reaction, and put the key action in the first sentence of the prompt.",
+  "If the voice sounds flat, adjust the pace and stability settings first, then add punctuation or pause marks to the script."
+ ]
+}

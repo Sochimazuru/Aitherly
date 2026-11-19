@@ -1,0 +1,20 @@
+# Ignore file for worker/Dockerfile ONLY (BuildKit: <Dockerfile>.dockerignore). The Node services build with their own context.
+**/node_modules
+**/.next
+**/.next-test
+.git
+.env*
+.vercel
+apps
+packages
+modules
+db
+tests
+docs
+deploy
+scripts
+Product_lunch_vids
+**/__pycache__
+.blueprint-storage
+!worker
+!vendor

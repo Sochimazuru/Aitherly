@@ -49,13 +49,11 @@ export function ContactLine({ email, topic }: { email: string | null; topic: "pr
 }
 
 export const LEGAL_DOCS = [
-  { href: "/legal/terms", title: "Terms of Service" },
   { href: "/legal/privacy", title: "Privacy Policy" },
-  { href: "/legal/cookies", title: "Cookie Policy" },
-  { href: "/legal/ai", title: "AI Use and Output" },
-  { href: "/legal/dpa", title: "Data Processing Addendum" },
-  { href: "/legal/subprocessors", title: "Subprocessors" },
-  { href: "/legal/notice", title: "Legal Notice" },
+  { href: "/legal/terms", title: "Terms & Conditions" },
+  { href: "/legal/acceptable-use", title: "Acceptable Use & Copyright" },
+  { href: "/legal/refund", title: "Refund Policy" },
+  { href: "/legal/cookies", title: "Cookie Notice" },
 ] as const;
 
 export function Strong({ children }: { children: ReactNode }) { return <strong className="font-medium text-white">{children}</strong>; }

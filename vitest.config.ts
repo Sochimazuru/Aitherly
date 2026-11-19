@@ -5,7 +5,7 @@ import { testEnv } from "./tests/integration/test-env";
 export default defineConfig({
   test: {
     projects: [
-      { test: { name: "unit", include: ["modules/*/test/**/*.test.ts", "packages/*/test/**/*.test.ts"], environment: "node" } },
+      { test: { name: "unit", include: ["modules/*/test/**/*.test.ts", "packages/*/test/**/*.test.ts", "scripts/test/**/*.test.ts"], environment: "node" } },
       {
         test: {
           name: "integration",

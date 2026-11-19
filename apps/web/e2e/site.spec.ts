@@ -2,16 +2,16 @@
 import { test, expect } from "@playwright/test";
 
 const PAGES: [string, RegExp][] = [
-  ["/", /Your next big idea deserves a place to grow/],
-  ["/product", /One workspace for the whole first stretch/],
-  ["/how-it-works", /From a rough idea to people asking/],
-  ["/solutions/founder-intelligence", /Know what you are betting on/],
-  ["/solutions/design-studio", /See the product before you commit/],
-  ["/solutions/ai-agents", /Delegate the work. Keep the decisions/],
-  ["/solutions/growth", /Find out if people want it/],
-  ["/pricing", /Simple plans. Credits you can see/],
-  ["/about", /Building a company should not start/],
+  ["/", /Every great video has a plan\. Now you can see it\./],
+  ["/pricing", /One blueprint costs less than one botched regeneration\./],
+  ["/faq", /^FAQ$/],
   ["/contact", /Tell us what you are building/],
+  ["/legal", /Legal documents/],
+  ["/legal/privacy", /Privacy Policy/],
+  ["/legal/terms", /Terms & Conditions/],
+  ["/legal/acceptable-use", /Acceptable Use & Copyright Policy/],
+  ["/legal/refund", /Refund Policy/],
+  ["/sample", /Sample blueprint/],
 ];
 
 test.describe("public site", () => {
@@ -26,36 +26,6 @@ test.describe("public site", () => {
       await expect(page.getByRole("contentinfo")).not.toContainText(/CLASSY-TEK|RC 1002758|Nigeria/);
     });
   }
-
-  test("pricing is read from the database and marked provisional", async ({ page }) => {
-    await page.goto("/pricing");
-    await expect(page.getByRole("note")).toContainText("Pre-launch pricing");
-    for (const name of ["Starter", "Builder", "Studio"]) await expect(page.getByRole("heading", { level: 3, name })).toBeVisible();
-    await expect(page.getByText("$24", { exact: true })).toBeVisible();
-  });
-
-  test("growth page never advertises scraping or automatic outreach", async ({ page }) => {
-    await page.goto("/solutions/growth");
-    await expect(page.getByText("No lead scraping and no purchased contact lists.")).toBeVisible();
-    const text = (await page.locator("main").innerText()).toLowerCase();
-    expect(text).not.toMatch(/we (scrape|find leads)|automatically (email|message)|auto-send/);
-  });
-
-  test("hero CTA opens account creation", async ({ page }) => {
-    await page.goto("/");
-    await page.locator("main").getByRole("link", { name: /Start building/ }).first().click();
-    await page.waitForURL(/\/login\?mode=new/);
-    await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
-  });
-
-  test("desktop navigation: solutions menu and pricing link", async ({ page }) => {
-    await page.goto("/product");
-    await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Products" }).click();
-    await page.getByRole("link", { name: /Design Studio/ }).first().click();
-    await page.waitForURL("**/solutions/design-studio");
-    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Pricing" }).click();
-    await page.waitForURL("**/pricing");
-  });
 
   test("mobile drawer opens, traps Escape, locks scroll and navigates", async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -122,7 +92,7 @@ test.describe("public site", () => {
     await expect(footer.getByTestId("social-x")).toBeFocused();
   });
 
-  for (const [path, testId] of [["/about", "about-social"], ["/contact", "contact-social"]] as const) {
+  for (const [path, testId] of [["/contact", "contact-social"]] as const) {
     test(`${path} lists the official social accounts`, async ({ page }) => {
       await page.goto(path);
       const block = page.getByTestId(testId);

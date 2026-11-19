@@ -95,11 +95,11 @@ const run = async (agentKey: string) => {
 const toolCalls = (runId: string) => owner(async (c) => (await c.query("SELECT tool_key, status, args, result FROM runtime.tool_call WHERE run_id = $1 ORDER BY step_seq", [runId])).rows);
 
 describe("permission matrix on the real registry", () => {
-  it("only the Idea Validator and the Business Plan Advisor have internet access; everything else and unknown agents have none", () => {
+  it("only the Idea Validator, the Business Plan Advisor and catalogue specialists (skill-matched, since 58b8c7d) have internet access; everything else and unknown agents have none", () => {
     const product = listAgents().filter((a) => !a.key.startsWith("test."));
     expect(product.length).toBeGreaterThanOrEqual(17);
     const withWeb = webAccessMatrix(product).filter((r) => r.accessLevel !== "none").map((r) => `${r.key}:${r.accessLevel}`).sort();
-    expect(withWeb).toEqual(["founder.plan_compiler:official_sources_only", "founder.validation:search_and_fetch"]);
+    expect(withWeb).toEqual(["agents.specialist:search_and_fetch", "founder.plan_compiler:official_sources_only", "founder.validation:search_and_fetch"]);
     expect(webPolicyFor("no.such_agent").accessLevel).toBe("none");
     expect(webPolicyFor(null).accessLevel).toBe("none");
     expect(webPolicyFor("growth.outreach_writer").accessLevel).toBe("none");

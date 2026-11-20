@@ -219,6 +219,7 @@ def s2_perception(job: Job, s1: dict) -> dict:
             "segments": [{"start": mmss(l.get("start", 0)), "end": mmss(l.get("end", 0)), "text": l.get("text", "")} for l in lines[:400]]}
 
 
+VISION_BATCH = 20  # frames per scene-analysis call (40 often came back refused or cut off on long videos)
 SPLIT_FRAMES = 10  # a refused vision batch is retried in parts of this many frames
 
 
@@ -230,7 +231,7 @@ def s2_vision(job: Job, s1: dict) -> dict:
         if p.exists():
             frames.append((str(s.get("index", i + 1)), mmss(s.get("start", 0)), p))
     body, version, _ = template("vision-scenes")
-    batches = [frames[i:i + 40] for i in range(0, len(frames), 40)] or [[]]
+    batches = [frames[i:i + VISION_BATCH] for i in range(0, len(frames), VISION_BATCH)] or [[]]
 
     def one(batch: list[tuple[str, str, Path]]) -> dict:
         content: list[dict] = [{"type": "text", "text": "Offline structural analysis (context):\n" + s1["video_md"][:6000]}]
@@ -384,6 +385,11 @@ def _format_call(job: Job, body: str, version: str, bp: dict, batch: list[dict],
         return out.get("platform_prompts", out) if isinstance(out, dict) else {}
     except (ValueError, ModelError) as e:
         LOG.warning("S4 prompts for job %s: model reply unusable (%s); building those prompts from the blueprint", job.id, str(e)[:120])
+        return {}
+    except CostLimitExceeded:
+        # The job reached its cost ceiling after the blueprint was written (a long video: drama layer + big synthesis).
+        # The blueprint is paid for: deliver it with prompts built from its own scenes and characters, not a failure.
+        LOG.warning("S4 prompts for job %s: cost ceiling reached; building the prompts from the blueprint", job.id)
         return {}
 
 

@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import json
+import re
 import logging
 import secrets
 import threading
@@ -39,9 +40,14 @@ class ModelError(RuntimeError):
     pass
 
 
-def should_fallback(status: int | str) -> bool:
-    """Next model on rate limits, provider errors, timeouts and 404 "no endpoint matches the routing/data policy"."""
-    return status in ("timeout", 0, 404, 429) or (isinstance(status, int) and status >= 500)
+BLOCKED = re.compile(r"block|safety|moderat|content (policy|filter)|prohibited|recitation", re.I)
+
+
+def should_fallback(status: int | str, message: str = "") -> bool:
+    """Next model on rate limits, provider errors, timeouts, 404 "no endpoint matches the routing/data policy", and a
+    provider's own safety block (e.g. "Gemini blocked the request: OTHER", sent as a 400): another provider may accept
+    the same input. Other 400s are our own mistakes and would fail everywhere."""
+    return status in ("timeout", 0, 404, 429) or (isinstance(status, int) and status >= 500) or bool(BLOCKED.search(message or ""))
 
 
 @dataclass
@@ -120,7 +126,7 @@ def chat_raw(budget: JobBudget, stage: str, role: str, body: dict, *, template: 
             last = str(e)[:300]
         budget.record({"stage": stage, "model": model, "provider": None, "prompt_template": template, "prompt_template_version": version, "tokens_in": 0,
                        "tokens_out": 0, "cost_usd": 0, "latency_ms": int((time.monotonic() - started) * 1000), "status": "error", "error": last})
-        if not should_fallback(status):
+        if not should_fallback(status, last):
             break
     raise ModelError(f"{role} failed: {last}")
 

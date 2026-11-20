@@ -212,10 +212,13 @@ def s2_vision(job: Job, s1: dict) -> dict:
         content: list[dict] = [{"type": "text", "text": "Offline structural analysis (context):\n" + s1["video_md"][:6000]}]
         for sid, at, p in batch:
             content += [{"type": "text", "text": f"Shot {sid} at {at}"}, {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{_frame_b64(p)}"}}]
-        text, _ = chat(job.budget, "vision", "vision", [{"role": "system", "content": body}, {"role": "user", "content": content}],
-                       json_mode=True, template="vision-scenes", version=version)
         try:
+            text, _ = chat(job.budget, "vision", "vision", [{"role": "system", "content": body}, {"role": "user", "content": content}],
+                           json_mode=True, template="vision-scenes", version=version)
             return parse_json(text)
+        except ModelError as e:  # every model refused or failed this batch: the blueprint is written without its scenes
+            LOG.warning("vision batch skipped for job %s: %s", job.id, str(e)[:200])
+            return {}
         except ValueError:
             LOG.warning("vision batch returned no JSON for job %s", job.id)
             return {}

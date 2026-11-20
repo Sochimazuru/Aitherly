@@ -234,3 +234,36 @@ def test_autoscale_off_without_settings(monkeypatch):
     assert autoscale.enabled()
     monkeypatch.setattr(autoscale, "CONFIG", dataclasses.replace(base, autoscale_max=1, render_api_key="k", render_service_id="srv-x"))
     assert not autoscale.enabled()
+
+
+def test_safety_block_falls_back_to_next_model():
+    """Production: 'Gemini blocked the request: OTHER' came back as a 400 and failed the job without trying Qwen."""
+    calls = []
+    def post(url, **kw):
+        model = json.loads(kw["data"])["model"]; calls.append(model)
+        if model.startswith("google/"):
+            return Resp(400, {"error": {"message": "Gemini blocked the request: OTHER"}})
+        return Resp(200, {"choices": [{"message": {"content": "{}"}}], "usage": {"cost": 0.001}})
+    out = clients.chat_raw(JobBudget(job_id="j", workspace_id="w"), "vision", "vision", {"messages": []}, post=post,
+                           models=["google/gemini-2.5-flash", "google/gemini-2.5-flash-lite", "qwen/qwen2.5-vl-72b-instruct"])
+    assert calls == ["google/gemini-2.5-flash", "google/gemini-2.5-flash-lite", "qwen/qwen2.5-vl-72b-instruct"] and out["model"]
+    assert should_fallback(400, "Gemini blocked the request: OTHER") and not should_fallback(400, "invalid parameter: messages")
+
+
+def test_vision_batch_refused_everywhere_is_skipped(monkeypatch, tmp_path):
+    from pipeline import stages
+    from pipeline.clients import ModelError
+    (tmp_path / "shots").mkdir()
+    shots = []
+    for i in range(45):
+        (tmp_path / "shots" / f"shot_{i + 1:03d}.jpg").write_bytes(b"\\xff\\xd8\\xff")
+        shots.append({"id": f"shot_{i + 1:03d}", "index": i + 1, "start": i})
+    seen = {"n": 0}
+    def fake_chat(budget, stage, role, messages, **k):
+        seen["n"] += 1
+        if any("Shot 1 at" in (p.get("text") or "") for p in messages[1]["content"]):
+            raise ModelError("vision failed: Gemini blocked the request: OTHER")
+        return json.dumps({"scenes": [{"id": "41", "shot": "wide", "on_screen": "x"}], "hook_notes": "h"}), {}
+    monkeypatch.setattr(stages, "chat", fake_chat)
+    out = stages.s2_vision(_Job(), {"breakdown": {"shots": shots}, "dir": tmp_path, "video_md": ""})
+    assert seen["n"] == 2 and out["scenes"] == [{"id": "41", "shot": "wide", "on_screen": "x"}]

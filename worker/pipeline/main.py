@@ -256,10 +256,15 @@ def fail(conn, job: Job, message: str, *, retry: bool, keep: float = 0.0, detail
         drop_upload(cur, job)
 
 
+STALE_MINUTES = 3
+
+
 def sweep(conn) -> None:
-    """Re-queue jobs whose worker died; jobs that died 3 times fail and are refunded."""
+    """Re-queue jobs whose worker died; jobs that died 3 times fail and are refunded.
+    A running job heartbeats every 30 s from its own thread (also during long stages), so 3 silent minutes means the
+    instance is gone (a deploy, a scale-down or a crash): another instance picks the job up within minutes, not 10."""
     with system(conn) as cur:
-        cur.execute("SELECT * FROM blueprint.requeue_stale(10)")
+        cur.execute("SELECT * FROM blueprint.requeue_stale(%s)", (STALE_MINUTES,))
         rows = cur.fetchall()
     for r in rows:
         if r["new_status"] == "failed":

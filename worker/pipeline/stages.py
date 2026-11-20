@@ -60,6 +60,7 @@ class Job:
     budget: JobBudget
     progress: Callable[[str, str, dict | None], None]
     toon_route: Callable[[JobBudget], str] | None = None
+    source_title: str = ""   # the post's own title for link jobs (yt-dlp), used to name an untitled video
     templates: dict[str, tuple[str, str]] = field(default_factory=dict)
 
 
@@ -92,6 +93,19 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+GENERIC_TITLES = {"", "blueprint", "breakdown", "untitled", "video", "tiktok", "na"}
+
+
+def clean_title(raw: str) -> str:
+    """A readable name from a post title or caption: first line, hashtags and @mentions dropped, at most 120 characters."""
+    line = next((l.strip() for l in (raw or "").splitlines() if l.strip()), "")
+    line = re.sub(r"(^|\s)[#@][\w.]+", " ", line)
+    line = re.sub(r"\s+", " ", line).strip(" -|·:")
+    if line.lower() in GENERIC_TITLES:
+        return ""
+    return line if len(line) <= 120 else line[:117].rsplit(" ", 1)[0] + "…"
+
+
 def mmss(sec: float) -> str:
     s = int(round(sec or 0)); return f"{s // 60:02d}:{s % 60:02d}"
 
@@ -119,10 +133,14 @@ def s0_ingest(job: Job) -> dict:
             if attempt:
                 time.sleep(2 * attempt)
             r = run(["yt-dlp", "--no-playlist", "--no-progress", "--no-update", "--max-filesize", "500M", "-f", "bv*[height<=720]+ba/b[height<=720]/b",
+                     "--print-to-file", "%(title)s", str(job.work / "title.txt"),
                      "--merge-output-format", "mp4", "-o", str(job.work / "source.%(ext)s"), job.source_url or ""], timeout=900)
             found = sorted(job.work.glob("source.mp4")) or sorted(p for p in job.work.glob("source.*") if not p.name.endswith((".part", ".ytdl")))
             if r.returncode == 0 and found:
-                src = found[0]; break
+                src = found[0]
+                tf = job.work / "title.txt"
+                job.source_title = clean_title(tf.read_text(encoding="utf-8", errors="ignore")) if tf.exists() else ""
+                break
             # The reason (bot check, private, geo-block, removed) goes to the log for operators; the customer sees the plain message.
             LOG.warning("yt-dlp attempt %s failed for job %s: %s", attempt + 1, job.id, " | ".join((r.stderr or "").strip().splitlines()[-3:])[:600])
         if not src:

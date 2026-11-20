@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { blueprint } from "@aitherly/module-blueprint";
 import { Badge, PageHeader } from "@/components/ui";
+import { RenameVideo } from "@/components/blueprint/rename-video";
 import { BlueprintViewer } from "@/components/blueprint/viewer";
 import { intro } from "@/lib/sections";
 import { requireWorkspace, wsTx } from "@/lib/server/auth";
@@ -17,7 +18,7 @@ export default async function BlueprintPage({ params }: { params: Promise<{ ws: 
     <div className="flex flex-col gap-6">
       <PageHeader {...intro("bpView", { parents: [{ label: "History", href: "/dashboard/history" }], title: b.title || "Blueprint",
         description: b.kind === "breakdown" ? "A shot-by-shot breakdown from the offline tools (no AI blueprint). Upgrade for the full production package." : undefined })}
-        actions={<Badge tone={b.kind === "blueprint" ? "spruce" : "neutral"}>{b.kind === "blueprint" ? "Blueprint" : "Breakdown"}</Badge>} />
+        actions={<span className="inline-flex items-center gap-2"><RenameVideo ws={ws} videoId={b.video_id} title={b.title} compact /><Badge tone={b.kind === "blueprint" ? "spruce" : "neutral"}>{b.kind === "blueprint" ? "Blueprint" : "Breakdown"}</Badge></span>} />
       <BlueprintViewer payload={b.payload} kind={b.kind} links={links} />
       <p className="caption">Download links stay valid for 7 days; open this page again for fresh ones. Aitherly Blueprint studies video structure for learning and remaking with your own materials.</p>
     </div>

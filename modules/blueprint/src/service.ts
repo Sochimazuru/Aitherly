@@ -211,6 +211,18 @@ export async function packageLinks(pkg: Record<string, string>, title: string) {
 }
 
 /** Delete a video and everything derived from it, from storage and from the active database. */
+/** Rename a video; its blueprints take the same name (History, the blueprint page and download file names). */
+export async function renameVideo(tx: Tx, videoId: string, title: string) {
+  const t = title.replace(/\s+/g, " ").trim().slice(0, 200);
+  if (!t) throw new AppError("validation_failed", "Give the video a name.");
+  return B(tx)(async () => {
+    const v = await tx.maybe("UPDATE blueprint.video SET title = $2 WHERE id = $1 AND deleted_at IS NULL RETURNING id", [videoId, t]);
+    if (!v) throw new AppError("not_found", "Video not found.");
+    await tx.query("UPDATE blueprint.blueprint SET title = $2 WHERE video_id = $1", [videoId, t]);
+    return { title: t };
+  });
+}
+
 export async function deleteVideo(tx: Tx, p: Principal, videoId: string) {
   return B(tx)(async () => {
     const v = await tx.maybe<{ storage_path: string | null; upload_path: string | null }>("SELECT storage_path, upload_path FROM blueprint.video WHERE id = $1", [videoId]);

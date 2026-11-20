@@ -20,7 +20,7 @@ from .clients import CostLimitExceeded, JobBudget, LedgerProxy, ModelError
 from .config import CONFIG, PROMPTS
 from .db import connect, system, tenant
 from .autoscale import BUSY, Presence
-from .stages import COPY, Job, JobRejected, breakdown_payload, s0_ingest, s1_breakdown, s2_perception, s2_toon, s2_vision, s3_synthesis, s4_formatting, s5_package, template
+from .stages import COPY, clean_title, Job, JobRejected, breakdown_payload, s0_ingest, s1_breakdown, s2_perception, s2_toon, s2_vision, s3_synthesis, s4_formatting, s5_package, template
 
 LOG = logging.getLogger("blueprint.worker")
 STOP = threading.Event()
@@ -138,6 +138,8 @@ def run_stages(conn, job: Job) -> None:
         # redeploy can start again from S0. Only the package is stored long term (Supabase Free: 1 GB in total).
         cur.execute("""UPDATE blueprint.video SET sha256 = %s, duration_sec = %s, size_bytes = %s,
                        source_deleted = (source_kind = 'link') WHERE id = %s""", (s0["sha256"], s0["duration"], s0["size"], job.video_id))
+    if not job.title and job.source_title:
+        job.title = job.source_title  # breakdown reports and the PDF carry the post's title instead of "Breakdown"
     if deliver_from_cache(conn, job, s0["sha256"]):
         return
     s1 = s1_breakdown(job, s0["path"])
@@ -210,7 +212,14 @@ def deliver(conn, job: Job, payload: dict, package: dict, kind: str, version: st
         cur.execute("""UPDATE blueprint.job SET status = %s, stage = 'S6', blueprint_id = %s, delivered_at = now(), error = NULL, claimed_by = NULL WHERE id = %s""",
                     (status, bp_id, job.id))
         drop_upload(cur, job)
-        name = payload["meta"].get("title") or job.title or "your video"
+        # Name an untitled video (link jobs have none): the blueprint's own title from the analysis, else the post's
+        # title. A name the person gave (upload file name, rename) is never replaced.
+        auto = clean_title(payload["meta"].get("title") or "") if kind == "blueprint" else ""
+        auto = auto or job.source_title or clean_title(payload["meta"].get("title") or "")
+        if auto:
+            cur.execute("UPDATE blueprint.video SET title = %s WHERE id = %s AND coalesce(btrim(title), '') = ''", (auto[:200], job.video_id))
+            cur.execute("UPDATE blueprint.blueprint SET title = %s WHERE id = %s AND coalesce(btrim(title), '') IN ('', 'Blueprint', 'Breakdown')", (auto[:200], bp_id))
+        name = auto or payload["meta"].get("title") or job.title or "your video"
         notify(cur, job, "Your blueprint is ready" if kind == "blueprint" else "Your breakdown is ready", f"{name}: open it to see the full plan.",
                f"/dashboard/blueprints/{bp_id}")
         if status == "delivered":

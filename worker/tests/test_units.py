@@ -267,3 +267,12 @@ def test_vision_batch_refused_everywhere_is_skipped(monkeypatch, tmp_path):
     monkeypatch.setattr(stages, "chat", fake_chat)
     out = stages.s2_vision(_Job(), {"breakdown": {"shots": shots}, "dir": tmp_path, "video_md": ""})
     assert seen["n"] == 2 and out["scenes"] == [{"id": "41", "shot": "wide", "on_screen": "x"}]
+
+
+def test_clean_title():
+    from pipeline.stages import clean_title
+    assert clean_title("The tortoise who sold the rain 🐢 #folktale #fyp @storytime") == "The tortoise who sold the rain 🐢"
+    assert clean_title("#fyp #viral") == "" and clean_title("Breakdown") == "" and clean_title("") == ""
+    assert clean_title("First line\nsecond line") == "First line"
+    long = clean_title("word " * 60)
+    assert len(long) <= 120 and long.endswith("…")

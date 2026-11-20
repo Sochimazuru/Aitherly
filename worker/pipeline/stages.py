@@ -15,6 +15,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import time
 import zipfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -216,6 +217,9 @@ def s2_perception(job: Job, s1: dict) -> dict:
             "segments": [{"start": mmss(l.get("start", 0)), "end": mmss(l.get("end", 0)), "text": l.get("text", "")} for l in lines[:400]]}
 
 
+SPLIT_FRAMES = 10  # a refused vision batch is retried in parts of this many frames
+
+
 def s2_vision(job: Job, s1: dict) -> dict:
     shots = s1["breakdown"].get("shots") or []
     frames: list[tuple[str, str, Path]] = []
@@ -234,8 +238,19 @@ def s2_vision(job: Job, s1: dict) -> dict:
             text, _ = chat(job.budget, "vision", "vision", [{"role": "system", "content": body}, {"role": "user", "content": content}],
                            json_mode=True, template="vision-scenes", version=version)
             return parse_json(text)
-        except ModelError as e:  # every model refused or failed this batch: the blueprint is written without its scenes
-            LOG.warning("vision batch skipped for job %s: %s", job.id, str(e)[:200])
+        except ModelError as e:
+            if len(batch) > SPLIT_FRAMES:
+                # Every model refused or failed the whole batch: a safety block set off by one frame, or a fallback
+                # model's image limit (Qwen3-VL fails at 40 images, Llama 4 at 20). Smaller requests fit, and a refusal
+                # then costs only its own few frames.
+                LOG.warning("vision batch of %d refused for job %s (%s); retrying in parts of %d", len(batch), job.id, str(e)[:120], SPLIT_FRAMES)
+                merged: dict = {"scenes": [], "hook_notes": ""}
+                for k in range(0, len(batch), SPLIT_FRAMES):
+                    part = one(batch[k:k + SPLIT_FRAMES])
+                    merged["scenes"] += part.get("scenes") or []
+                    merged["hook_notes"] = merged["hook_notes"] or part.get("hook_notes") or ""
+                return merged
+            LOG.warning("vision batch skipped for job %s: %s", job.id, str(e)[:200])  # the blueprint is written without it
             return {}
         except ValueError:
             LOG.warning("vision batch returned no JSON for job %s", job.id)
@@ -269,19 +284,37 @@ def s2_toon(job: Job, video: Path, s1: dict, announce: bool = True) -> dict | No
     base = job.toon_route(job.budget)
     work = job.work / "toon"
     shutil.copytree(s1["dir"], work / "decomp", dirs_exist_ok=True)
+    # pipeline.toon_fast: rea-toon's perceive + breakdown without the passes a blueprint never reads and without its
+    # report (profiled: 20.5 min -> 45 s on a 101 s video; the report step also failed on any non-drama video).
     try:
-        r = run(["rea-toon", "analyze", str(work), "--source", str(video), "--lang", "en", "--workers", str(max(3, CONFIG.workers)), "--title", job.title or "video"],
-                timeout=CONFIG.toon_timeout_seconds, env={"REA_TOON_VLM_BASE_URL": base, "REA_TOON_VLM_API_KEY": "proxy", "REA_TOON_VLM_MODEL": "auto", "REA_TOON_BACKEND": "api",
-                               "REA_VIDEO_BIN": shutil.which("rea-video") or "rea-video"})
+        r = run([sys.executable, "-m", "pipeline.toon_fast", str(work), "--source", str(video), "--lang", "en",
+                 "--workers", str(max(3, CONFIG.workers)), "--title", job.title or "video"],
+                timeout=CONFIG.toon_timeout_seconds, cwd=Path(__file__).resolve().parents[1],
+                env={"REA_TOON_VLM_BASE_URL": base, "REA_TOON_VLM_API_KEY": "proxy", "REA_TOON_VLM_MODEL": "auto", "REA_TOON_BACKEND": "api",
+                     "REA_VIDEO_BIN": shutil.which("rea-video") or "rea-video"})
     except subprocess.TimeoutExpired:
         LOG.warning("rea-toon exceeded %ss for job %s; delivering without the drama layer", CONFIG.toon_timeout_seconds, job.id)
         return None
-    md = next(iter(sorted(work.rglob("VIDEO.md"))), None)
-    story = next(iter(sorted(work.rglob("story.json"))), None)
-    if r.returncode != 0 and not md:
-        LOG.warning("rea-toon skipped for job %s (exit %s)", job.id, r.returncode)
+    md = work / "VIDEO.md"
+    if r.returncode != 0 or not md.is_file():
+        LOG.warning("rea-toon skipped for job %s (exit %s): %s", job.id, r.returncode, " | ".join((r.stderr or "").strip().splitlines()[-2:])[:300])
         return None
-    return {"video_md": md.read_text(encoding="utf-8")[:20000] if md else "", "story": json.loads(story.read_text(encoding="utf-8")) if story else None}
+    story = work / "story.json"
+    return {"video_md": toon_layers(work), "story": json.loads(story.read_text(encoding="utf-8")) if story.is_file() else None}
+
+
+TOON_LAYERS = ("video/content.md", "video/cast.md", "video/timeline.md", "video/scenes.md")
+
+
+def toon_layers(work: Path, limit: int = 12000) -> str:
+    """What the blueprint writer reads from the drama layer: the beats and story (content), the characters (cast),
+    who says what per shot (timeline) and the scenes, in that order. VIDEO.md itself is only an index of these."""
+    out = ""
+    for name in TOON_LAYERS:
+        p = work / name
+        if p.is_file():
+            out += f"\n\n<!-- rea-toon {name} -->\n" + p.read_text(encoding="utf-8")
+    return (out or (work / "VIDEO.md").read_text(encoding="utf-8"))[:limit]
 
 
 # ── S3 / S4 ──────────────────────────────────────────────────────────────────────────────────────────────────────────

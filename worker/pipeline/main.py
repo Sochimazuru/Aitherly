@@ -7,6 +7,7 @@ credit automatically (credits back to the ledger; allowance and seat usage relea
 from __future__ import annotations
 
 import json
+import os
 import logging
 import shutil
 import signal
@@ -24,6 +25,37 @@ from .stages import COPY, clean_title, Job, JobRejected, breakdown_payload, s0_i
 
 LOG = logging.getLogger("blueprint.worker")
 STOP = threading.Event()
+CURRENT: dict = {}  # the job this instance is running: {"id", "workspace_id"}
+
+
+def hand_back(job_id: str, workspace_id: str) -> bool:
+    """Put a running job back in the queue for another instance, without counting the attempt. Only while this
+    instance still holds it (claimed_by), so a job another instance already took over is never touched."""
+    c = connect()
+    try:
+        with tenant(c, workspace_id) as cur:
+            cur.execute("""UPDATE blueprint.job SET status = 'queued', claimed_by = NULL, attempts = greatest(attempts - 1, 0),
+                             progress = %s WHERE id = %s AND status = 'running' AND claimed_by = %s""",
+                        (json.dumps({"label": "Restarting on a fresh worker"}), job_id, CONFIG.worker_id))
+            return cur.rowcount == 1
+    finally:
+        c.close()
+
+
+def on_stop(*_) -> None:
+    """SIGTERM/SIGINT. Idle: finish the loop. Mid-job (a deploy or a scale-down replacing this instance): hand the job
+    back at once and exit, instead of being killed and leaving it for the stale-job sweep (minutes of nothing)."""
+    STOP.set()
+    job = dict(CURRENT)
+    if not job:
+        return
+    try:
+        ok = hand_back(job["id"], job["workspace_id"])
+        LOG.info("stopping mid-job: job %s %s", job["id"][:8], "handed back to the queue" if ok else "was no longer ours")
+    except Exception as e:  # noqa: BLE001  the sweep still re-queues it
+        LOG.warning("stopping mid-job: could not hand job %s back (%s)", job["id"][:8], type(e).__name__)
+    logging.shutdown()
+    os._exit(0)
 
 
 def register_templates(conn) -> None:
@@ -294,7 +326,7 @@ def sweep(conn) -> None:
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     for sig in (signal.SIGTERM, signal.SIGINT):
-        signal.signal(sig, lambda *_: STOP.set())
+        signal.signal(sig, on_stop)
     conn = connect()
     register_templates(conn)
     proxy = LedgerProxy()
@@ -313,9 +345,11 @@ def main() -> None:
                 STOP.wait(CONFIG.poll_seconds); continue
             LOG.info("claimed job %s", claimed["job_id"])
             BUSY.set(); started = time.monotonic()
+            CURRENT.update(id=str(claimed["job_id"]), workspace_id=str(claimed["workspace_id"]))
             try:
                 process(conn, str(claimed["job_id"]), str(claimed["workspace_id"]), proxy)
             finally:
+                CURRENT.clear()
                 BUSY.clear()
                 LOG.info("job %s finished in %.0fs", str(claimed["job_id"])[:8], time.monotonic() - started)
         except Exception as e:  # noqa: BLE001  keep the loop alive; reconnect on connection loss

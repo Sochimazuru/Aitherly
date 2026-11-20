@@ -3,6 +3,7 @@ import Link from "next/link";
 import { blueprint } from "@aitherly/module-blueprint";
 import { Badge, EmptyState, PageHeader, StatusPill, timeAgo } from "@/components/ui";
 import { DeleteVideo } from "@/components/blueprint/delete-video";
+import { RenameVideo } from "@/components/blueprint/rename-video";
 import { intro } from "@/lib/sections";
 import { requireWorkspace, wsTx } from "@/lib/server/auth";
 
@@ -25,7 +26,7 @@ export default async function History({ params }: { params: Promise<{ ws: string
               <td className="px-2">{j.mode === "blueprint" ? "Blueprint" : "Breakdown"}</td>
               <td className="px-2">{j.status === "cached" ? <Badge tone="spruce">Library hit</Badge> : <StatusPill status={j.status === "delivered" ? "succeeded" : j.status} />}</td>
               <td className="px-2 text-muted">{timeAgo(j.created_at)}</td>
-              <td className="px-4 text-right">{!["queued", "running"].includes(j.status) && <DeleteVideo ws={ws} videoId={j.video_id} title={j.title} />}</td></tr>))}</tbody></table></div>
+              <td className="px-4 text-right"><span className="inline-flex gap-1"><RenameVideo ws={ws} videoId={j.video_id} title={j.title} />{!["queued", "running"].includes(j.status) && <DeleteVideo ws={ws} videoId={j.video_id} title={j.title} />}</span></td></tr>))}</tbody></table></div>
       ) : <EmptyState title="Nothing here yet" description="Drop the video you admire. Leave with the plan behind it." action={<Link href="/dashboard" className="text-[13px] font-medium text-spruce underline underline-offset-4">Start blueprinting</Link>} />}
     </div>
   );

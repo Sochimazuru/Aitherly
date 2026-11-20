@@ -216,3 +216,21 @@ describe("launch queue (migration 0027)", () => {
       .toEqual({ position: null, minutesLeft: 2, workers: 1 });
   });
 });
+
+describe("video names (migration 0028)", () => {
+  it("renaming a video renames its blueprint; blank names are refused; other workspaces cannot rename it", async () => {
+    const T = await newTenant();
+    const job = await tx(T, async (x) => blueprint.submitJob(x, T.p, { mode: "breakdown", link: "https://www.tiktok.com/@aitherly/video/7400000000000000077", attestation: true }));
+    const j = await tx(T, (x) => blueprint.getJob(x, job.jobId));
+    expect(j.title).toBe("");
+    await owner((c) => c.query(`INSERT INTO blueprint.blueprint(workspace_id, video_id, job_id, kind, title, payload, package, version) VALUES ($1, $2, $3, 'breakdown', 'Breakdown', '{}', '{}', 't')`,
+      [T.workspaceId, job.videoId, job.jobId]));
+    expect(await tx(T, (x) => blueprint.renameVideo(x, job.videoId, "  My   folktale  remake "))).toEqual({ title: "My folktale remake" });
+    expect((await tx(T, (x) => blueprint.getJob(x, job.jobId))).title).toBe("My folktale remake");
+    expect((await owner((c) => c.query("SELECT title FROM blueprint.blueprint WHERE video_id = $1", [job.videoId]))).rows[0].title).toBe("My folktale remake");
+    expect((await tx(T, (x) => blueprint.renameVideo(x, job.videoId, "   ")).catch((e) => e)).code).toBe("validation_failed");
+    const O = await newTenant();
+    expect((await tx(O, (x) => blueprint.renameVideo(x, job.videoId, "Mine now")).catch((e) => e)).code).toBe("not_found");
+    await owner((c) => c.query("UPDATE blueprint.job SET status = 'cancelled' WHERE id = $1", [job.jobId]));
+  });
+});

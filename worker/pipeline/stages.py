@@ -15,6 +15,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 import zipfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
@@ -59,6 +60,7 @@ class Job:
     budget: JobBudget
     progress: Callable[[str, str, dict | None], None]
     toon_route: Callable[[JobBudget], str] | None = None
+    source_title: str = ""   # the post's own title for link jobs (yt-dlp), used to name an untitled video
     templates: dict[str, tuple[str, str]] = field(default_factory=dict)
 
 
@@ -91,6 +93,19 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+GENERIC_TITLES = {"", "blueprint", "breakdown", "untitled", "video", "tiktok", "na"}
+
+
+def clean_title(raw: str) -> str:
+    """A readable name from a post title or caption: first line, hashtags and @mentions dropped, at most 120 characters."""
+    line = next((l.strip() for l in (raw or "").splitlines() if l.strip()), "")
+    line = re.sub(r"(^|\s)[#@][\w.]+", " ", line)
+    line = re.sub(r"\s+", " ", line).strip(" -|·:")
+    if line.lower() in GENERIC_TITLES:
+        return ""
+    return line if len(line) <= 120 else line[:117].rsplit(" ", 1)[0] + "…"
+
+
 def mmss(sec: float) -> str:
     s = int(round(sec or 0)); return f"{s // 60:02d}:{s % 60:02d}"
 
@@ -112,12 +127,20 @@ def s0_ingest(job: Job) -> dict:
     src: Path
     if job.source_kind == "link":
         src = None  # type: ignore[assignment]
-        for attempt in range(2):
+        # curl_cffi (requirements: yt-dlp[curl-cffi]) lets yt-dlp impersonate a browser: TikTok answers 403 to plain
+        # requests from cloud IPs. A short pause before each retry, since its blocks are often momentary.
+        for attempt in range(3):
+            if attempt:
+                time.sleep(2 * attempt)
             r = run(["yt-dlp", "--no-playlist", "--no-progress", "--no-update", "--max-filesize", "500M", "-f", "bv*[height<=720]+ba/b[height<=720]/b",
+                     "--print-to-file", "%(title)s", str(job.work / "title.txt"),
                      "--merge-output-format", "mp4", "-o", str(job.work / "source.%(ext)s"), job.source_url or ""], timeout=900)
             found = sorted(job.work.glob("source.mp4")) or sorted(p for p in job.work.glob("source.*") if not p.name.endswith((".part", ".ytdl")))
             if r.returncode == 0 and found:
-                src = found[0]; break
+                src = found[0]
+                tf = job.work / "title.txt"
+                job.source_title = clean_title(tf.read_text(encoding="utf-8", errors="ignore")) if tf.exists() else ""
+                break
             # The reason (bot check, private, geo-block, removed) goes to the log for operators; the customer sees the plain message.
             LOG.warning("yt-dlp attempt %s failed for job %s: %s", attempt + 1, job.id, " | ".join((r.stderr or "").strip().splitlines()[-3:])[:600])
         if not src:
@@ -207,10 +230,13 @@ def s2_vision(job: Job, s1: dict) -> dict:
         content: list[dict] = [{"type": "text", "text": "Offline structural analysis (context):\n" + s1["video_md"][:6000]}]
         for sid, at, p in batch:
             content += [{"type": "text", "text": f"Shot {sid} at {at}"}, {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{_frame_b64(p)}"}}]
-        text, _ = chat(job.budget, "vision", "vision", [{"role": "system", "content": body}, {"role": "user", "content": content}],
-                       json_mode=True, template="vision-scenes", version=version)
         try:
+            text, _ = chat(job.budget, "vision", "vision", [{"role": "system", "content": body}, {"role": "user", "content": content}],
+                           json_mode=True, template="vision-scenes", version=version)
             return parse_json(text)
+        except ModelError as e:  # every model refused or failed this batch: the blueprint is written without its scenes
+            LOG.warning("vision batch skipped for job %s: %s", job.id, str(e)[:200])
+            return {}
         except ValueError:
             LOG.warning("vision batch returned no JSON for job %s", job.id)
             return {}

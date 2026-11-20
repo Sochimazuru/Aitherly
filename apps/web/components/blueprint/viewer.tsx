@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { CopyIcon, CheckIcon, DownloadIcon } from "lucide-react";
 import { cx } from "@/components/ui";
+import { HOW_TO } from "@/lib/blueprint-howto";
 
 type P = any; // blueprint.json (validated on the worker against the schema in worker/pipeline/schema.py)
 const TABS = [["overview", "Overview"], ["retention", "Retention Anatomy"], ["scenes", "Scenes & Shot List"], ["characters", "Character Bible"],
-  ["prompts", "Platform Prompts"], ["voiceover", "Voiceover Spec"], ["edit", "Edit Notes"]] as const;
+  ["prompts", "Platform Prompts"], ["voiceover", "Voiceover Spec"], ["edit", "Edit Notes"], ["howto", "How to use"]] as const;
 const FILES: [string, string][] = [["pdf", "PDF"], ["md", "Markdown"], ["json", "JSON"], ["prompts", "Prompts (.zip)"], ["report", "Shot report (.html)"], ["video_md", "VIDEO.md"]];
 
 function Copy({ text, label }: { text: string; label: string }) {
@@ -82,6 +83,8 @@ export function BlueprintViewer({ payload: b, kind, links }: { payload: P; kind:
           <dl className="grid grid-cols-1 gap-2 text-[13px] sm:grid-cols-3"><div><dt className="caption">Voice</dt><dd>{v.voice}</dd></div><div><dt className="caption">Tone</dt><dd>{v.tone}</dd></div><div><dt className="caption">Pace</dt><dd>{v.pace_wpm ? `${v.pace_wpm} wpm` : "—"}</dd></div></dl>
           <ul className="list-disc pl-5 text-[13px] text-ink-2">{(v.notes ?? []).map((n: string, i: number) => <li key={i}>{n}</li>)}</ul></Block>}
         {tab === "edit" && <Block title="Edit notes" copy={list(b.edit_notes)}><ul className="list-disc pl-5 text-[13px] text-ink-2">{(b.edit_notes ?? []).map((n: string, i: number) => <li key={i}>{n}</li>)}</ul></Block>}
+        {tab === "howto" && <Block title="How to use this blueprint" copy={HOW_TO.map((x, i) => `${i + 1}. ${x}`).join("\n")}>
+          <ol className="list-decimal pl-5 text-[13px] text-ink-2" data-testid="how-to-use">{HOW_TO.map((x) => <li key={x} className="py-0.5">{x}</li>)}</ol></Block>}
       </div>
     </div>
   );

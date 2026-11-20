@@ -116,3 +116,12 @@ test("admin Blueprint operations are hidden from non-admins", async ({ page }) =
   const r = await page.goto("/admin/blueprint");
   expect(r?.status()).toBe(404);
 });
+
+test("sample blueprint: How to use tab comes right after Edit Notes", async ({ page }) => {
+  await page.goto("/sample");
+  const tabs = await page.getByRole("tab").allInnerTexts();
+  expect(tabs.indexOf("How to use")).toBe(tabs.indexOf("Edit Notes") + 1);
+  await page.getByTestId("tab-howto").click();
+  await expect(page.getByTestId("how-to-use").locator("li")).toHaveCount(6);
+  await expect(page.getByTestId("how-to-use")).toContainText("Cut it together in CapCut using the edit notes.");
+});

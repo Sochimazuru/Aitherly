@@ -161,3 +161,52 @@ def test_routing_never_trains_synthesis_is_anthropic_direct_and_route_is_logged(
     assert seen[0]["provider"]["only"] == ["anthropic"] and seen[0]["provider"]["allow_fallbacks"] is False and seen[0]["model"].startswith("anthropic/")
     assert seen[1]["model"] == "google/gemini-2.5-flash" and seen[2]["model"] == "google/gemini-2.5-flash-lite"
     assert [r["provider"] for r in rows] == ["Anthropic", "Google AI Studio", "Google AI Studio"]
+
+
+class _Job:
+    id = "unit"
+    def __init__(self):
+        self.budget = JobBudget(job_id="unit", workspace_id="unit")
+    def progress(self, *a):
+        pass
+
+
+def _bp(n):
+    bp = normalize_blueprint(SAMPLE)
+    bp["scenes"] = [{"id": str(i + 1), "shot": "Wide", "motion": "slow pan", "on_screen": f"[your setting] beat {i + 1}"} for i in range(n)]
+    return bp
+
+
+def test_s4_empty_model_reply_still_fills_every_prompt(monkeypatch):
+    """gpt-5-nano at the old 4,000-token cap spent it all on reasoning and replied with nothing: prompts were empty."""
+    from pipeline import stages
+    monkeypatch.setattr(stages, "chat", lambda *a, **k: ("", {}))
+    pp = stages.s4_formatting(_Job(), _bp(11))["platform_prompts"]
+    assert len(pp["kling"]) == len(pp["hailuo"]) == len(pp["veo3_json"]) == 11
+    assert pp["kling"][0].startswith("Wide: [your setting] beat 1")
+    assert pp["midjourney_char_refs"] == ["a small tortoise, cracked shell, character reference sheet, front and side view, plain background --ar 2:3"]
+    assert pp["capcut_checklist"] == ["cut on the drum hits"] and "warm elder" in pp["elevenlabs"]
+    full = {**_bp(11), "platform_prompts": pp}
+    validate_blueprint(full)
+    assert all(prompts_files(full).values())
+
+
+def test_s4_batches_scenes_and_fills_short_replies(monkeypatch):
+    """Models stop early on long scene lists: S4 asks 8 scenes at a time and fills anything left out."""
+    from pipeline import stages
+    calls = []
+    def fake_chat(budget, stage, role, messages, **k):
+        n = len(json.loads(messages[1]["content"])["scenes"]); calls.append(n)
+        return json.dumps({"platform_prompts": {"kling": [f"model kling {i}" for i in range(n - 1)], "hailuo": [{"prompt": "h"}] * n,
+                                                "veo3_json": [{"scene": "x"}] * n, "elevenlabs": {"voice": "v"}}}), {}
+    monkeypatch.setattr(stages, "chat", fake_chat)
+    pp = stages.s4_formatting(_Job(), _bp(20))["platform_prompts"]
+    assert calls == [8, 8, 4]
+    assert len(pp["kling"]) == 20 and pp["kling"][0] == "model kling 0" and pp["kling"][7].startswith("Wide: ")
+    assert pp["hailuo"][0] == "h" and json.loads(pp["elevenlabs"]) == {"voice": "v"}
+
+
+def test_markdown_has_how_to_after_edit_notes():
+    md = blueprint_markdown(normalize_blueprint(SAMPLE), "blueprint")
+    assert md.index("## Edit notes") < md.index("## How to use this blueprint") < md.index("## Regeneration checklist")
+    assert "6. Cut it together in CapCut using the edit notes." in md

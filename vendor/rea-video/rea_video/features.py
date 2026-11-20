@@ -253,9 +253,17 @@ def collect_samples(path: str, info: VideoInfo, shot: Shot, n_frames: int = 16, 
     return c.out
 
 
+FRAME_BUDGET = 480   # analysis frames held in memory across all shots (collect_all_samples)
+MIN_SHOT_FRAMES = 4
+
+
 def collect_all_samples(path: str, info: VideoInfo, shots: list[Shot], n_frames: int = 16, n_motion: int = 24) -> dict[int, ShotSamples]:
     """collect_samples for every shot from one decode of the whole video (a decode per shot starts each time from the
     key frame before the shot, so a video with many cuts decodes much of itself several times over)."""
+    # Every shot's sample frames are held until the per-shot pass reads them: 16 frames x 100 shots of a long, fast-cut
+    # video at ANALYSIS_W was ~2.7 GB and the worker ran out of memory. Hold at most FRAME_BUDGET in all; videos with
+    # up to 30 shots keep 16 per shot as before.
+    n_frames = max(MIN_SHOT_FRAMES, min(n_frames, FRAME_BUDGET // max(1, len(shots))))
     cols = sorted((_Samples(s, n_frames, n_motion) for s in shots), key=lambda c: c.shot.start_frame)
     k = 0
     for g, bgr in enumerate(iter_frames(path, info, ANALYSIS_W)):

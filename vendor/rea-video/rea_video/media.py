@@ -265,11 +265,7 @@ def extract_frames(path: str | Path, picks: list[tuple[int, str | Path]], width:
             part = order[c:c + SELECT_CHUNK]
             d = tmp / f"c{c // SELECT_CHUNK:04d}"
             d.mkdir()
-            sel = "+".join(f"eq(n\\,{n})" for n in part)
-            vf = f"select='{sel}'" + (f",scale={width}:-2" if width else "")
-            cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(path), "-vf", vf, *passthrough_args(), "-q:v", "2", str(d / "f_%06d.jpg")]
-            _run_ffmpeg(cmd, f"{len(part)} frames")
-            got = sorted(d.glob("f_*.jpg"))
+            got = _select_frames(path, part, width, d)
             for k, n in enumerate(part):
                 for out in by_frame[n]:
                     out.parent.mkdir(parents=True, exist_ok=True)
@@ -281,6 +277,29 @@ def extract_frames(path: str | Path, picks: list[tuple[int, str | Path]], width:
         return written
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _select_frames(path: str | Path, part: list[int], width: int | None, d: Path) -> list[Path]:
+    """The frames `part` (decode-order indexes) as JPEGs in `d`, in order. A run that fails is retried in halves down to
+    8 frames: a smaller filter and a shorter run get through where the whole chunk ran out of memory."""
+    sel = "+".join(f"eq(n\\,{n})" for n in part)
+    vf = f"select='{sel}'" + (f",scale={width}:-2" if width else "")
+    cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(path), "-vf", vf, *passthrough_args(), "-q:v", "2", str(d / "f_%06d.jpg")]
+    try:
+        _run_ffmpeg(cmd, f"{len(part)} frames")
+        return sorted(d.glob("f_*.jpg"))
+    except MediaError:
+        if len(part) <= 8:
+            raise
+        for f in d.glob("f_*.jpg"):
+            f.unlink()
+        half = len(part) // 2
+        got: list[Path] = []
+        for k, sub in enumerate((part[:half], part[half:])):
+            sd = d / f"h{k}"
+            sd.mkdir()
+            got += _select_frames(path, sub, width, sd)
+        return got
 
 
 def _run_ffmpeg(cmd: list[str], what: str) -> None:

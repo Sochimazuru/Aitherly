@@ -23,11 +23,14 @@ export const COPY = {
 
 const TIKTOK = /^https:\/\/(www\.|m\.|vm\.|vt\.)?tiktok\.com\/[\w@./?=&%-]+/i;
 const YOUTUBE = /^https:\/\/(www\.|m\.)?(youtube\.com\/(watch\?v=|shorts\/)[\w-]{6,}|youtu\.be\/[\w-]{6,})/i;
+// Facebook: Reels, Watch, page/profile videos, fb.watch short links and the app's share links (/share/r/, /share/v/).
+// Public videos download from Render without a proxy (tested from the staging worker); private and friends-only ones fail.
+const FACEBOOK = /^https:\/\/((www\.|m\.|web\.|mbasic\.)?facebook\.com\/(reel\/\d+|watch\/?\?v=\d+|share\/[rv]\/[\w-]+|[\w.-]+\/videos\/[\w./-]*\d+)|fb\.watch\/[\w-]+)/i;
 export const isYouTubeLink = (url: string) => YOUTUBE.test(url.trim());
-/** TikTok links always; YouTube only when BLUEPRINT_YOUTUBE_LINKS is on (YouTube blocks cloud servers without a proxy). */
+/** TikTok and Facebook links always; YouTube only when BLUEPRINT_YOUTUBE_LINKS is on (YouTube blocks cloud servers without a proxy). */
 export function isSupportedLink(url: string) {
   const u = url.trim();
-  return u.length <= 500 && (TIKTOK.test(u) || (env().BLUEPRINT_YOUTUBE_LINKS && YOUTUBE.test(u)));
+  return u.length <= 500 && (TIKTOK.test(u) || FACEBOOK.test(u) || (env().BLUEPRINT_YOUTUBE_LINKS && YOUTUBE.test(u)));
 }
 
 const B = (tx: Tx) => <T>(fn: () => Promise<T>) => tx.as("app_blueprint", fn);
@@ -103,7 +106,7 @@ export async function submitJob(tx: Tx, p: Principal, input: { mode: "breakdown"
     if (input.link) {
       if (!isSupportedLink(input.link)) throw new AppError("validation_failed", isYouTubeLink(input.link)
         ? "YouTube links aren't available yet. Download the video and upload the file instead."
-        : "Paste a TikTok link, or upload the file.");
+        : "Paste a TikTok or Facebook link, or upload the file.");
       if (input.attestation !== true) throw new AppError("validation_failed", "Confirm you own this video or have the right to analyze it.");
       const today = Number((await tx.one<{ n: string }>("SELECT count(*) AS n FROM blueprint.video WHERE user_id = $1 AND source_kind = 'link' AND created_at > now() - interval '1 day'", [p.userId])).n);
       if (today >= LIMITS.linksPerDay) throw new AppError("rate_limited", "You can analyze 10 links a day. Upload the file instead, or try tomorrow.");

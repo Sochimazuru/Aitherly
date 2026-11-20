@@ -276,6 +276,7 @@ def test_clean_title():
     assert clean_title("The tortoise who sold the rain 🐢 #folktale #fyp @storytime") == "The tortoise who sold the rain 🐢"
     assert clean_title("#fyp #viral") == "" and clean_title("Breakdown") == "" and clean_title("") == ""
     assert clean_title("First line\nsecond line") == "First line"
+    assert clean_title("9.9K views · 339 reactions | When your trying to help your parents") == "When your trying to help your parents"
     long = clean_title("word " * 60)
     assert len(long) <= 120 and long.endswith("…")
 

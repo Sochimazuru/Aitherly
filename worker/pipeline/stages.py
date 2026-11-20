@@ -96,12 +96,15 @@ def sha256_file(path: Path) -> str:
 
 LINK_ATTEMPTS = 5
 
+FB_COUNTS = re.compile(r"^(?:[\d.,]+[KMB]?\s+(?:views|reactions|comments|shares|plays)\s*·?\s*)+\|\s*", re.I)
+
 GENERIC_TITLES = {"", "blueprint", "breakdown", "untitled", "video", "tiktok", "na"}
 
 
 def clean_title(raw: str) -> str:
     """A readable name from a post title or caption: first line, hashtags and @mentions dropped, at most 120 characters."""
     line = next((l.strip() for l in (raw or "").splitlines() if l.strip()), "")
+    line = FB_COUNTS.sub("", line)  # Facebook: "9.9K views · 339 reactions | the caption"
     line = re.sub(r"(^|\s)[#@][\w.]+", " ", line)
     line = re.sub(r"\s+", " ", line).strip(" -|·:")
     if line.lower() in GENERIC_TITLES:

@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { payments, PaystackGateway, AppError } from "@aitherly/core";
 import { resetEnvForTests } from "@aitherly/config";
-import { blueprint, blueprintStorage } from "@aitherly/module-blueprint";
+import { blueprint, blueprintStorage, isSupportedLink } from "@aitherly/module-blueprint";
 import { boot, newTenant, owner, as, type Tenant } from "./helpers";
 import { PaystackFake } from "./paystack-fake";
 
@@ -231,6 +231,20 @@ describe("video names (migration 0028)", () => {
     expect((await tx(T, (x) => blueprint.renameVideo(x, job.videoId, "   ")).catch((e) => e)).code).toBe("validation_failed");
     const O = await newTenant();
     expect((await tx(O, (x) => blueprint.renameVideo(x, job.videoId, "Mine now")).catch((e) => e)).code).toBe("not_found");
+    await owner((c) => c.query("UPDATE blueprint.job SET status = 'cancelled' WHERE id = $1", [job.jobId]));
+  });
+});
+
+describe("Facebook links", () => {
+  it("Reels, Watch, page videos, fb.watch and share links are accepted; other Facebook pages are not", async () => {
+    for (const ok of ["https://www.facebook.com/reel/1195289147628387", "https://www.facebook.com/watch/?v=647537299265662", "https://m.facebook.com/cnn/videos/10155529876156509/",
+      "https://fb.watch/aBcD123xyz/", "https://www.facebook.com/share/r/1AbCdEfGh/", "https://web.facebook.com/share/v/19XyZ/"]) expect(isSupportedLink(ok), ok).toBe(true);
+    for (const no of ["https://www.facebook.com/cnn", "https://www.facebook.com/groups/123", "https://facebook.com.evil.example/reel/1", "http://www.facebook.com/reel/1"]) expect(isSupportedLink(no), no).toBe(false);
+    const T = await newTenant();
+    const job = await tx(T, (x) => blueprint.submitJob(x, T.p, { mode: "breakdown", link: "https://www.facebook.com/reel/1195289147628387", attestation: true }));
+    expect(job.jobId).toBeTruthy();
+    const bad = await tx(T, (x) => blueprint.submitJob(x, T.p, { mode: "breakdown", link: "https://www.facebook.com/cnn", attestation: true })).catch((e) => e);
+    expect(bad.message).toBe("Paste a TikTok or Facebook link, or upload the file.");
     await owner((c) => c.query("UPDATE blueprint.job SET status = 'cancelled' WHERE id = $1", [job.jobId]));
   });
 });

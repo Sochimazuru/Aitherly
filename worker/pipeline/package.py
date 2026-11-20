@@ -39,9 +39,21 @@ def blueprint_markdown(b: dict, kind: str = "blueprint") -> str:
     v = b.get("voiceover_spec", {})
     L += ["", "## Voiceover spec", "", f"- Voice: {v.get('voice', '')}", f"- Tone: {v.get('tone', '')}", f"- Pace: {v.get('pace_wpm') or '—'} wpm",
           *[f"- {n}" for n in v.get("notes", [])], "", "## Edit notes", "", *[f"- {n}" for n in b.get("edit_notes", [])],
+          "", "## How to use this blueprint", "", *[f"{i}. {x}" for i, x in enumerate(HOW_TO, 1)],
           "", "## Regeneration checklist", "", *[f"- [ ] {n}" for n in b.get("regeneration_checklist", [])], "",
           "## Platform prompts", "", "See the prompts folder in this package (one file per tool).", "", f"_{FOOTER}_"]
     return "\n".join(L)
+
+
+# Same steps as HOW_TO in apps/web/lib/blueprint-howto.ts (keep the two in sync).
+HOW_TO = [
+    "Pick a reference: a video in your niche that performs well. Run a blueprint on it.",
+    "Make your characters once in Midjourney, using the character prompts.",
+    "Fill in the script skeleton with your own topic.",
+    "Generate each scene in Veo, Kling or Hailuo from its scene prompt. Add the character prompt so faces stay the same.",
+    "Generate the voiceover in ElevenLabs, following the voiceover spec.",
+    "Cut it together in CapCut using the edit notes.",
+]
 
 
 def prompts_files(b: dict) -> dict[str, str]:
@@ -119,6 +131,7 @@ def render_html(b: dict, kind: str) -> str:
         h += [f"<h2>Voiceover spec</h2><div class='card'><p>Voice: {_e(v.get('voice'))} · Tone: {_e(v.get('tone'))} · Pace: {_e(v.get('pace_wpm') or '—')} wpm</p>",
               f"<ul>{''.join(f'<li>{_e(n)}</li>' for n in v.get('notes', []))}</ul><pre>{_e(pp.get('elevenlabs'))}</pre></div>",
               "<h2>Edit notes</h2><ul>", *[f"<li>{_e(n)}</li>" for n in b.get("edit_notes", [])], "</ul>",
+              "<h2>How to use this blueprint</h2><ol>", *[f"<li>{_e(x)}</li>" for x in HOW_TO], "</ol>",
               "<h2>Regeneration checklist</h2><ul>", *[f"<li>{_e(n)}</li>" for n in b.get("regeneration_checklist", [])], "</ul>"]
     else:
         h += ["<p class='lede'>Upgrade to a full blueprint for the script skeleton, character bible, platform prompts, voiceover spec and edit notes.</p>"]

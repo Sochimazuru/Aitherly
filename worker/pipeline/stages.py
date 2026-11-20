@@ -266,17 +266,77 @@ def s3_synthesis(job: Job, s1: dict, vision: dict, transcript: dict, toon: dict 
     return bp
 
 
+FORMAT_BATCH = 8  # scenes per S4 call: models stop early on long scene lists, and a short reply always fits the cap
+SCENE_KEYS = ("veo3_json", "kling", "hailuo")
+
+
+def _as_text(x: Any) -> str:
+    if isinstance(x, str):
+        return x
+    if isinstance(x, dict):
+        return str(x.get("prompt") or x.get("text") or json.dumps(x, ensure_ascii=False))
+    return str(x)
+
+
+def _fallback_scene(s: dict, chars: list[dict]) -> dict:
+    """Prompts built straight from the blueprint, used for any scene the model left out."""
+    look = "; ".join(c.get("consistency_prompt", "") for c in chars if c.get("consistency_prompt"))
+    shot, motion, what = s.get("shot", ""), s.get("motion", ""), s.get("on_screen", "")
+    line = ", ".join(x for x in (f"{shot}: {what}" if shot else what, motion, look) if x)
+    dur = s.get("duration")
+    return {"veo3_json": {"scene": str(s.get("id", "")), "prompt": {"subject": what, "action": s.get("narration_summary", ""), "setting": "", "camera": ", ".join(x for x in (shot, motion) if x),
+                          "lighting": "", "style": look, "duration_sec": int(dur) if isinstance(dur, (int, float)) and 0 < dur <= 10 else 8, "audio": ""}},
+            "kling": f"{line}, {int(dur) if isinstance(dur, (int, float)) and 0 < dur <= 10 else 5} s",
+            "hailuo": ", ".join(x for x in (motion, what, look) if x)}
+
+
+def _fallback_global(bp: dict) -> dict:
+    v = bp.get("voiceover_spec", {})
+    pace = f" Pace: {int(v['pace_wpm'])} wpm." if isinstance(v.get("pace_wpm"), (int, float)) else ""
+    return {"midjourney_char_refs": [f"{c.get('consistency_prompt') or c.get('look', '')}, character reference sheet, front and side view, plain background --ar 2:3" for c in bp.get("characters", [])],
+            "capcut_checklist": list(bp.get("edit_notes", [])),
+            "elevenlabs": f"Voice: {v.get('voice', '')}. Tone: {v.get('tone', '')}.{pace} " + " ".join(v.get("notes", []))}
+
+
+def _format_call(job: Job, body: str, version: str, bp: dict, batch: list[dict], first: bool) -> dict:
+    ask = {"characters": bp.get("characters", []), "scenes": batch, "voiceover_spec": bp.get("voiceover_spec", {}),
+           "note": f"Write exactly {len(batch)} prompts in each of veo3_json, kling and hailuo: one per scene above, in order."
+                   + ("" if first else " Leave capcut_checklist, midjourney_char_refs and elevenlabs empty.")}
+    try:
+        text, _ = chat(job.budget, "formatting", "formatting", [{"role": "system", "content": body}, {"role": "user", "content": json.dumps(ask, ensure_ascii=False)}],
+                       json_mode=True, template="platform-formatting", version=version)
+        out = parse_json(text)
+        return out.get("platform_prompts", out) if isinstance(out, dict) else {}
+    except (ValueError, ModelError) as e:
+        LOG.warning("S4 prompts for job %s: model reply unusable (%s); building those prompts from the blueprint", job.id, str(e)[:120])
+        return {}
+
+
 def s4_formatting(job: Job, bp: dict) -> dict:
+    """Per-platform prompts, in batches of scenes. Never empty: anything the model leaves out is built from the blueprint."""
     job.progress("S4", "Formatting prompts for your tools", None)
     body, version, _ = template("platform-formatting")
-    text, _ = chat(job.budget, "formatting", "formatting", [{"role": "system", "content": body}, {"role": "user", "content": json.dumps(
-        {"characters": bp.get("characters", []), "scenes": bp.get("scenes", []), "voiceover_spec": bp.get("voiceover_spec", {})}, ensure_ascii=False)}],
-        json_mode=True, template="platform-formatting", version=version)
-    try:
-        prompts = parse_json(text)
-    except ValueError:
-        prompts = {}
-    bp["platform_prompts"] = {**bp.get("platform_prompts", {}), **{k: v for k, v in prompts.items() if k in bp.get("platform_prompts", {})}}
+    scenes, chars = bp.get("scenes", []), bp.get("characters", [])
+    pp: dict[str, Any] = {k: [] for k in SCENE_KEYS}
+    batches = [scenes[i:i + FORMAT_BATCH] for i in range(0, len(scenes), FORMAT_BATCH)] or [[]]
+    head: dict = {}
+    for n, batch in enumerate(batches):
+        got = _format_call(job, body, version, bp, batch, n == 0)
+        if n == 0:
+            head = got
+        for k in SCENE_KEYS:
+            items = [x for x in (got.get(k) or []) if x][:len(batch)] if isinstance(got.get(k), list) else []
+            items = [x if k == "veo3_json" else _as_text(x) for x in items]
+            items += [_fallback_scene(s, chars)[k] for s in batch[len(items):]]
+            pp[k] += items
+    fb = _fallback_global(bp)
+    mj = [_as_text(x) for x in (head.get("midjourney_char_refs") or []) if x] if isinstance(head.get("midjourney_char_refs"), list) else []
+    pp["midjourney_char_refs"] = mj[:len(chars)] + fb["midjourney_char_refs"][len(mj):]
+    cc = head.get("capcut_checklist")
+    pp["capcut_checklist"] = [_as_text(x) for x in cc if x] if isinstance(cc, list) and cc else fb["capcut_checklist"]
+    el = head.get("elevenlabs")
+    pp["elevenlabs"] = (el if isinstance(el, str) else json.dumps(el, ensure_ascii=False) if el else "") or fb["elevenlabs"]
+    bp["platform_prompts"] = pp
     return normalize_blueprint(bp)
 
 

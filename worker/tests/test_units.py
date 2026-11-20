@@ -266,9 +266,9 @@ def test_vision_batch_refused_everywhere_is_skipped(monkeypatch, tmp_path):
         return json.dumps({"scenes": [{"id": "41", "shot": "wide", "on_screen": "x"}], "hook_notes": "h"}), {}
     monkeypatch.setattr(stages, "chat", fake_chat)
     out = stages.s2_vision(_Job(), {"breakdown": {"shots": shots}, "dir": tmp_path, "video_md": ""})
-    # 45 frames -> batches of 40 and 5. The 40 is refused (it holds shot 1), so it is retried as 4 parts of 10: only the
-    # part with shot 1 is lost. Calls: 40, 4 parts, 5 = 6; scenes from 3 parts + the batch of 5.
-    assert seen["n"] == 6 and len(out["scenes"]) == 4
+    # 45 frames -> batches of 20, 20 and 5. The first 20 is refused (it holds shot 1), so it is retried as 2 parts of
+    # 10: only the part with shot 1 is lost. Calls: 20, 2 parts, 20, 5 = 5; scenes from 1 part + 2 batches = 3.
+    assert seen["n"] == 5 and len(out["scenes"]) == 3
 
 
 def test_clean_title():
@@ -302,3 +302,13 @@ def test_toon_layers_reads_the_detail_not_just_the_index(tmp_path):
     out = toon_layers(tmp_path, limit=10_000)
     assert out.index("video/content.md") < out.index("video/timeline.md") and "index only" not in out
     assert len(toon_layers(tmp_path, limit=20)) == 20
+
+
+def test_s4_cost_ceiling_still_delivers_prompts(monkeypatch):
+    """A long video can reach the job's cost ceiling after the blueprint is written: S4 must not fail the job."""
+    from pipeline import stages
+    def broke(*a, **k):
+        raise CostLimitExceeded("job cost limit reached")
+    monkeypatch.setattr(stages, "chat", broke)
+    pp = stages.s4_formatting(_Job(), _bp(9))["platform_prompts"]
+    assert len(pp["kling"]) == len(pp["veo3_json"]) == 9 and pp["midjourney_char_refs"] and pp["elevenlabs"]

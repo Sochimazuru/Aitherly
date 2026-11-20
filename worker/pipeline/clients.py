@@ -28,7 +28,7 @@ LOG = logging.getLogger("blueprint.clients")
 # enforced (owner decision). Synthesis goes to Anthropic directly (no Bedrock/Vertex resellers, no other fallback provider).
 NO_TRAINING = {"data_collection": "deny"}
 ROLE_PROVIDER = {"synthesis": {**NO_TRAINING, "only": ["anthropic"], "allow_fallbacks": False}}
-ROLE_PARAMS = {"vision": {"temperature": 0.2, "max_tokens": 4000}, "synthesis": {"temperature": 0.4, "max_tokens": 14000},
+ROLE_PARAMS = {"vision": {"temperature": 0.2, "max_tokens": 8000}, "synthesis": {"temperature": 0.4, "max_tokens": 14000},
                "formatting": {"temperature": 0.3, "max_tokens": 12000, "reasoning": {"effort": "low"}}, "perception": {"temperature": 0.1, "max_tokens": 8000}, "toon": {}}
 
 

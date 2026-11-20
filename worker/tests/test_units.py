@@ -266,7 +266,9 @@ def test_vision_batch_refused_everywhere_is_skipped(monkeypatch, tmp_path):
         return json.dumps({"scenes": [{"id": "41", "shot": "wide", "on_screen": "x"}], "hook_notes": "h"}), {}
     monkeypatch.setattr(stages, "chat", fake_chat)
     out = stages.s2_vision(_Job(), {"breakdown": {"shots": shots}, "dir": tmp_path, "video_md": ""})
-    assert seen["n"] == 2 and out["scenes"] == [{"id": "41", "shot": "wide", "on_screen": "x"}]
+    # 45 frames -> batches of 40 and 5. The 40 is refused (it holds shot 1), so it is retried as 4 parts of 10: only the
+    # part with shot 1 is lost. Calls: 40, 4 parts, 5 = 6; scenes from 3 parts + the batch of 5.
+    assert seen["n"] == 6 and len(out["scenes"]) == 4
 
 
 def test_clean_title():
@@ -276,3 +278,27 @@ def test_clean_title():
     assert clean_title("First line\nsecond line") == "First line"
     long = clean_title("word " * 60)
     assert len(long) <= 120 and long.endswith("…")
+
+
+def test_toon_fast_switches_off_only_the_unused_passes():
+    pytest.importorskip("rea_toon")
+    import rea_toon.subtitles as subtitles
+    from rea_toon.breakdown import motion, scenes, screen_text
+    from pipeline import toon_fast
+    keep = scenes.scenes
+    toon_fast._patch()
+    assert subtitles.extract("x.mp4") == [] and screen_text.screen_text({}, None, None) == 0
+    assert motion.freezes({}, None) == toon_fast.SKIPPED and motion.motions({}, None) == toon_fast.SKIPPED
+    assert scenes.scenes is keep  # the drama layer itself (scenes, beats, cast) is untouched
+
+
+def test_toon_layers_reads_the_detail_not_just_the_index(tmp_path):
+    from pipeline.stages import toon_layers
+    (tmp_path / "VIDEO.md").write_text("index only")
+    assert toon_layers(tmp_path) == "index only"
+    (tmp_path / "video").mkdir()
+    (tmp_path / "video" / "timeline.md").write_text("T")
+    (tmp_path / "video" / "content.md").write_text("C" * 50)
+    out = toon_layers(tmp_path, limit=10_000)
+    assert out.index("video/content.md") < out.index("video/timeline.md") and "index only" not in out
+    assert len(toon_layers(tmp_path, limit=20)) == 20

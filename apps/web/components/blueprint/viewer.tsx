@@ -36,9 +36,9 @@ export function BlueprintViewer({ payload: b, kind, links }: { payload: P; kind:
             <DownloadIcon className="size-3.5" aria-hidden />{label}</a>
         ))}
       </div>
-      <div role="tablist" aria-label="Blueprint sections" className="-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1">
+      <div role="tablist" aria-label="Blueprint sections" className="no-scrollbar -mx-1 flex gap-1 overflow-x-auto overscroll-x-contain border-b border-line px-1">
         {tabs.map(([k, label]) => (
-          <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} data-testid={`tab-${k}`}
+          <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={(e) => { setTab(k); e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" }); }} data-testid={`tab-${k}`}
             className={cx("relative shrink-0 px-3 pb-2.5 pt-1 text-[13.5px] font-medium transition-colors", tab === k ? "text-ink" : "text-muted hover:text-ink")}>
             {label}{tab === k && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-spruce" />}
           </button>

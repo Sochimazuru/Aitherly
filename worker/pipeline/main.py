@@ -19,6 +19,7 @@ from . import storage
 from .clients import CostLimitExceeded, JobBudget, LedgerProxy, ModelError
 from .config import CONFIG, PROMPTS
 from .db import connect, system, tenant
+from .autoscale import BUSY, Presence
 from .stages import COPY, Job, JobRejected, breakdown_payload, s0_ingest, s1_breakdown, s2_perception, s2_toon, s2_vision, s3_synthesis, s4_formatting, s5_package, template
 
 LOG = logging.getLogger("blueprint.worker")
@@ -69,7 +70,13 @@ def process(conn, job_id: str, workspace_id: str, proxy: LedgerProxy) -> None:
     budget = JobBudget(job_id=job_id, workspace_id=workspace_id, recorder=recorder, stage_caps={"toon": CONFIG.toon_cost_limit_usd})
     budget.spent_usd = float(row["cost_usd"] or 0)  # a retried job keeps what it already spent
 
+    timing = {"stage": None, "at": time.monotonic(), "start": time.monotonic()}
+
     def progress(stage: str, label: str, extra: dict | None) -> None:
+        if stage != timing["stage"]:
+            if timing["stage"]:
+                LOG.info("job %s %s took %.0fs", job_id[:8], timing["stage"], time.monotonic() - timing["at"])
+            timing.update(stage=stage, at=time.monotonic())
         with tenant(conn, workspace_id) as c:
             c.execute("UPDATE blueprint.job SET stage = %s, progress = %s, heartbeat_at = now() WHERE id = %s", (stage, json.dumps({"label": label, **(extra or {})}), job_id))
 
@@ -109,6 +116,21 @@ def process(conn, job_id: str, workspace_id: str, proxy: LedgerProxy) -> None:
         shutil.rmtree(work, ignore_errors=True)  # link sources, frames and temporary files never outlive the job
 
 
+def set_preview(conn, job: Job, data: dict) -> None:
+    """Early results for the job page (merged into job.preview). Never fatal."""
+    try:
+        with tenant(conn, job.workspace_id) as cur:
+            cur.execute("UPDATE blueprint.job SET preview = preview || %s::jsonb WHERE id = %s", (json.dumps(data), job.id))
+    except Exception as e:  # noqa: BLE001
+        LOG.warning("preview for %s not saved: %s", job.id, type(e).__name__)
+
+
+def notify(cur, job: Job, title: str, body: str, link: str) -> None:
+    """In-app notification for the person who started the job (the bell in the dashboard)."""
+    cur.execute("INSERT INTO core.notification(workspace_id, user_id, kind, title, body, link) VALUES (%s, %s, %s, %s, %s, %s)",
+                (job.workspace_id, job.user_id, "blueprint.ready" if link.startswith("/dashboard/blueprints/") else "blueprint.failed", title, body, link))
+
+
 def run_stages(conn, job: Job) -> None:
     s0 = s0_ingest(job)
     with tenant(conn, job.workspace_id) as cur:
@@ -122,19 +144,37 @@ def run_stages(conn, job: Job) -> None:
     with tenant(conn, job.workspace_id) as cur:
         cur.execute("INSERT INTO blueprint.analysis(workspace_id, video_id, job_id, kind, video_md, scene_json) VALUES (%s,%s,%s,'tools_only',%s,%s)",
                     (job.workspace_id, job.video_id, job.id, s1["video_md"][:200000], json.dumps({"shots": len(s1["breakdown"].get("shots") or [])})))
+    shots = s1["breakdown"].get("shots") or []
+    dur = float(s0["duration"] or 0)
+    set_preview(conn, job, {"shots": len(shots), "duration_sec": int(dur), "cuts_per_minute": round(len(shots) / (dur / 60), 1) if dur else None,
+                            "avg_shot_sec": round(dur / len(shots), 1) if shots else None,
+                            "speech_lines": len(((s1["breakdown"].get("speech") or {}).get("lines")) or [])})
     if job.mode == "breakdown":
         payload, kind, version = breakdown_payload(job, s1, s0["duration"]), "breakdown", "tools-only"
     else:
         transcript = s2_perception(job, s1)
+        # The drama layer (rea-toon, up to TOON_TIMEOUT_SECONDS) runs alongside the scene pass instead of after it.
+        # Only the main thread writes progress (one database connection).
+        box: dict = {}
+
+        def drama() -> None:
+            try:
+                box["toon"] = s2_toon(job, s0["path"], s1, announce=False)
+            except CostLimitExceeded as e:
+                box["cost"] = e
+            except Exception as e:  # noqa: BLE001  the drama layer is optional
+                LOG.warning("rea-toon layer skipped for %s: %s", job.id, type(e).__name__)
+        side = threading.Thread(target=drama, daemon=True, name="rea-toon")
+        side.start()
         vision = s2_vision(job, s1)
-        toon = None
-        try:
-            toon = s2_toon(job, s0["path"], s1)
-        except CostLimitExceeded:
-            if job.budget.spent_usd >= job.budget.limit_usd:
-                raise
-        except Exception as e:  # noqa: BLE001  the drama layer is optional
-            LOG.warning("rea-toon layer skipped for %s: %s", job.id, type(e).__name__)
+        set_preview(conn, job, {"scenes": [{"at": sc.get("start", ""), "what": sc.get("on_screen") or sc.get("shot") or ""}
+                                           for sc in (vision.get("scenes") or [])[:4] if isinstance(sc, dict)]})
+        if side.is_alive():
+            job.progress("S2", "Reading the characters and the drama", None)
+        side.join()
+        toon = box.get("toon")
+        if "cost" in box and job.budget.spent_usd >= job.budget.limit_usd:
+            raise box["cost"]
         with tenant(conn, job.workspace_id) as cur:
             cur.execute("INSERT INTO blueprint.analysis(workspace_id, video_id, job_id, kind, scene_json) VALUES (%s,%s,%s,'vision',%s)",
                         (job.workspace_id, job.video_id, job.id, json.dumps({"vision": vision, "transcript": transcript})))
@@ -170,6 +210,9 @@ def deliver(conn, job: Job, payload: dict, package: dict, kind: str, version: st
         cur.execute("""UPDATE blueprint.job SET status = %s, stage = 'S6', blueprint_id = %s, delivered_at = now(), error = NULL, claimed_by = NULL WHERE id = %s""",
                     (status, bp_id, job.id))
         drop_upload(cur, job)
+        name = payload["meta"].get("title") or job.title or "your video"
+        notify(cur, job, "Your blueprint is ready" if kind == "blueprint" else "Your breakdown is ready", f"{name}: open it to see the full plan.",
+               f"/dashboard/blueprints/{bp_id}")
         if status == "delivered":
             cur.execute("SELECT blueprint.cache_put(%s, %s, %s, %s, %s, %s, %s)",
                         (s0["sha256"], kind, payload["meta"].get("title") or "", json.dumps(payload), json.dumps(package), version, s0["duration"]))
@@ -208,6 +251,7 @@ def fail(conn, job: Job, message: str, *, retry: bool, keep: float = 0.0, detail
             return
         cur.execute("UPDATE blueprint.job SET status = 'failed', error = %s, claimed_by = NULL, progress = %s WHERE id = %s",
                     (message, json.dumps({"label": message}), job.id))
+        notify(cur, job, "That one didn't make it", f"{message} Any credit it used has been refunded.", "/dashboard")
         refund(cur, job.id, job.charge_source, job.credits_charged, keep=keep)
         drop_upload(cur, job)
 
@@ -242,6 +286,7 @@ def main() -> None:
     proxy = LedgerProxy()
     LOG.info("[blueprint-worker] %s ready (storage %s, cost limit $%.2f, rea-toon %s)", CONFIG.worker_id, CONFIG.storage, CONFIG.job_cost_limit_usd,
              "on" if CONFIG.toon_enabled else "off")
+    Presence(STOP).start()
     last_sweep = 0.0
     while not STOP.is_set():
         try:
@@ -253,7 +298,12 @@ def main() -> None:
             if not claimed:
                 STOP.wait(CONFIG.poll_seconds); continue
             LOG.info("claimed job %s", claimed["job_id"])
-            process(conn, str(claimed["job_id"]), str(claimed["workspace_id"]), proxy)
+            BUSY.set(); started = time.monotonic()
+            try:
+                process(conn, str(claimed["job_id"]), str(claimed["workspace_id"]), proxy)
+            finally:
+                BUSY.clear()
+                LOG.info("job %s finished in %.0fs", str(claimed["job_id"])[:8], time.monotonic() - started)
         except Exception as e:  # noqa: BLE001  keep the loop alive; reconnect on connection loss
             LOG.error("worker loop error: %s", type(e).__name__)
             try:

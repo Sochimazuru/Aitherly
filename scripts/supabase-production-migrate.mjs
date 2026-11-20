@@ -62,6 +62,7 @@ const PINNED = {
   "0024_payment_mode_transition.sql": "4c97b91a81bafaf509270fafce8d1518c331622c6b56d8f3bd6954508c581456",
   "0025_network_fetch_approvals.sql": "b350d666a890084ccbc215266e4aa6e477cde3ef22becb97a6c25efdfed9b1ff",
   "0026_blueprint.sql": "8771ba5e8aa73532d991ef95b19cfc452ab40ba9d6c9f29e87b7c1a46471f77f",
+  "0027_blueprint_queue.sql": "6d6f81c4cc0b954052714515304c814fe91060e9938b12aa8bd47c8238204631",
 };
 const RUNNER_SHA = "efab6fa718c6db0dd6ef8a3d1cfd267462b561e6642f50bff5a2db306a543d48";
 

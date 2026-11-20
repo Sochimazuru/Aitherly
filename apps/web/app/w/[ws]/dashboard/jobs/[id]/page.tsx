@@ -15,7 +15,7 @@ export default async function JobPage({ params }: { params: Promise<{ ws: string
   return (
     <div className="flex flex-col gap-6">
       <PageHeader {...intro("bpJob", { title: job.title || (job.mode === "blueprint" ? "Your blueprint" : "Your breakdown") })} />
-      <JobProgress ws={ws} initial={{ id: job.id, mode: job.mode, status: job.status, stage: job.stage, progress: job.progress, error: job.error, blueprint_id: job.blueprint_id }} />
+      <JobProgress ws={ws} initial={{ id: job.id, mode: job.mode, status: job.status, stage: job.stage, progress: job.progress, error: job.error, blueprint_id: job.blueprint_id, preview: job.preview, queue: job.queue }} />
     </div>
   );
 }

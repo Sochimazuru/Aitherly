@@ -148,7 +148,29 @@ export async function submitJob(tx: Tx, p: Principal, input: { mode: "breakdown"
 
 export interface JobRow { id: string; video_id: string; mode: string; status: string; stage: string | null; progress: { label?: string; done?: number; total?: number };
   error: string | null; credits_charged: string; charge_source: string | null; blueprint_id: string | null; created_at: string; delivered_at: string | null;
-  title: string; duration_sec: number | null; source_kind: string }
+  title: string; duration_sec: number | null; source_kind: string; preview?: JobPreview; claimed_at?: string | null; queue?: QueueInfo | null }
+/** Early results the worker writes as stages finish (migration 0027). */
+export interface JobPreview { shots?: number; duration_sec?: number; cuts_per_minute?: number | null; avg_shot_sec?: number | null; speech_lines?: number;
+  scenes?: { at: string; what: string }[] }
+/** Place in line and a time estimate for a queued or running job. */
+export interface QueueInfo { position: number | null; minutesLeft: number | null; workers: number }
+
+const TYPICAL_SECONDS = { blueprint: 8 * 60, breakdown: 3 * 60 } as const;
+/**
+ * Estimate from blueprint.queue_status: one job per worker instance. A queued job starts when the jobs ahead of it
+ * (plus those running) have cleared the live workers; a running job has the typical duration minus its elapsed time.
+ */
+export function estimateQueue(q: { ahead: number; running: number; workers: number; avg_seconds: number | null }, job: { status: string; mode: string; claimed_at?: string | null },
+  now = Date.now()): QueueInfo {
+  const typical = q.avg_seconds && q.avg_seconds > 0 ? q.avg_seconds : TYPICAL_SECONDS[job.mode === "breakdown" ? "breakdown" : "blueprint"];
+  const workers = Math.max(1, q.workers);
+  if (job.status === "running") {
+    const elapsed = job.claimed_at ? (now - new Date(job.claimed_at).getTime()) / 1000 : 0;
+    return { position: null, minutesLeft: Math.max(1, Math.ceil((typical - elapsed) / 60)), workers };
+  }
+  const rounds = Math.floor((q.ahead + q.running) / workers);
+  return { position: q.ahead + 1, minutesLeft: Math.max(1, Math.ceil(((rounds + 1) * typical) / 60)), workers };
+}
 
 export async function listJobs(tx: Tx, limit = 50) {
   return B(tx)(() => tx.many<JobRow>(`SELECT j.id, j.video_id, j.mode, j.status, j.stage, j.progress, j.error, j.credits_charged, j.charge_source, j.blueprint_id,
@@ -157,8 +179,13 @@ export async function listJobs(tx: Tx, limit = 50) {
 }
 export async function getJob(tx: Tx, id: string) {
   const j = await B(tx)(() => tx.maybe<JobRow>(`SELECT j.id, j.video_id, j.mode, j.status, j.stage, j.progress, j.error, j.credits_charged, j.charge_source, j.blueprint_id,
-      j.created_at, j.delivered_at, v.title, v.duration_sec, v.source_kind FROM blueprint.job j JOIN blueprint.video v ON v.id = j.video_id WHERE j.id = $1`, [id]));
+      j.created_at, j.delivered_at, j.claimed_at, j.preview, v.title, v.duration_sec, v.source_kind FROM blueprint.job j JOIN blueprint.video v ON v.id = j.video_id WHERE j.id = $1`, [id]));
   if (!j) throw new AppError("not_found", "Job not found.");
+  j.queue = null;
+  if (j.status === "queued" || j.status === "running") {
+    const q = await B(tx)(() => tx.maybe<{ ahead: number; running: number; workers: number; avg_seconds: number | null }>("SELECT * FROM blueprint.queue_status($1)", [id]));
+    if (q) j.queue = estimateQueue(q, j);
+  }
   return j;
 }
 

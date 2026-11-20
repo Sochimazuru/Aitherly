@@ -15,6 +15,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 import zipfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
@@ -112,7 +113,11 @@ def s0_ingest(job: Job) -> dict:
     src: Path
     if job.source_kind == "link":
         src = None  # type: ignore[assignment]
-        for attempt in range(2):
+        # curl_cffi (requirements: yt-dlp[curl-cffi]) lets yt-dlp impersonate a browser: TikTok answers 403 to plain
+        # requests from cloud IPs. A short pause before each retry, since its blocks are often momentary.
+        for attempt in range(3):
+            if attempt:
+                time.sleep(2 * attempt)
             r = run(["yt-dlp", "--no-playlist", "--no-progress", "--no-update", "--max-filesize", "500M", "-f", "bv*[height<=720]+ba/b[height<=720]/b",
                      "--merge-output-format", "mp4", "-o", str(job.work / "source.%(ext)s"), job.source_url or ""], timeout=900)
             found = sorted(job.work.glob("source.mp4")) or sorted(p for p in job.work.glob("source.*") if not p.name.endswith((".part", ".ytdl")))

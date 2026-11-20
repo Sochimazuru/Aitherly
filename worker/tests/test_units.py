@@ -210,3 +210,27 @@ def test_markdown_has_how_to_after_edit_notes():
     md = blueprint_markdown(normalize_blueprint(SAMPLE), "blueprint")
     assert md.index("## Edit notes") < md.index("## How to use this blueprint") < md.index("## Regeneration checklist")
     assert "6. Cut it together in CapCut using the edit notes." in md
+
+
+def test_autoscale_decide():
+    from pipeline.autoscale import decide
+    # (queued, running, current, idle minutes, min, max, idle limit) -> instances
+    assert decide(3, 1, 1, 0, 1, 5, 10) == 4          # one instance per job
+    assert decide(9, 1, 2, 0, 1, 5, 10) == 5          # capped at the maximum
+    assert decide(0, 2, 4, 0, 1, 5, 10) == 4          # jobs still running: never shrink under them
+    assert decide(0, 0, 4, 3, 1, 5, 10) == 4          # idle, but not for long enough
+    assert decide(0, 0, 4, 12, 1, 5, 10) == 1         # idle spell over: back to the minimum
+    assert decide(0, 0, 1, 60, 1, 5, 10) == 1         # already at the minimum
+    assert decide(1, 0, 0, 0, 1, 5, 10) == 1
+
+
+def test_autoscale_off_without_settings(monkeypatch):
+    import dataclasses
+    from pipeline import autoscale
+    base = autoscale.CONFIG
+    monkeypatch.setattr(autoscale, "CONFIG", dataclasses.replace(base, autoscale_max=5, render_api_key="", render_service_id="srv-x"))
+    assert not autoscale.enabled()
+    monkeypatch.setattr(autoscale, "CONFIG", dataclasses.replace(base, autoscale_max=5, render_api_key="k", render_service_id="srv-x"))
+    assert autoscale.enabled()
+    monkeypatch.setattr(autoscale, "CONFIG", dataclasses.replace(base, autoscale_max=1, render_api_key="k", render_service_id="srv-x"))
+    assert not autoscale.enabled()

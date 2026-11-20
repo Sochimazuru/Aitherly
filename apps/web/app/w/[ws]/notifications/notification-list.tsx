@@ -56,7 +56,7 @@ export function NotificationList({ ws, initial, unread, filtered }: { ws: string
           {items.map((n) => (
             <li key={n.id} className={cx("group relative flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-surface-2", !n.read_at && "bg-white/[0.025]")} data-unread={!n.read_at}>
               <span className={cx("mt-1.5 size-2 shrink-0 rounded-full", DOT[n.kind] ?? "bg-faint", n.read_at && "opacity-30")} aria-hidden="true" />
-              <Link href={n.link ? `/app${n.link}` : "/app"} onClick={() => open(n)} className="flex min-w-0 flex-1 flex-col gap-0.5 after:absolute after:inset-0 after:content-['']">
+              <Link href={n.link?.startsWith("/dashboard") ? n.link : n.link ? `/app${n.link}` : "/dashboard"} onClick={() => open(n)} className="flex min-w-0 flex-1 flex-col gap-0.5 after:absolute after:inset-0 after:content-['']">
                 <span className={cx("text-sm", n.read_at ? "text-ink-2" : "font-medium text-ink")}>{!n.read_at && <span className="sr-only">Unread: </span>}{n.title}</span>
                 {n.body && <span className="text-[13px] leading-5 text-muted">{n.body}</span>}
                 <span className="caption mt-0.5">{timeAgo(n.created_at)}</span>

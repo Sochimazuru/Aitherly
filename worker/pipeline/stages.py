@@ -16,6 +16,7 @@ import re
 import shutil
 import subprocess
 import zipfile
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
@@ -200,32 +201,45 @@ def s2_vision(job: Job, s1: dict) -> dict:
         if p.exists():
             frames.append((str(s.get("index", i + 1)), mmss(s.get("start", 0)), p))
     body, version, _ = template("vision-scenes")
-    scenes: list[dict] = []; hook = ""
     batches = [frames[i:i + 40] for i in range(0, len(frames), 40)] or [[]]
-    for b, batch in enumerate(batches):
-        done = min(len(frames), (b + 1) * 40)
-        job.progress("S2", f"Taking it apart… scene {done} of {len(frames)}.", {"done": done, "total": len(frames)})
+
+    def one(batch: list[tuple[str, str, Path]]) -> dict:
         content: list[dict] = [{"type": "text", "text": "Offline structural analysis (context):\n" + s1["video_md"][:6000]}]
         for sid, at, p in batch:
             content += [{"type": "text", "text": f"Shot {sid} at {at}"}, {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{_frame_b64(p)}"}}]
         text, _ = chat(job.budget, "vision", "vision", [{"role": "system", "content": body}, {"role": "user", "content": content}],
                        json_mode=True, template="vision-scenes", version=version)
         try:
-            out = parse_json(text)
-            scenes += out.get("scenes") or []
-            hook = hook or out.get("hook_notes") or ""
+            return parse_json(text)
         except ValueError:
-            LOG.warning("vision batch %s returned no JSON for job %s", b, job.id)
+            LOG.warning("vision batch returned no JSON for job %s", job.id)
+            return {}
+
+    # Batches go out in parallel (network-bound); progress is written here, on the calling thread, as each returns.
+    results: list[dict] = [{}] * len(batches)
+    job.progress("S2", f"Taking it apart… scene 0 of {len(frames)}.", {"done": 0, "total": len(frames)})
+    with ThreadPoolExecutor(max_workers=min(3, len(batches))) as pool:
+        futures = {pool.submit(one, b): i for i, b in enumerate(batches)}
+        done = 0
+        for f in as_completed(futures):
+            results[futures[f]] = f.result()
+            done += len(batches[futures[f]])
+            job.progress("S2", f"Taking it apart… scene {done} of {len(frames)}.", {"done": done, "total": len(frames)})
+    scenes: list[dict] = []; hook = ""
+    for out in results:
+        scenes += out.get("scenes") or []
+        hook = hook or out.get("hook_notes") or ""
     return {"scenes": scenes, "hook_notes": hook}
 
 
-def s2_toon(job: Job, video: Path, s1: dict) -> dict | None:
+def s2_toon(job: Job, video: Path, s1: dict, announce: bool = True) -> dict | None:
     """Drama layer (characters, speakers, beats, emotion) with rea-toon. Consent-gated, stage-capped, never fatal.
     rea-toon reuses S1's rea-video breakdown (it skips its own survey/decompose when decomp/breakdown.json exists), so the
     video is decomposed once per job."""
     if not CONFIG.toon_enabled or not job.toon_route:
         return None
-    job.progress("S2", "Reading the characters and the drama", None)
+    if announce:  # off when it runs alongside the scene pass (another thread owns progress)
+        job.progress("S2", "Reading the characters and the drama", None)
     base = job.toon_route(job.budget)
     work = job.work / "toon"
     shutil.copytree(s1["dir"], work / "decomp", dirs_exist_ok=True)

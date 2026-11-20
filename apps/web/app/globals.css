@@ -289,3 +289,7 @@ html { scroll-padding-top: 88px; }
 /* One-workspace diagram: the connectors flow gently towards the centre. */
 @keyframes orbit-flow { to { stroke-dashoffset: -12; } }
 @media (prefers-reduced-motion: no-preference) { .orbit-line { animation: orbit-flow 3s linear infinite; } }
+
+/* Horizontal tab rows: scrollable by touch, trackpad and wheel, without a visible scrollbar. */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

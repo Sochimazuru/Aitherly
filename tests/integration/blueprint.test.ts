@@ -172,3 +172,47 @@ describe("library, deletion and isolation", () => {
     expect(swept.find((r) => r.job_id === job.jobId)?.new_status).toBe("queued");
   });
 });
+
+describe("launch queue (migration 0027)", () => {
+  it("paid blueprints are claimed before free breakdowns; place in line follows that order", async () => {
+    await owner((c) => c.query("UPDATE blueprint.job SET status = 'cancelled' WHERE status IN ('queued', 'running')"));
+    const T = await newTenant(); await grant(T, 3);
+    const free1 = await tx(T, async (x) => blueprint.submitJob(x, T.p, { mode: "breakdown", videoId: await uploaded(T) }));
+    const paid = await tx(T, async (x) => blueprint.submitJob(x, T.p, { mode: "blueprint", videoId: await uploaded(T) }));
+    const free2 = await tx(T, async (x) => blueprint.submitJob(x, T.p, { mode: "breakdown", videoId: await uploaded(T) }));
+    const place = async (id: string) => (await tx(T, (x) => blueprint.getJob(x, id))).queue?.position;
+    expect([await place(paid.jobId), await place(free1.jobId), await place(free2.jobId)]).toEqual([1, 2, 3]);
+
+    // Another workspace learns nothing about this job.
+    const O = await newTenant();
+    expect(await as(O, "app_blueprint", (x) => x.many("SELECT * FROM blueprint.queue_status($1)", [paid.jobId]))).toEqual([]);
+
+    const claim = () => owner((c) => c.query<{ job_id: string }>("SELECT * FROM blueprint.claim_job('it-worker')")).then((r) => r.rows[0]?.job_id);
+    expect(await claim()).toBe(paid.jobId);
+    expect(await claim()).toBe(free1.jobId);
+    const running = await tx(T, (x) => blueprint.getJob(x, paid.jobId));
+    expect(running.queue?.position).toBeNull();
+    expect(running.queue?.minutesLeft).toBeGreaterThan(0);
+    await owner((c) => c.query("UPDATE blueprint.job SET status = 'cancelled' WHERE status IN ('queued', 'running')"));
+  });
+
+  it("worker presence counts live instances and names one leader", async () => {
+    await owner((c) => c.query("DELETE FROM blueprint.worker_presence"));
+    const beat = (id: string, leaving = false) => owner((c) => c.query("SELECT blueprint.worker_beat($1, false, $2)", [id, leaving]));
+    await beat("w-b"); await beat("w-a");
+    const depth = () => owner((c) => c.query("SELECT * FROM blueprint.queue_depth()")).then((r) => r.rows[0]);
+    expect(await depth()).toMatchObject({ workers: 2, leader: "w-a" });
+    await beat("w-a", true);
+    expect(await depth()).toMatchObject({ workers: 1, leader: "w-b" });
+    await owner((c) => c.query("DELETE FROM blueprint.worker_presence"));
+  });
+
+  it("time estimate: one job per worker, typical duration from delivered jobs", () => {
+    const q = blueprint.estimateQueue({ ahead: 3, running: 2, workers: 2, avg_seconds: 300 }, { status: "queued", mode: "blueprint" });
+    expect(q).toEqual({ position: 4, minutesLeft: 15, workers: 2 });
+    expect(blueprint.estimateQueue({ ahead: 0, running: 0, workers: 1, avg_seconds: null }, { status: "queued", mode: "blueprint" }).minutesLeft).toBe(8);
+    const now = Date.parse("2026-11-20T10:05:00Z");
+    expect(blueprint.estimateQueue({ ahead: 0, running: 1, workers: 1, avg_seconds: 420 }, { status: "running", mode: "blueprint", claimed_at: "2026-11-20T10:00:00Z" }, now))
+      .toEqual({ position: null, minutesLeft: 2, workers: 1 });
+  });
+});

@@ -121,6 +121,10 @@ test("sample blueprint: How to use tab comes right after Edit Notes", async ({ p
   await page.goto("/sample");
   const tabs = await page.getByRole("tab").allInnerTexts();
   expect(tabs.indexOf("How to use")).toBe(tabs.indexOf("Edit Notes") + 1);
+  // The tab row scrolls sideways (phones) without showing a scrollbar.
+  const row = page.getByRole("tablist", { name: "Blueprint sections" });
+  await expect(row).toHaveCSS("scrollbar-width", "none");
+  await expect(row).toHaveCSS("overflow-x", "auto");
   await page.getByTestId("tab-howto").click();
   await expect(page.getByTestId("how-to-use").locator("li")).toHaveCount(6);
   await expect(page.getByTestId("how-to-use")).toContainText("Cut it together in CapCut using the edit notes.");

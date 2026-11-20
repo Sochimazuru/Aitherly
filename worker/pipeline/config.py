@@ -37,6 +37,13 @@ class Config:
     toon_timeout_seconds: int = field(default_factory=lambda: int(os.getenv("TOON_TIMEOUT_SECONDS", "300")))
     poll_seconds: float = field(default_factory=lambda: float(os.getenv("POLL_SECONDS", "3")))
     call_timeout: int = field(default_factory=lambda: int(os.getenv("AI_TIMEOUT_SECONDS", "120")))
+    # Autoscaling (worker/pipeline/autoscale.py): off unless AUTOSCALE_MAX > AUTOSCALE_MIN and a Render API key is set.
+    # RENDER_SERVICE_ID is injected by Render into every running service.
+    autoscale_min: int = field(default_factory=lambda: int(os.getenv("AUTOSCALE_MIN", "1")))
+    autoscale_max: int = field(default_factory=lambda: int(os.getenv("AUTOSCALE_MAX", "1")))
+    autoscale_idle_minutes: float = field(default_factory=lambda: float(os.getenv("AUTOSCALE_IDLE_MINUTES", "10")))
+    render_api_key: str = field(default_factory=lambda: os.getenv("RENDER_API_KEY", ""))
+    render_service_id: str = field(default_factory=lambda: os.getenv("RENDER_SERVICE_ID", ""))
     max_duration_sec: int = 20 * 60
     min_duration_sec: int = 60
     toon_enabled: bool = field(default_factory=lambda: (VENDOR / "CONSENT-rea-toon.md").exists() and os.getenv("TOON_ENABLED", "true") == "true")

@@ -244,6 +244,9 @@ def extract_frame(path: str | Path, t: float, out_path: str | Path, width: int |
     return out_path
 
 
+SELECT_CHUNK = 64  # frames per ffmpeg select expression (see extract_frames)
+
+
 def extract_frames(path: str | Path, picks: list[tuple[int, str | Path]], width: int | None = None) -> list[Path]:
     """Frames by index (decode order, as the frame track counts them) to JPEG files, all from one decode: the same
     pictures extract_frame writes for those frames, without a seek and a decode from the key frame before each."""
@@ -255,20 +258,26 @@ def extract_frames(path: str | Path, picks: list[tuple[int, str | Path]], width:
     order = sorted(by_frame)
     tmp = Path(tempfile.mkdtemp(prefix="rea_frames_"))
     try:
-        sel = "+".join(f"eq(n\\,{n})" for n in order)
-        vf = f"select='{sel}'" + (f",scale={width}:-2" if width else "")
-        cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(path), "-vf", vf, *passthrough_args(), "-q:v", "2", str(tmp / "f_%06d.jpg")]
-        _run_ffmpeg(cmd, f"{len(order)} frames")
-        got = sorted(tmp.glob("f_*.jpg"))
         written = []
-        for k, n in enumerate(order):
-            for out in by_frame[n]:
-                out.parent.mkdir(parents=True, exist_ok=True)
-                src = got[min(k, len(got) - 1)] if got else None
-                if src is None:
-                    continue
-                shutil.copyfile(src, out)
-                written.append(out)
+        # One select expression per SELECT_CHUNK frames: ffmpeg cannot initialise a select filter of a few hundred
+        # eq() terms ("Error initializing filters ... Cannot allocate memory", seen at 188 frames on a 4-minute video).
+        for c in range(0, len(order), SELECT_CHUNK):
+            part = order[c:c + SELECT_CHUNK]
+            d = tmp / f"c{c // SELECT_CHUNK:04d}"
+            d.mkdir()
+            sel = "+".join(f"eq(n\\,{n})" for n in part)
+            vf = f"select='{sel}'" + (f",scale={width}:-2" if width else "")
+            cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(path), "-vf", vf, *passthrough_args(), "-q:v", "2", str(d / "f_%06d.jpg")]
+            _run_ffmpeg(cmd, f"{len(part)} frames")
+            got = sorted(d.glob("f_*.jpg"))
+            for k, n in enumerate(part):
+                for out in by_frame[n]:
+                    out.parent.mkdir(parents=True, exist_ok=True)
+                    src = got[min(k, len(got) - 1)] if got else None
+                    if src is None:
+                        continue
+                    shutil.copyfile(src, out)
+                    written.append(out)
         return written
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

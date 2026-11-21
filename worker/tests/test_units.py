@@ -137,7 +137,8 @@ def test_package_projections_escape_and_include_sections():
 def test_templates_are_versioned_files():
     for name in ("transcript", "vision-scenes", "retention-synthesis", "platform-formatting"):
         body, version, sha = template(name)
-        assert version == "v1" and len(body) > 100 and len(sha) == 64
+        files = sorted((Path(__file__).parent.parent / "prompts").glob(f"{name}.v*.md"))
+        assert version == files[-1].stem.split(".")[-1] and len(body) > 100 and len(sha) == 64  # front matter matches the file name
 
 
 def test_sniff_rejects_non_video(tmp_path):
@@ -313,3 +314,14 @@ def test_s4_cost_ceiling_still_delivers_prompts(monkeypatch):
     monkeypatch.setattr(stages, "chat", broke)
     pp = stages.s4_formatting(_Job(), _bp(9))["platform_prompts"]
     assert len(pp["kling"]) == len(pp["veo3_json"]) == 9 and pp["midjourney_char_refs"] and pp["elevenlabs"]
+
+
+def test_plan_parts_long_shots_seen_in_parts():
+    from pipeline.stages import plan_parts, MAX_PARTS
+    shots = [{"start": 0, "duration": 2.0}, {"start": 2, "duration": 17.4}, {"start": 19.4, "duration": 60}]
+    plan = plan_parts(shots)
+    assert plan[0] == []                                   # a short shot: its keyframe only
+    assert len(plan[1]) == 5 and all(2 < t < 19.4 for t in plan[1])
+    assert len(plan[2]) == MAX_PARTS and plan[2] == sorted(plan[2])
+    tight = plan_parts([{"start": i * 20, "duration": 20} for i in range(60)], budget=130)
+    assert sum(max(1, len(w)) for w in tight) <= 130 and all(len(w) >= 2 for w in tight)

@@ -21,7 +21,7 @@ from .clients import CostLimitExceeded, JobBudget, LedgerProxy, ModelError
 from .config import CONFIG, PROMPTS
 from .db import connect, system, tenant
 from .autoscale import BUSY, Presence
-from .stages import COPY, clean_title, Job, JobRejected, breakdown_payload, s0_ingest, s1_breakdown, s2_perception, s2_toon, s2_vision, s3_synthesis, s4_formatting, s5_package, template
+from .stages import COPY, PIPELINE, clean_title, Job, JobRejected, breakdown_payload, s0_ingest, s1_breakdown, s2_perception, s2_toon, s2_vision, s3_synthesis, s4_formatting, s5_package, template
 
 LOG = logging.getLogger("blueprint.worker")
 STOP = threading.Event()
@@ -266,6 +266,8 @@ def deliver_from_cache(conn, job: Job, sha: str) -> bool:
         hit = cur.fetchone()
     if not hit or not hit.get("payload"):
         return False
+    if job.mode == "blueprint" and PIPELINE not in (hit.get("version") or ""):
+        return False  # made by an older analysis: analyse again rather than hand out the weaker blueprint
     base = f"{job.workspace_id}/{job.video_id}/{job.id}"
     package = {}
     try:

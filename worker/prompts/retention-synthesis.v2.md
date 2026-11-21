@@ -1,6 +1,6 @@
 ---
 name: retention-synthesis
-version: v1
+version: v2
 stage: synthesis
 ---
 You are a senior story editor for faceless YouTube/TikTok channels (folktales, Nollywood recaps, relationship stories,
@@ -15,7 +15,7 @@ transcript (for structure and pacing only).
 Return ONE JSON object, exactly this shape:
 {
  "meta": {"title": "<descriptive working title, not the original's>", "niche": "<one of the niches above or 'other'>", "duration_sec": <number>,
-          "language": "<ISO>", "summary": "<2–3 sentences: what kind of video this is and why it works>", "template_version": "retention-synthesis v1"},
+          "language": "<ISO>", "summary": "<2–3 sentences: what kind of video this is and why it works>", "template_version": "retention-synthesis v2"},
  "retention": {"hook_pattern": "<the hook technique in the first 5–15 s and how to reuse it>",
    "open_loops": [{"at": "<mm:ss>", "setup": "<question or promise raised>", "payoff": "<when/how it is paid off>"}],
    "pacing": {"avg_shot_sec": <number>, "cuts_per_minute": <number>, "map": [{"at": "<mm:ss>", "beat": "<what happens structurally>", "energy": "<low|rising|peak|falling>"}]}},
@@ -30,5 +30,9 @@ Return ONE JSON object, exactly this shape:
  "edit_notes": ["<cutting, music, sound, captions, transitions>"],
  "regeneration_checklist": ["<if a generation fails, which parameter to change first>"]
 }
-Leave platform_prompts empty; a later step fills it. Every scene in the scene list must appear in "scenes" in order.
+Leave platform_prompts empty; a later step fills it. Every scene in the scene list must appear in "scenes" in order,
+with its id: a long shot seen in parts (ids "21.1", "21.2" …) stays split, one scene per part.
+"on_screen" is what a video tool will be asked to generate, so keep it concrete: the place, the action, the dominant
+colours and the look of the reference, with [placeholders] only for what the creator swaps for their own story
+("[your hero] rolls down a sunny hillside staircase in a pram, pale-blue city behind").
 Be specific and practical. No income claims, no promises that the result will match the reference.

@@ -189,7 +189,7 @@ def s1_breakdown(job: Job, video: Path) -> dict:
         p = out / "video" / name
         if p.exists():
             layers += f"\n\n<!-- {name} -->\n" + p.read_text(encoding="utf-8")
-    return {"dir": out, "breakdown": breakdown, "video_md": video_md, "layers": layers}
+    return {"dir": out, "breakdown": breakdown, "video_md": video_md, "layers": layers, "video": video}
 
 
 def breakdown_payload(job: Job, s1: dict, duration: int) -> dict:
@@ -222,17 +222,54 @@ def s2_perception(job: Job, s1: dict) -> dict:
             "segments": [{"start": mmss(l.get("start", 0)), "end": mmss(l.get("end", 0)), "text": l.get("text", "")} for l in lines[:400]]}
 
 
+# Bumped when the analysis itself improves: cached blueprints made before it are not reused (main.deliver_from_cache).
+PIPELINE = "p2-long-shots"
+
 VISION_BATCH = 20  # frames per scene-analysis call (40 often came back refused or cut off on long videos)
 SPLIT_FRAMES = 10  # a refused vision batch is retried in parts of this many frames
+LONG_SHOT = 5.0    # a shot longer than this is seen in parts: one keyframe hides a long camera move through several places
+PART_SEC = 3.5     # one look per this many seconds of a long shot …
+MAX_PARTS = 6      # … up to this many per shot
+FRAME_BUDGET = 160  # frames sent to the vision model per video, all shots and parts together
+
+
+def plan_parts(shots: list[dict], budget: int = FRAME_BUDGET) -> list[list[float]]:
+    """For each shot, the times (seconds) to look at it. A short shot: its keyframe only ([]). A long shot (a continuous
+    camera move, common in animation, travel and vlogs) gets a look every PART_SEC seconds, so each place and action
+    it passes through is described instead of only the first. Trimmed evenly to stay inside the frame budget."""
+    want = []
+    for s in shots:
+        start, dur = float(s.get("start") or 0), float(s.get("duration") or 0)
+        n = min(MAX_PARTS, max(2, round(dur / PART_SEC))) if dur > LONG_SHOT else 0
+        want.append([round(start + dur * (k + 0.5) / n, 2) for k in range(n)])
+    while sum(max(1, len(w)) for w in want) > budget and any(len(w) > 2 for w in want):
+        i = max(range(len(want)), key=lambda j: len(want[j]))  # thin the longest first
+        s, n = shots[i], len(want[i]) - 1
+        start, dur = float(s.get("start") or 0), float(s.get("duration") or 0)
+        want[i] = [round(start + dur * (k + 0.5) / n, 2) for k in range(n)]
+    return want
+
+
+def _part_frame(video: Path, at: float, dest: Path) -> Path | None:
+    run(["ffmpeg", "-v", "error", "-y", "-ss", f"{at:.2f}", "-i", str(video), "-frames:v", "1", "-vf", "scale=768:-2", "-q:v", "4", str(dest)], timeout=60)
+    return dest if dest.exists() else None
 
 
 def s2_vision(job: Job, s1: dict) -> dict:
-    shots = s1["breakdown"].get("shots") or []
+    shots = (s1["breakdown"].get("shots") or [])[:120]
     frames: list[tuple[str, str, Path]] = []
-    for i, s in enumerate(shots[:120]):
+    parts_dir = s1["dir"] / "parts"; parts_dir.mkdir(exist_ok=True)
+    video = s1.get("video")
+    for i, (s, times) in enumerate(zip(shots, plan_parts(shots))):
+        sid = str(s.get("index", i + 1))
         p = s1["dir"] / "shots" / f"{s.get('id') or f'shot_{i + 1:03d}'}.jpg"
-        if p.exists():
-            frames.append((str(s.get("index", i + 1)), mmss(s.get("start", 0)), p))
+        got = [(f"{sid}.{k + 1}", t, _part_frame(video, t, parts_dir / f"{sid}_{k + 1}.jpg")) for k, t in enumerate(times)] if times and video else []
+        got = [(label, t, f) for label, t, f in got if f]
+        if got:
+            n = len(got)
+            frames += [(f"{sid}, part {k + 1} of {n} (id {label})", mmss(t), f) for k, (label, t, f) in enumerate(got)]
+        elif p.exists():
+            frames.append((sid, mmss(s.get("start", 0)), p))
     body, version, _ = template("vision-scenes")
     batches = [frames[i:i + VISION_BATCH] for i in range(0, len(frames), VISION_BATCH)] or [[]]
 
@@ -340,7 +377,7 @@ def s3_synthesis(job: Job, s1: dict, vision: dict, transcript: dict, toon: dict 
         text, _ = chat(job.budget, "synthesis", "synthesis", messages, json_mode=True, template="retention-synthesis", version=version)
         bp = normalize_blueprint(parse_json(text))
         validate_blueprint(bp)
-    bp["meta"]["template_version"] = f"retention-synthesis {version}"
+    bp["meta"]["template_version"] = f"retention-synthesis {version} {PIPELINE}"
     bp["meta"]["duration_sec"] = duration
     return bp
 

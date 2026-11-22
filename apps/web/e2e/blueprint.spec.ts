@@ -20,6 +20,11 @@ test("home uses the Blueprint copy, CTA leads to sign-up, and no forbidden langu
   expect(await video.getAttribute("src")).toBeNull();
   await video.scrollIntoViewIfNeeded();
   await expect(video).toHaveAttribute("src", "/media/blueprint-demo.mp4");
+  // The remake split screen sits just under the hero and loads early, so it is ready when it scrolls in.
+  // (Playback itself is checked in real Chrome: the test browser has no H.264 decoder.)
+  const remake = page.getByTestId("remake-video");
+  await remake.scrollIntoViewIfNeeded();
+  await expect(remake).toHaveAttribute("src", "/media/spring-remake.mp4");
   const text = await page.locator("body").innerText();
   for (const f of FORBIDDEN) expect(text).not.toMatch(f);
   await page.getByRole("link", { name: "Start blueprinting" }).first().click();

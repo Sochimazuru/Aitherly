@@ -387,3 +387,93 @@ def test_synthesis_has_room_and_time():
     from pipeline.clients import ROLE_PARAMS, ROLE_TIMEOUT, finish_reason
     assert ROLE_PARAMS["synthesis"]["max_tokens"] >= 32000 and ROLE_TIMEOUT["synthesis"] >= 300
     assert finish_reason({"choices": [{"finish_reason": "length"}]}) == "length" and finish_reason({}) == ""
+
+
+def test_camera_words_from_measured_motion():
+    from pipeline.stages import camera_words
+    assert camera_words(None) is None and camera_words({"motion_pairs": 0}) is None
+    st = camera_words({"motion_pairs": 20, "camera": "static_with_subject_motion", "local_motion_ratio": 0.1})
+    assert st["text"] == "static camera" and not st["moving"] and st["subject_motion"] == 0.1
+    # image content moves up and shrinks: the camera cranes down and pulls back (Spring 6:25)
+    cd = camera_words({"motion_pairs": 20, "camera": "smooth_move", "zoom_per_s": -0.05, "pan_px_per_s": 30, "pan_dir_deg": -90})
+    assert "crane down" in cd["text"] and "pull back" in cd["text"] and cd["moving"]
+    # content moves left: the camera tracks right
+    assert "track right" in camera_words({"motion_pairs": 9, "camera": "smooth_move", "pan_px_per_s": 100, "pan_dir_deg": 180})["text"]
+
+
+def test_scene_risk_levels_and_tips():
+    from pipeline.stages import scene_risk
+    assert scene_risk({"cast": ["A"]}, {"moving": False, "speed": 0, "subject_motion": 0.01, "text": "static camera"}, [])["level"] == "low"
+    r = scene_risk({"cast": ["A", "B", "C"], "duration": 3}, {"moving": True, "speed": 0.06, "subject_motion": 0.02, "text": "steady crane down"}, ["hands_props"])
+    assert r["level"] == "medium" and any("crane down" in x for x in r["reasons"]) and len(r["tips"]) == 3 and "Kling 3" in r["tools"]
+    assert scene_risk({}, None, ["lip_sync"])["level"] == "high"
+    slow = {"moving": True, "speed": 0.03, "subject_motion": 0.01, "text": "slow push in", "kind": "smooth_move"}
+    assert scene_risk({}, slow, [])["level"] == "low"                                      # slow moves: models handle them
+    assert scene_risk({}, {**slow, "speed": 0.2, "text": "steady track right"}, [])["level"] == "medium"
+    assert scene_risk({}, {**slow, "speed": 0.5, "text": "fast track right"}, [])["level"] == "high"
+
+
+def test_action_views_only_for_moving_short_shots():
+    from pipeline.stages import action_views
+    shots = [{"start": 0, "duration": 3, "features": {"local_motion_ratio": 0.2}}, {"start": 3, "duration": 3, "features": {"local_motion_ratio": 0.01}},
+             {"start": 6, "duration": 12, "features": {"local_motion_ratio": 0.3}}]
+    out = action_views(shots, [[], [], [8.0, 12.0]], 10)
+    assert out[0] == [0.45, 2.55] and out[1] == [] and out[2] == []
+    assert action_views(shots, [[], [], []], 1) == [[], [], []]           # no frame budget left
+
+
+def test_measured_camera_and_risk_applied_to_scenes():
+    from pipeline.stages import apply_measured_camera
+    shots = [{"index": 1, "start": 0, "duration": 3, "features": {"motion_pairs": 9, "camera": "smooth_move", "zoom_per_s": -0.05, "pan_px_per_s": 30, "pan_dir_deg": -90}}]
+    scenes = [{"id": "1", "cast": ["Girl"]}, {"id": "9"}]
+    apply_measured_camera(scenes, shots, [{"id": "1", "flags": ["hands_props"]}])
+    assert "crane down" in scenes[0]["camera_measured"] and scenes[0]["risk"]["level"] == "medium"
+    assert "camera_measured" not in scenes[1] and scenes[1]["risk"]["level"] == "low"
+
+
+def test_tool_clip_lengths_never_longer_than_needed():
+    from pipeline.stages import tool_plan, TOOL_LENGTHS
+    assert tool_plan(3.4, TOOL_LENGTHS["kling"]) == [5] and tool_plan(3.4, TOOL_LENGTHS["veo3"]) == [4] and tool_plan(3.4, TOOL_LENGTHS["hailuo"]) == [6]
+    assert tool_plan(7.5, TOOL_LENGTHS["veo3"]) == [8] and tool_plan(17.4, TOOL_LENGTHS["kling"]) == [10, 10] and tool_plan(17.4, TOOL_LENGTHS["veo3"]) == [6, 6, 6]
+    assert tool_plan(None, TOOL_LENGTHS["kling"]) == [5]
+
+
+def test_camera_in_each_tools_words():
+    from pipeline.stages import camera_for_tools
+    c = camera_for_tools("steady crane down while steady pull back")
+    assert c["kling"] == "steady camera cranes down while steady camera pulls back"
+    assert "pedestal down" in c["veo3"] and "dolly out" in c["veo3"] and c["hailuo"] == "[Pedestal down] [Pull out]"
+    assert camera_for_tools("static camera")["hailuo"] == "[Static shot]" and camera_for_tools(None) is None
+
+
+def test_measured_facts_enforced_in_tool_prompts():
+    from pipeline.stages import enforce_tool_fields
+    scenes = [{"duration": 3.4, "camera_by_tool": {"kling": "k", "veo3": "dolly out", "hailuo": "[Pull out]"}, "tool_clips": {"kling": [5], "veo3": [4], "hailuo": [6]}}]
+    pp = {"veo3_json": [{"prompt": {"camera": "static", "duration_sec": 8}}], "hailuo": ["girl walks"], "kling": ["girl walks. Duration: 8 seconds."]}
+    enforce_tool_fields(scenes, pp)
+    assert pp["veo3_json"][0]["prompt"]["camera"].startswith("dolly out") and pp["veo3_json"][0]["prompt"]["duration_sec"] == 4
+    assert pp["hailuo"][0] == "[Pull out] girl walks" and pp["kling"][0] == "girl walks. 5 s (trim to 3.4 s)"
+
+
+def test_duplicate_scene_ids_merge_into_one():
+    from pipeline.stages import merge_duplicate_scenes
+    bp = {"scenes": [{"id": "14", "on_screen": "x"}, {"id": "15", "on_screen": "She looks down at the seedling.", "cast": ["Girl"]},
+                     {"id": "15", "on_screen": "She lifts the staff high.", "cast": ["Girl", "Dog"]}]}
+    assert merge_duplicate_scenes(bp) == 1
+    assert [s["id"] for s in bp["scenes"]] == ["14", "15"]
+    assert bp["scenes"][1]["on_screen"] == "She looks down at the seedling; then she lifts the staff high." and bp["scenes"][1]["cast"] == ["Girl", "Dog"]
+
+
+def test_vision_flags_combine_duplicates_and_count_held_props():
+    from pipeline.stages import vision_flags
+    f = vision_flags([{"id": "15", "flags": ["text_on_screen"]}, {"id": "15", "flags": [], "held_props": ["girl: wooden staff, right hand"]},
+                      {"id": "3", "held_props": [""]}])
+    assert f["15"] == ["text_on_screen", "hands_props"] and f["3"] == []
+
+
+def test_analyst_notes_never_reach_prompts():
+    from pipeline.stages import strip_notes
+    assert strip_notes("girl, bun with antler-like shapes [uncertain], red top") == "girl, bun with antler-like shapes, red top"
+    assert strip_notes({"kling": ["dog, red collar [uncertain: maybe orange]."]}) == {"kling": ["dog, red collar."]}
+    assert strip_notes("[Uncertain alternate read of the final shot] Close-up from behind") == "Close-up from behind"
+    assert strip_notes("[small green objects on the floor]") == "[small green objects on the floor]"   # real placeholders stay

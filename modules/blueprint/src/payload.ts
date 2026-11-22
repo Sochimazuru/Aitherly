@@ -39,9 +39,19 @@ export function blueprintMarkdown(raw: unknown): string {
   for (const s of b.script_skeleton) { L.push(`### ${s.section}`, s.purpose, ...s.beats.map((x) => `- ${x}`), ""); }
   L.push("## Character bible", "");
   for (const c of b.characters) L.push(`### ${c.name} (${c.role})`, `Look: ${c.look}`, `Wardrobe: ${c.wardrobe}`, `Voice: ${c.voice}`, "", "```", c.consistency_prompt, "```", "");
+  const st = b.style as Record<string, unknown>;
+  const card = ["render", "proportions", "shading", "lighting", "lens", "motion_feel"].filter((k) => typeof st[k] === "string" && st[k]);
+  if (card.length) L.push("## Style card", "", ...card.map((k) => `- **${k.replace("_", " ")}:** ${String(st[k])}`), "");
   if (b.style.palette.length) L.push("## Colour palette (measured from the video)", "", ...b.style.palette.map((c) => `- ${c.name} \`${c.hex}\` · ${Math.round(c.share * 100)}%${c.role === "accent" ? " (accent)" : ""}`), "");
-  L.push("## Scenes and shot list", "", "| # | Start | Length | Shot | Motion | On screen | Cast | Narration |", "|---|---|---|---|---|---|---|---|");
-  for (const s of b.scenes) L.push(`| ${s.id} | ${s.start} | ${s.duration ?? ""} | ${s.shot} | ${s.motion} | ${s.on_screen} | ${s.cast.join(", ")} | ${s.narration_summary} |`.replace(/\n/g, " "));
+  type Risk = { level?: string; reasons?: string[]; tips?: string[]; tools?: string };
+  const risky = b.scenes.filter((s) => ["medium", "high"].includes(((s as { risk?: Risk }).risk ?? {}).level ?? ""));
+  if (b.scenes.some((s) => (s as { risk?: Risk }).risk)) {
+    L.push("## Retake risk", "", `${b.scenes.length - risky.length} of ${b.scenes.length} scenes should work on the first take.`, "");
+    for (const s of risky) { const r = (s as { risk?: Risk }).risk ?? {}; L.push(`- **${s.id}** (${r.level}): ${(r.reasons ?? []).join(", ")}. ${(r.tips ?? []).join(" ")} ${r.tools ?? ""}`); }
+    L.push("");
+  }
+  L.push("## Scenes and shot list", "", "| # | Start | Length | Shot | Camera (measured) | On screen | Cast | Retake risk | Narration |", "|---|---|---|---|---|---|---|---|---|");
+  for (const s of b.scenes) { const x = s as { camera_measured?: string; risk?: Risk }; L.push(`| ${s.id} | ${s.start} | ${s.duration ?? ""} | ${s.shot} | ${x.camera_measured || s.motion} | ${s.on_screen} | ${s.cast.join(", ")} | ${x.risk?.level ?? ""} | ${s.narration_summary} |`.replace(/\n/g, " ")); }
   L.push("", "## Voiceover spec", "", `Voice: ${b.voiceover_spec.voice}`, `Tone: ${b.voiceover_spec.tone}`, ...b.voiceover_spec.notes.map((n) => `- ${n}`), "");
   L.push("## Edit notes", "", ...b.edit_notes.map((n) => `- ${n}`), "", "## Regeneration checklist", "", ...b.regeneration_checklist.map((n) => `- [ ] ${n}`), "");
   return L.join("\n");

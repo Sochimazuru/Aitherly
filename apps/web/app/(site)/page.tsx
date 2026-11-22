@@ -76,6 +76,16 @@ export default async function Home() {
         </div>
       </section>
 
+      <section className="relative mx-auto max-w-6xl border-x px-5 pt-4 pb-16 sm:px-8 lg:pb-24" aria-label="A remake made from an Aitherly blueprint">
+        <Reveal className="overflow-hidden rounded-2xl border bg-card shadow-[0_30px_80px_-30px_rgb(0_0_0/0.9)]">
+          <LazyVideo src="/media/spring-remake.mp4" poster="/media/spring-remake-poster.jpg" className="block aspect-video w-full bg-black" eager testId="remake-video"
+            label="Split screen: on top, three shots from Spring by Blender Studio; below, the same shots rebuilt with AI from an Aitherly blueprint" />
+        </Reveal>
+        <p className="mt-3 text-[13px] text-muted-foreground">
+          Top: <em>Spring</em> by Blender Studio (CC BY 4.0, studio.blender.org). Below: the same shots rebuilt from an Aitherly blueprint with an open-source AI video model.
+        </p>
+      </section>
+
       <section className="relative mx-auto max-w-6xl border-x px-5 py-24 sm:px-8 lg:py-32">
         <FullWidthDivider position="top" />
         <Reveal className="flex max-w-3xl flex-col gap-5">

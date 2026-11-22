@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import math
 import logging
 import os
 import re
@@ -209,7 +210,8 @@ def breakdown_payload(job: Job, s1: dict, duration: int) -> dict:
 # ── S2 ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 def _frame_b64(path: Path) -> str:
     small = path.with_suffix(".small.jpg")
-    run(["ffmpeg", "-v", "error", "-y", "-i", str(path), "-vf", "scale=512:-2", "-q:v", "6", str(small)], timeout=60)
+    # 768 px: shallow-focus close-ups (flowers, icicles) read as "blurry shapes" at 512; still one image tile, same cost
+    run(["ffmpeg", "-v", "error", "-y", "-i", str(path), "-vf", "scale=768:-2", "-q:v", "5", str(small)], timeout=60)
     return base64.b64encode((small if small.exists() else path).read_bytes()).decode()
 
 
@@ -223,7 +225,7 @@ def s2_perception(job: Job, s1: dict) -> dict:
 
 
 # Bumped when the analysis itself improves: cached blueprints made before it are not reused (main.deliver_from_cache).
-PIPELINE = "p3-cast-frames-times"
+PIPELINE = "p5-tool-clips"
 
 VISION_BATCH = 20  # frames per scene-analysis call (40 often came back refused or cut off on long videos)
 SPLIT_FRAMES = 10  # a refused vision batch is retried in parts of this many frames
@@ -279,6 +281,42 @@ def apply_exact_times(scenes: list[dict], shots: list[dict]) -> int:
         sc["start"], sc["start_sec"], sc["duration"], sc["timing"] = mmss(start), round(start, 2), round(dur, 1), "measured"
         n_timed += 1
     return n_timed
+
+
+# Analyst notes ("[uncertain]", "[uncertain: one frame shows …]", "[from the other analysis pass …]") help a reader but
+# must never reach a generator: pasted into a prompt, the model draws them or ignores the line.
+_NOTE = re.compile(r"\s*\[(?:un(?:certain|clear|known|confirmed)|from the other analysis)[^\]]*\]", re.I)
+
+
+def strip_notes(v):
+    """Remove analyst notes from a prompt string, or from every string inside a list/dict of prompts."""
+    if isinstance(v, str):
+        return re.sub(r"\s+([,.;:])", r"\1", _NOTE.sub("", v)).strip()
+    if isinstance(v, list):
+        return [strip_notes(x) for x in v]
+    if isinstance(v, dict):
+        return {k: strip_notes(x) for k, x in v.items()}
+    return v
+
+
+def merge_duplicate_scenes(bp: dict) -> int:
+    """A shot shown at its start and end sometimes comes back as two scenes with the same id: keep one scene, with both
+    descriptions in order ("…; then …"), so prompts and ids stay one per scene. Returns how many were merged."""
+    seen: dict[str, dict] = {}
+    out, merged = [], 0
+    for s in bp.get("scenes", []):
+        k = str(s.get("id"))
+        if k in seen:
+            first = seen[k]
+            s["on_screen"] = strip_notes(s.get("on_screen") or "")
+            if s.get("on_screen") and s["on_screen"] not in first.get("on_screen", ""):
+                first["on_screen"] = f"{first.get('on_screen', '').rstrip('. ')}; then {s['on_screen'][0].lower()}{s['on_screen'][1:]}"
+            first["cast"] = list(dict.fromkeys((first.get("cast") or []) + (s.get("cast") or [])))
+            merged += 1
+            continue
+        seen[k] = s; out.append(s)
+    bp["scenes"] = out
+    return merged
 
 
 def backfill_scenes(bp: dict, vision_scenes: list[dict]) -> int:
@@ -359,21 +397,201 @@ def measure_palette(shot_dir: Path, colours: int = 6) -> list[dict]:
             for role, group in (("main", main), ("accent", accents)) for x in group]
 
 
+ANALYSIS_W = 480  # rea-video measures motion on frames this wide (rea_video.features.ANALYSIS_W)
+
+
+def camera_words(f: dict | None) -> dict | None:
+    """The camera move of a shot in plain words, from rea-video's measured motion (not from a model looking at stills).
+    Image content moving left means the camera moves right; content moving down means the camera moves up."""
+    if not f or not f.get("motion_pairs"):
+        return None
+    kind = f.get("camera") or "unknown"
+    zoom = float(f.get("zoom_per_s") or 0.0)
+    speed = float(f.get("pan_px_per_s") or 0.0) / ANALYSIS_W               # share of the frame width per second
+    ang = math.radians(float(f.get("pan_dir_deg") or 0.0))
+    dx, dy = math.cos(ang) * speed, math.sin(ang) * speed
+    subject = float(f.get("local_motion_ratio") or 0.0)
+    parts = []
+    if kind in ("static", "static_with_subject_motion") or (speed < 0.01 and abs(zoom) < 0.01):
+        parts.append("static camera")
+    else:
+        pace = lambda v, a, b: "slow" if v < a else "steady" if v < b else "fast"
+        if abs(dx) >= 0.01:
+            parts.append(f"{pace(abs(dx), 0.05, 0.15)} {'track right' if dx < 0 else 'track left'}")
+        if abs(dy) >= 0.01:
+            parts.append(f"{pace(abs(dy), 0.05, 0.15)} {'crane up' if dy > 0 else 'crane down'}")
+        if abs(zoom) >= 0.01:
+            parts.append(f"{pace(abs(zoom), 0.04, 0.1)} {'push in' if zoom > 0 else 'pull back'}")
+        if kind == "handheld_like":
+            parts.append("handheld shake")
+        if not parts:
+            parts.append("subtle camera drift")
+    text = " while ".join(parts) if len(parts) <= 2 else ", ".join(parts[:-1]) + " and " + parts[-1]
+    return {"text": text, "kind": kind, "moving": parts[0] != "static camera", "subject_motion": round(subject, 3),
+            "speed": round(max(abs(dx), abs(dy), abs(zoom)), 3)}
+
+
+def action_views(shots: list[dict], plan: list[list[float]], budget_left: int) -> list[list[float]]:
+    """Short shots where the subject clearly moves get a look at their start and end, so a change of action (a raised
+    arm, a turn, starting to walk) is described instead of one frozen moment. Long shots already have parts."""
+    out: list[list[float]] = [[] for _ in shots]
+    for i, s in enumerate(shots):
+        f, dur = s.get("features") or {}, float(s.get("duration") or 0)
+        if plan[i] or dur < 1.5 or float(f.get("local_motion_ratio") or 0) < 0.06 or budget_left < 2:
+            continue
+        start = float(s.get("start") or 0)
+        out[i] = [round(start + dur * 0.15, 2), round(start + dur * 0.85, 2)]
+        budget_left -= 2
+    return out
+
+
+# Retake risk: what AI video models reliably get wrong, measured or flagged per scene, with a fix the creator can act on.
+RISK_RULES = {
+    "camera_move": ("medium", "Camera move ({cam})", "Models drift on camera moves. Kling 3 / Veo 3 follow them best; on open models, keep it slow or split into a static shot plus a push-in."),
+    "fast_camera": ("high", "Fast camera move ({cam})", "Fast moves smear. Slow it down in the prompt, or cut it into two shorter shots."),
+    "fast_action": ("high", "Fast subject motion", "Fast action warps bodies. Shorten the shot to 2-3 s, or use a model strong at motion (Kling 3, Seedance)."),
+    "hands_props": ("medium", "Hands holding or using an object", "Generate the first frame with the object already in hand, and name the hand (left/right) in both prompts."),
+    "many_characters": ("medium", "{n} characters in frame", "Attach one reference image per character in the cast; models swap faces when only one is given."),
+    "small_figures": ("low", "Small figures in a wide shot", "Faces will not hold at this size; fine for silhouettes and walking figures."),
+    "text_on_screen": ("medium", "On-screen text", "Video models garble text. Add titles and captions in the edit instead."),
+    "lip_sync": ("high", "Speaking to camera (lip-sync)", "Video models do not sync lips reliably. Use a talking-head / lip-sync tool for this shot."),
+    "shallow_focus": ("low", "Shallow-focus close-up", "Describe the subject plainly (it was read from a blurry frame); expect the background blur to vary."),
+    "long_shot": ("medium", "{d:.0f} s shot", "Longer than most models generate in one go (5-10 s). Split it into shorter shots."),
+}
+_LEVEL = {"low": 1, "medium": 2, "high": 3}
+
+
+def scene_risk(scene: dict, cam: dict | None, flags: list[str]) -> dict:
+    """Retake risk for one scene: level, reasons and tips, from measured camera/motion and the vision pass's flags."""
+    hit: list[tuple[str, dict]] = []
+    # Calibrated to what today's models handle: slow moves are fine (no risk, the wording is still given), steady moves
+    # sometimes drift, only genuinely fast ones (over ~1/3 of the frame per second) or handheld shake smear.
+    if cam and cam.get("moving"):
+        sp = cam.get("speed", 0)
+        if sp >= 0.35 or cam.get("kind") == "handheld_like":
+            hit.append(("fast_camera", {"cam": cam["text"]}))
+        elif sp >= 0.05:
+            hit.append(("camera_move", {"cam": cam["text"]}))
+    if cam and cam.get("subject_motion", 0) >= 0.2:
+        hit.append(("fast_action", {}))
+    n = len(scene.get("cast") or [])
+    if n >= 3:
+        hit.append(("many_characters", {"n": n}))
+    d = scene.get("duration")
+    if isinstance(d, (int, float)) and d > 10:
+        hit.append(("long_shot", {"d": d}))
+    for fl in flags:
+        if fl in RISK_RULES and fl not in {k for k, _ in hit} and not (fl == "fast_action" and any(k == "fast_action" for k, _ in hit)):
+            hit.append((fl, {"n": n}))
+    if not hit:
+        return {"level": "low", "reasons": [], "tips": [], "tools": "Any model handles this shot."}
+    level = max((RISK_RULES[k][0] for k, _ in hit), key=_LEVEL.get)
+    tools = ("Best on Kling 3 or Veo 3 (stronger camera and motion control)." if any(k in ("camera_move", "fast_camera", "fast_action") for k, _ in hit)
+             else "A lip-sync tool for the face, any model for the rest." if any(k == "lip_sync" for k, _ in hit) else "Any model, with the tips above.")
+    return {"level": level, "reasons": [RISK_RULES[k][1].format(**kw) for k, kw in hit], "tips": [RISK_RULES[k][2] for k, _ in hit], "tools": tools}
+
+
+# Clip lengths each tool offers (seconds). A scene is generated as the fewest clips that cover it, each at the shortest
+# setting that fits: credits are charged by length, so a 3.4 s scene is never generated as a 10 s clip.
+TOOL_LENGTHS = {"kling": (5, 10), "veo3": (4, 6, 8), "hailuo": (6, 10)}
+
+
+def tool_plan(duration: float | None, lengths: tuple[int, ...]) -> list[int]:
+    if not isinstance(duration, (int, float)) or duration <= 0:
+        return [lengths[0]]
+    longest = max(lengths)
+    n = max(1, math.ceil(duration / longest - 1e-9))
+    each = duration / n
+    return [next((x for x in sorted(lengths) if x >= each - 1e-9), longest)] * n
+
+
+# The measured move in each tool's own camera vocabulary (Hailuo's director model takes bracketed commands).
+_CAM_VOCAB = {
+    "track left": ("camera tracks left", "lateral tracking shot moving left (truck left)", "[Truck left]"),
+    "track right": ("camera tracks right", "lateral tracking shot moving right (truck right)", "[Truck right]"),
+    "crane up": ("camera cranes up", "crane shot rising (pedestal up)", "[Pedestal up]"),
+    "crane down": ("camera cranes down", "crane shot descending (pedestal down)", "[Pedestal down]"),
+    "push in": ("camera pushes in", "dolly in", "[Push in]"),
+    "pull back": ("camera pulls back", "dolly out", "[Pull out]"),
+    "handheld shake": ("handheld camera shake", "handheld camera", "[Shake]"),
+    "static camera": ("static camera, locked off", "static locked-off shot", "[Static shot]"),
+    "subtle camera drift": ("subtle slow camera drift", "subtle slow drift", "[Static shot]"),
+}
+
+
+def camera_for_tools(text: str | None) -> dict | None:
+    """'steady crane down while pull back' -> {"kling": "steady camera cranes down while camera pulls back", "veo3": ..., "hailuo": "[Pedestal down] [Pull out]"}."""
+    if not text:
+        return None
+    kling, veo, hailuo = [], [], []
+    for part in re.split(r"\s+while\s+|,\s*|\s+and\s+", text):
+        part = part.strip()
+        speed = next((w for w in ("slow", "steady", "fast") if part.startswith(w + " ")), "")
+        move = part[len(speed):].strip()
+        if move not in _CAM_VOCAB:
+            continue
+        k, v, h = _CAM_VOCAB[move]
+        kling.append(f"{speed} {k}".strip()); veo.append(f"{speed} {v}".strip()); hailuo.append(h)
+    if not kling:
+        return None
+    return {"kling": " while ".join(kling), "veo3": ", ".join(veo), "hailuo": " ".join(dict.fromkeys(hailuo))}
+
+
+def vision_flags(vision_scenes: list[dict]) -> dict[str, list[str]]:
+    """Risk flags per scene id from the vision pass. A shot seen at its start and end can come back as two entries with
+    the same id: their flags are combined, not overwritten. A character holding something counts as hands_props even
+    when the model listed the prop but forgot the flag."""
+    out: dict[str, list[str]] = {}
+    for v in vision_scenes:
+        k = str(v.get("id"))
+        fl = [str(x) for x in (v.get("flags") or []) if isinstance(x, str)]
+        if any(isinstance(x, str) and x.strip() for x in (v.get("held_props") or [])):
+            fl.append("hands_props")
+        out[k] = list(dict.fromkeys(out.get(k, []) + fl))
+    return out
+
+
+def apply_measured_camera(scenes: list[dict], shots: list[dict], vision_scenes: list[dict]) -> None:
+    """Each scene gets its shot's measured camera move and a retake-risk rating (parts of a long shot share the shot's
+    measurement); the vision pass's flags for that scene id feed the risk."""
+    shots = shots[:120]
+    by_index = {str(s.get("index", i + 1)): s for i, s in enumerate(shots)}
+    flags = vision_flags(vision_scenes)
+    for sc in scenes:
+        m = _SHOT_ID.match(str(sc.get("id", "")).strip())
+        cam = camera_words((by_index.get(m.group(1)) or {}).get("features")) if m else None
+        if cam:
+            sc["camera_measured"] = cam["text"]
+            by_tool = camera_for_tools(cam["text"])
+            if by_tool:
+                sc["camera_by_tool"] = by_tool
+        sc["tool_clips"] = {tool: tool_plan(sc.get("duration"), lengths) for tool, lengths in TOOL_LENGTHS.items()}
+        sc["risk"] = scene_risk(sc, cam, flags.get(str(sc.get("id")), []))
+
+
 def s2_vision(job: Job, s1: dict) -> dict:
     shots = (s1["breakdown"].get("shots") or [])[:120]
     frames: list[tuple[str, str, Path]] = []
     parts_dir = s1["dir"] / "parts"; parts_dir.mkdir(exist_ok=True)
     video = s1.get("video")
-    for i, (s, times) in enumerate(zip(shots, plan_parts(shots))):
+    plan = plan_parts(shots)
+    actions = action_views(shots, plan, max(0, FRAME_BUDGET - sum(max(1, len(w)) for w in plan)))
+    for i, (s, times) in enumerate(zip(shots, plan)):
         sid = str(s.get("index", i + 1))
+        cam = camera_words(s.get("features"))
+        note = f" (measured camera: {cam['text']}{'; the subject moves' if cam['subject_motion'] >= 0.06 else ''})" if cam else ""
         p = s1["dir"] / "shots" / f"{s.get('id') or f'shot_{i + 1:03d}'}.jpg"
         got = [(f"{sid}.{k + 1}", t, _part_frame(video, t, parts_dir / f"{sid}_{k + 1}.jpg")) for k, t in enumerate(times)] if times and video else []
         got = [(label, t, f) for label, t, f in got if f]
+        acts = [(t, _part_frame(video, t, parts_dir / f"{sid}_act{k}.jpg")) for k, t in enumerate(actions[i])] if actions[i] and video else []
+        acts = [(t, f) for t, f in acts if f]
         if got:
             n = len(got)
-            frames += [(f"{sid}, part {k + 1} of {n} (id {label})", mmss(t), f) for k, (label, t, f) in enumerate(got)]
+            frames += [(f"{sid}, part {k + 1} of {n} (id {label}){note}", mmss(t), f) for k, (label, t, f) in enumerate(got)]
+        elif len(acts) == 2:
+            frames += [(f"{sid} ({w} of the shot; one scene: describe what changes){note}", mmss(t), f) for w, (t, f) in zip(("start", "end"), acts)]
         elif p.exists():
-            frames.append((sid, mmss(s.get("start", 0)), p))
+            frames.append((f"{sid}{note}", mmss(s.get("start", 0)), p))
     body, version, _ = template("vision-scenes")
     batches = [frames[i:i + VISION_BATCH] for i in range(0, len(frames), VISION_BATCH)] or [[]]
 
@@ -485,12 +703,15 @@ def s3_synthesis(job: Job, s1: dict, vision: dict, transcript: dict, toon: dict 
         bp = normalize_blueprint(parse_json(text))
         validate_blueprint(bp)
     bp["meta"]["template_version"] = f"retention-synthesis {version} {PIPELINE}"
+    merge_duplicate_scenes(bp)
     added = backfill_scenes(bp, vision.get("scenes") or [])
     if added:
         LOG.warning("job %s: %d scenes missing from the blueprint were added back from the vision pass", job.id, added)
     apply_cast(bp)
     timed = apply_exact_times(bp["scenes"], s1["breakdown"].get("shots") or [])
-    bp["style"] = {**(bp.get("style") if isinstance(bp.get("style"), dict) else {}), "palette": palette}
+    apply_measured_camera(bp["scenes"], s1["breakdown"].get("shots") or [], vision.get("scenes") or [])
+    card = bp.get("style") if isinstance(bp.get("style"), dict) else {}
+    bp["style"] = {**{k: str(card.get(k) or "") for k in ("render", "proportions", "shading", "lighting", "lens", "motion_feel")}, "palette": palette}
     LOG.info("job %s: %d/%d scenes timed from measured cuts, palette %s", job.id, timed, len(bp["scenes"]), [c["name"] for c in palette])
     bp["meta"]["duration_sec"] = duration
     return bp
@@ -519,7 +740,7 @@ def _fallback_scene(s: dict, chars: list[dict]) -> dict:
             "kling": f"{line}, {int(dur) if isinstance(dur, (int, float)) and 0 < dur <= 10 else 5} s",
             "hailuo": ", ".join(x for x in (motion, what, look) if x),
             "first_frame": ", ".join(x for x in (f"{shot} still frame" if shot else "still frame", what, cast_look(s, chars)) if x),
-            "motion": ", ".join(x for x in (motion or "subtle camera movement", f"the action continues: {s.get('narration_summary', '')}" if s.get("narration_summary") else "") if x)}
+            "motion": ", ".join(x for x in (s.get("camera_measured") or motion or "subtle camera movement", f"the action continues: {s.get('narration_summary', '')}" if s.get("narration_summary") else "") if x)}
 
 
 def cast_look(s: dict, chars: list[dict]) -> str:
@@ -555,6 +776,28 @@ def _format_call(job: Job, body: str, version: str, bp: dict, batch: list[dict],
         return {}
 
 
+def enforce_tool_fields(scenes: list[dict], pp: dict) -> None:
+    """Measured facts the model must not drop: Veo's camera field and clip length, Hailuo's bracketed camera commands,
+    and Kling's length, written in by code after the model's prompts."""
+    for i, sc in enumerate(scenes):
+        cam, clips = sc.get("camera_by_tool") or {}, sc.get("tool_clips") or {}
+        if i < len(pp.get("veo3_json", [])) and isinstance(pp["veo3_json"][i], dict):
+            body = pp["veo3_json"][i].setdefault("prompt", {})
+            if isinstance(body, dict):
+                if cam.get("veo3"):
+                    body["camera"] = cam["veo3"] + (f"; {body['camera']}" if body.get("camera") and cam["veo3"] not in str(body["camera"]) else "")
+                if clips.get("veo3"):
+                    body["duration_sec"] = clips["veo3"][0]
+        if i < len(pp.get("hailuo", [])) and cam.get("hailuo") and not str(pp["hailuo"][i]).lstrip().startswith("["):
+            pp["hailuo"][i] = f"{cam['hailuo']} {pp['hailuo'][i]}"
+        if i < len(pp.get("kling", [])) and clips.get("kling"):
+            k = re.sub(r"(Duration:\s*)?\b\d+(\.\d+)?\s*(s|sec|seconds)\.?\s*$", "", str(pp["kling"][i]).rstrip()).rstrip(" ,.")
+            n, each = len(clips["kling"]), clips["kling"][0]
+            d = sc.get("duration")
+            trim = f", trim to {round(d / n, 1)} s" if isinstance(d, (int, float)) and each - d / n >= 0.5 else ""
+            pp["kling"][i] = f"{k}. {each} s" + (f" (generate {n} clips of {each} s{trim})" if n > 1 else f" ({trim[2:]})" if trim else "")
+
+
 def s4_formatting(job: Job, bp: dict) -> dict:
     """Per-platform prompts, in batches of scenes. Never empty: anything the model leaves out is built from the blueprint."""
     job.progress("S4", "Formatting prompts for your tools", None)
@@ -572,6 +815,7 @@ def s4_formatting(job: Job, bp: dict) -> dict:
             items = [x if k == "veo3_json" else _as_text(x) for x in items]
             items += [_fallback_scene(s, chars)[k] for s in batch[len(items):]]
             pp[k] += items
+    enforce_tool_fields(scenes, pp)
     fb = _fallback_global(bp)
     mj = [_as_text(x) for x in (head.get("midjourney_char_refs") or []) if x] if isinstance(head.get("midjourney_char_refs"), list) else []
     pp["midjourney_char_refs"] = mj[:len(chars)] + fb["midjourney_char_refs"][len(mj):]
@@ -579,7 +823,10 @@ def s4_formatting(job: Job, bp: dict) -> dict:
     pp["capcut_checklist"] = [_as_text(x) for x in cc if x] if isinstance(cc, list) and cc else fb["capcut_checklist"]
     el = head.get("elevenlabs")
     pp["elevenlabs"] = (el if isinstance(el, str) else json.dumps(el, ensure_ascii=False) if el else "") or fb["elevenlabs"]
-    bp["platform_prompts"] = pp
+    bp["platform_prompts"] = strip_notes(pp)
+    for c in chars:
+        if isinstance(c.get("consistency_prompt"), str):
+            c["consistency_prompt"] = strip_notes(c["consistency_prompt"])
     return normalize_blueprint(bp)
 
 

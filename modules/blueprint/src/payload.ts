@@ -11,14 +11,16 @@ export const blueprintPayload = z.object({
   }).passthrough(),
   script_skeleton: z.array(z.object({ section: str, purpose: str, beats: z.array(z.string()).default([]) }).passthrough()).default([]),
   characters: z.array(z.object({ name: str, role: str, look: str, wardrobe: str, voice: str, consistency_prompt: str }).passthrough()).default([]),
-  scenes: z.array(z.object({ id: z.union([z.string(), z.number()]).transform(String), start: str, duration: z.number().nullable().default(null), shot: str, motion: str, on_screen: str, narration_summary: str }).passthrough()).default([]),
+  scenes: z.array(z.object({ id: z.union([z.string(), z.number()]).transform(String), start: str, duration: z.number().nullable().default(null), shot: str, motion: str, on_screen: str, narration_summary: str, cast: z.array(z.string()).default([]) }).passthrough()).default([]),
   platform_prompts: z.object({
     veo3_json: z.array(z.unknown()).default([]), kling: z.array(z.string()).default([]), hailuo: z.array(z.string()).default([]),
+    first_frame: z.array(z.string()).default([]), motion: z.array(z.string()).default([]),
     capcut_checklist: z.array(z.string()).default([]), midjourney_char_refs: z.array(z.string()).default([]), elevenlabs: z.string().default(""),
   }).passthrough(),
   voiceover_spec: z.object({ voice: str, pace_wpm: z.number().nullable().default(null), tone: str, notes: z.array(z.string()).default([]) }).passthrough(),
   edit_notes: z.array(z.string()).default([]),
   regeneration_checklist: z.array(z.string()).default([]),
+  style: z.object({ palette: z.array(z.object({ hex: str, name: str, share: z.number().default(0) }).passthrough()).default([]) }).passthrough().default({ palette: [] }),
 }).passthrough();
 export type BlueprintPayload = z.infer<typeof blueprintPayload>;
 
@@ -37,8 +39,9 @@ export function blueprintMarkdown(raw: unknown): string {
   for (const s of b.script_skeleton) { L.push(`### ${s.section}`, s.purpose, ...s.beats.map((x) => `- ${x}`), ""); }
   L.push("## Character bible", "");
   for (const c of b.characters) L.push(`### ${c.name} (${c.role})`, `Look: ${c.look}`, `Wardrobe: ${c.wardrobe}`, `Voice: ${c.voice}`, "", "```", c.consistency_prompt, "```", "");
-  L.push("## Scenes and shot list", "", "| # | Start | Shot | Motion | On screen | Narration |", "|---|---|---|---|---|---|");
-  for (const s of b.scenes) L.push(`| ${s.id} | ${s.start} | ${s.shot} | ${s.motion} | ${s.on_screen} | ${s.narration_summary} |`.replace(/\n/g, " "));
+  if (b.style.palette.length) L.push("## Colour palette (measured from the video)", "", ...b.style.palette.map((c) => `- ${c.name} \`${c.hex}\` · ${Math.round(c.share * 100)}%`), "");
+  L.push("## Scenes and shot list", "", "| # | Start | Length | Shot | Motion | On screen | Cast | Narration |", "|---|---|---|---|---|---|---|---|");
+  for (const s of b.scenes) L.push(`| ${s.id} | ${s.start} | ${s.duration ?? ""} | ${s.shot} | ${s.motion} | ${s.on_screen} | ${s.cast.join(", ")} | ${s.narration_summary} |`.replace(/\n/g, " "));
   L.push("", "## Voiceover spec", "", `Voice: ${b.voiceover_spec.voice}`, `Tone: ${b.voiceover_spec.tone}`, ...b.voiceover_spec.notes.map((n) => `- ${n}`), "");
   L.push("## Edit notes", "", ...b.edit_notes.map((n) => `- ${n}`), "", "## Regeneration checklist", "", ...b.regeneration_checklist.map((n) => `- [ ] ${n}`), "");
   return L.join("\n");

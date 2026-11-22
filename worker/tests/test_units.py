@@ -325,3 +325,39 @@ def test_plan_parts_long_shots_seen_in_parts():
     assert len(plan[2]) == MAX_PARTS and plan[2] == sorted(plan[2])
     tight = plan_parts([{"start": i * 20, "duration": 20} for i in range(60)], budget=130)
     assert sum(max(1, len(w)) for w in tight) <= 130 and all(len(w) >= 2 for w in tight)
+
+
+def test_exact_times_from_measured_cuts():
+    from pipeline.stages import apply_exact_times
+    shots = [{"index": 1, "start": 0.0, "duration": 2.0}, {"index": 2, "start": 2.0, "duration": 17.5}]
+    scenes = [{"id": "1", "start": "00:09"}, {"id": "2.1"}, {"id": "2.5"}, {"id": "2.9"}, {"id": "x"}]
+    assert apply_exact_times(scenes, shots) == 3
+    assert scenes[0]["start"] == "00:00" and scenes[0]["duration"] == 2.0 and scenes[0]["timing"] == "measured"
+    assert scenes[1]["start_sec"] == 2.0 and scenes[1]["duration"] == 3.5          # 17.5 s seen in 5 parts
+    assert scenes[2]["start_sec"] == 16.0
+    assert "timing" not in scenes[3] and "timing" not in scenes[4]                   # no part 9, not a shot id: left alone
+
+
+def test_cast_uses_character_bible_names():
+    from pipeline.stages import apply_cast
+    bp = {"characters": [{"name": "The runner (hero)"}, {"name": "The love interest"}],
+          "scenes": [{"cast": ["the love interest", "The runner", "a dog", "The love interest"]}, {}]}
+    apply_cast(bp)
+    assert bp["scenes"][0]["cast"] == ["The love interest", "The runner (hero)"] and bp["scenes"][1]["cast"] == []
+
+
+def test_palette_is_measured(tmp_path):
+    from PIL import Image
+    from pipeline.stages import measure_palette
+    for i, col in enumerate([(240, 140, 40), (40, 90, 200), (240, 140, 40)]):
+        Image.new("RGB", (160, 90), col).save(tmp_path / f"shot_{i:03d}.jpg")
+    pal = measure_palette(tmp_path)
+    assert pal[0]["name"] == "orange" and pal[0]["share"] > 0.6 and any(c["name"] == "blue" for c in pal)
+    assert measure_palette(tmp_path / "missing") == []
+
+
+def test_fallback_scene_has_first_frame_and_motion():
+    from pipeline.stages import _fallback_scene
+    chars = [{"name": "Hero", "consistency_prompt": "teal bob hair"}, {"name": "Dog", "consistency_prompt": "small white dog"}]
+    out = _fallback_scene({"shot": "wide", "motion": "camera trucks left", "on_screen": "a park", "cast": ["Dog"]}, chars)
+    assert "small white dog" in out["first_frame"] and "teal bob hair" not in out["first_frame"] and "camera trucks left" in out["motion"]

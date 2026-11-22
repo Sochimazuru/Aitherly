@@ -13,6 +13,10 @@ Rules for every kling, hailuo and veo3_json prompt:
   setting (the place, with its dominant colours), camera (framing and move), lighting, style (the reference's look,
   e.g. "stylised 3D animation, flat toon shading"), and the duration (5–10 s).
 - kling: 40–90 words. hailuo: 30–60 words, the motion first. veo3_json: fill every field; none left empty.
+- Use style (render, proportions, shading, lighting, lens, palette) in every first_frame and in kling / veo3_json style,
+  so every shot keeps the reference's look.
+- A scene may carry camera_by_tool: the measured move in each tool's words. Use camera_by_tool.kling in kling,
+  camera_by_tool.veo3 in veo3_json camera, and start hailuo with camera_by_tool.hailuo (bracketed commands).
 - A scene may carry camera_measured: the camera move measured from the video. Every motion prompt starts with it, as
   given ("Slow crane down while pulling back: …"), and kling, hailuo and veo3_json camera fields use it too. Never write
   "static" or "no camera movement" when camera_measured says the camera moves.

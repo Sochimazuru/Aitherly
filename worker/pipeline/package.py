@@ -33,7 +33,11 @@ def blueprint_markdown(b: dict, kind: str = "blueprint") -> str:
     for c in b.get("characters", []):
         L += [f"### {c.get('name')} ({c.get('role', '')})", f"- Look: {c.get('look', '')}", f"- Wardrobe: {c.get('wardrobe', '')}", f"- Voice: {c.get('voice', '')}",
               "", "```", c.get("consistency_prompt", ""), "```", ""]
-    pal = (b.get("style") or {}).get("palette") or []
+    st = b.get("style") or {}
+    card = [(k.replace("_", " ").capitalize(), st.get(k)) for k in ("render", "proportions", "shading", "lighting", "lens", "motion_feel") if st.get(k)]
+    if card:
+        L += ["## Style card", "", *[f"- **{k}:** {x}" for k, x in card], ""]
+    pal = st.get("palette") or []
     if pal:
         L += ["## Colour palette (measured from the video)", "", *[f"- {c.get('name')} `{c.get('hex')}` · {round(100 * (c.get('share') or 0))}%{' (accent)' if c.get('role') == 'accent' else ''}" for c in pal], ""]
     risky = [s for s in b.get("scenes", []) if (s.get("risk") or {}).get("level") in ("medium", "high")]

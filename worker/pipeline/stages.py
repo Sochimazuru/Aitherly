@@ -449,6 +449,52 @@ def scene_risk(scene: dict, cam: dict | None, flags: list[str]) -> dict:
     return {"level": level, "reasons": [RISK_RULES[k][1].format(**kw) for k, kw in hit], "tips": [RISK_RULES[k][2] for k, _ in hit], "tools": tools}
 
 
+# Clip lengths each tool offers (seconds). A scene is generated as the fewest clips that cover it, each at the shortest
+# setting that fits: credits are charged by length, so a 3.4 s scene is never generated as a 10 s clip.
+TOOL_LENGTHS = {"kling": (5, 10), "veo3": (4, 6, 8), "hailuo": (6, 10)}
+
+
+def tool_plan(duration: float | None, lengths: tuple[int, ...]) -> list[int]:
+    if not isinstance(duration, (int, float)) or duration <= 0:
+        return [lengths[0]]
+    longest = max(lengths)
+    n = max(1, math.ceil(duration / longest - 1e-9))
+    each = duration / n
+    return [next((x for x in sorted(lengths) if x >= each - 1e-9), longest)] * n
+
+
+# The measured move in each tool's own camera vocabulary (Hailuo's director model takes bracketed commands).
+_CAM_VOCAB = {
+    "track left": ("camera tracks left", "lateral tracking shot moving left (truck left)", "[Truck left]"),
+    "track right": ("camera tracks right", "lateral tracking shot moving right (truck right)", "[Truck right]"),
+    "crane up": ("camera cranes up", "crane shot rising (pedestal up)", "[Pedestal up]"),
+    "crane down": ("camera cranes down", "crane shot descending (pedestal down)", "[Pedestal down]"),
+    "push in": ("camera pushes in", "dolly in", "[Push in]"),
+    "pull back": ("camera pulls back", "dolly out", "[Pull out]"),
+    "handheld shake": ("handheld camera shake", "handheld camera", "[Shake]"),
+    "static camera": ("static camera, locked off", "static locked-off shot", "[Static shot]"),
+    "subtle camera drift": ("subtle slow camera drift", "subtle slow drift", "[Static shot]"),
+}
+
+
+def camera_for_tools(text: str | None) -> dict | None:
+    """'steady crane down while pull back' -> {"kling": "steady camera cranes down while camera pulls back", "veo3": ..., "hailuo": "[Pedestal down] [Pull out]"}."""
+    if not text:
+        return None
+    kling, veo, hailuo = [], [], []
+    for part in re.split(r"\s+while\s+|,\s*|\s+and\s+", text):
+        part = part.strip()
+        speed = next((w for w in ("slow", "steady", "fast") if part.startswith(w + " ")), "")
+        move = part[len(speed):].strip()
+        if move not in _CAM_VOCAB:
+            continue
+        k, v, h = _CAM_VOCAB[move]
+        kling.append(f"{speed} {k}".strip()); veo.append(f"{speed} {v}".strip()); hailuo.append(h)
+    if not kling:
+        return None
+    return {"kling": " while ".join(kling), "veo3": ", ".join(veo), "hailuo": " ".join(dict.fromkeys(hailuo))}
+
+
 def apply_measured_camera(scenes: list[dict], shots: list[dict], vision_scenes: list[dict]) -> None:
     """Each scene gets its shot's measured camera move and a retake-risk rating (parts of a long shot share the shot's
     measurement); the vision pass's flags for that scene id feed the risk."""
@@ -460,6 +506,10 @@ def apply_measured_camera(scenes: list[dict], shots: list[dict], vision_scenes: 
         cam = camera_words((by_index.get(m.group(1)) or {}).get("features")) if m else None
         if cam:
             sc["camera_measured"] = cam["text"]
+            by_tool = camera_for_tools(cam["text"])
+            if by_tool:
+                sc["camera_by_tool"] = by_tool
+        sc["tool_clips"] = {tool: tool_plan(sc.get("duration"), lengths) for tool, lengths in TOOL_LENGTHS.items()}
         sc["risk"] = scene_risk(sc, cam, flags.get(str(sc.get("id")), []))
 
 
@@ -603,7 +653,8 @@ def s3_synthesis(job: Job, s1: dict, vision: dict, transcript: dict, toon: dict 
     apply_cast(bp)
     timed = apply_exact_times(bp["scenes"], s1["breakdown"].get("shots") or [])
     apply_measured_camera(bp["scenes"], s1["breakdown"].get("shots") or [], vision.get("scenes") or [])
-    bp["style"] = {**(bp.get("style") if isinstance(bp.get("style"), dict) else {}), "palette": palette}
+    card = bp.get("style") if isinstance(bp.get("style"), dict) else {}
+    bp["style"] = {**{k: str(card.get(k) or "") for k in ("render", "proportions", "shading", "lighting", "lens", "motion_feel")}, "palette": palette}
     LOG.info("job %s: %d/%d scenes timed from measured cuts, palette %s", job.id, timed, len(bp["scenes"]), [c["name"] for c in palette])
     bp["meta"]["duration_sec"] = duration
     return bp
@@ -668,6 +719,28 @@ def _format_call(job: Job, body: str, version: str, bp: dict, batch: list[dict],
         return {}
 
 
+def enforce_tool_fields(scenes: list[dict], pp: dict) -> None:
+    """Measured facts the model must not drop: Veo's camera field and clip length, Hailuo's bracketed camera commands,
+    and Kling's length, written in by code after the model's prompts."""
+    for i, sc in enumerate(scenes):
+        cam, clips = sc.get("camera_by_tool") or {}, sc.get("tool_clips") or {}
+        if i < len(pp.get("veo3_json", [])) and isinstance(pp["veo3_json"][i], dict):
+            body = pp["veo3_json"][i].setdefault("prompt", {})
+            if isinstance(body, dict):
+                if cam.get("veo3"):
+                    body["camera"] = cam["veo3"] + (f"; {body['camera']}" if body.get("camera") and cam["veo3"] not in str(body["camera"]) else "")
+                if clips.get("veo3"):
+                    body["duration_sec"] = clips["veo3"][0]
+        if i < len(pp.get("hailuo", [])) and cam.get("hailuo") and not str(pp["hailuo"][i]).lstrip().startswith("["):
+            pp["hailuo"][i] = f"{cam['hailuo']} {pp['hailuo'][i]}"
+        if i < len(pp.get("kling", [])) and clips.get("kling"):
+            k = re.sub(r"(Duration:\s*)?\b\d+(\.\d+)?\s*(s|sec|seconds)\.?\s*$", "", str(pp["kling"][i]).rstrip()).rstrip(" ,.")
+            n, each = len(clips["kling"]), clips["kling"][0]
+            d = sc.get("duration")
+            trim = f", trim to {round(d / n, 1)} s" if isinstance(d, (int, float)) and each - d / n >= 0.5 else ""
+            pp["kling"][i] = f"{k}. {each} s" + (f" (generate {n} clips of {each} s{trim})" if n > 1 else f" ({trim[2:]})" if trim else "")
+
+
 def s4_formatting(job: Job, bp: dict) -> dict:
     """Per-platform prompts, in batches of scenes. Never empty: anything the model leaves out is built from the blueprint."""
     job.progress("S4", "Formatting prompts for your tools", None)
@@ -685,6 +758,7 @@ def s4_formatting(job: Job, bp: dict) -> dict:
             items = [x if k == "veo3_json" else _as_text(x) for x in items]
             items += [_fallback_scene(s, chars)[k] for s in batch[len(items):]]
             pp[k] += items
+    enforce_tool_fields(scenes, pp)
     fb = _fallback_global(bp)
     mj = [_as_text(x) for x in (head.get("midjourney_char_refs") or []) if x] if isinstance(head.get("midjourney_char_refs"), list) else []
     pp["midjourney_char_refs"] = mj[:len(chars)] + fb["midjourney_char_refs"][len(mj):]

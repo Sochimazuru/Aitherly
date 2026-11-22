@@ -39,6 +39,9 @@ export function blueprintMarkdown(raw: unknown): string {
   for (const s of b.script_skeleton) { L.push(`### ${s.section}`, s.purpose, ...s.beats.map((x) => `- ${x}`), ""); }
   L.push("## Character bible", "");
   for (const c of b.characters) L.push(`### ${c.name} (${c.role})`, `Look: ${c.look}`, `Wardrobe: ${c.wardrobe}`, `Voice: ${c.voice}`, "", "```", c.consistency_prompt, "```", "");
+  const st = b.style as Record<string, unknown>;
+  const card = ["render", "proportions", "shading", "lighting", "lens", "motion_feel"].filter((k) => typeof st[k] === "string" && st[k]);
+  if (card.length) L.push("## Style card", "", ...card.map((k) => `- **${k.replace("_", " ")}:** ${String(st[k])}`), "");
   if (b.style.palette.length) L.push("## Colour palette (measured from the video)", "", ...b.style.palette.map((c) => `- ${c.name} \`${c.hex}\` · ${Math.round(c.share * 100)}%${c.role === "accent" ? " (accent)" : ""}`), "");
   type Risk = { level?: string; reasons?: string[]; tips?: string[]; tools?: string };
   const risky = b.scenes.filter((s) => ["medium", "high"].includes(((s as { risk?: Risk }).risk ?? {}).level ?? ""));

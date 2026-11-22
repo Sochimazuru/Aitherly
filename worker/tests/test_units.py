@@ -425,3 +425,27 @@ def test_measured_camera_and_risk_applied_to_scenes():
     apply_measured_camera(scenes, shots, [{"id": "1", "flags": ["hands_props"]}])
     assert "crane down" in scenes[0]["camera_measured"] and scenes[0]["risk"]["level"] == "medium"
     assert "camera_measured" not in scenes[1] and scenes[1]["risk"]["level"] == "low"
+
+
+def test_tool_clip_lengths_never_longer_than_needed():
+    from pipeline.stages import tool_plan, TOOL_LENGTHS
+    assert tool_plan(3.4, TOOL_LENGTHS["kling"]) == [5] and tool_plan(3.4, TOOL_LENGTHS["veo3"]) == [4] and tool_plan(3.4, TOOL_LENGTHS["hailuo"]) == [6]
+    assert tool_plan(7.5, TOOL_LENGTHS["veo3"]) == [8] and tool_plan(17.4, TOOL_LENGTHS["kling"]) == [10, 10] and tool_plan(17.4, TOOL_LENGTHS["veo3"]) == [6, 6, 6]
+    assert tool_plan(None, TOOL_LENGTHS["kling"]) == [5]
+
+
+def test_camera_in_each_tools_words():
+    from pipeline.stages import camera_for_tools
+    c = camera_for_tools("steady crane down while steady pull back")
+    assert c["kling"] == "steady camera cranes down while steady camera pulls back"
+    assert "pedestal down" in c["veo3"] and "dolly out" in c["veo3"] and c["hailuo"] == "[Pedestal down] [Pull out]"
+    assert camera_for_tools("static camera")["hailuo"] == "[Static shot]" and camera_for_tools(None) is None
+
+
+def test_measured_facts_enforced_in_tool_prompts():
+    from pipeline.stages import enforce_tool_fields
+    scenes = [{"duration": 3.4, "camera_by_tool": {"kling": "k", "veo3": "dolly out", "hailuo": "[Pull out]"}, "tool_clips": {"kling": [5], "veo3": [4], "hailuo": [6]}}]
+    pp = {"veo3_json": [{"prompt": {"camera": "static", "duration_sec": 8}}], "hailuo": ["girl walks"], "kling": ["girl walks. Duration: 8 seconds."]}
+    enforce_tool_fields(scenes, pp)
+    assert pp["veo3_json"][0]["prompt"]["camera"].startswith("dolly out") and pp["veo3_json"][0]["prompt"]["duration_sec"] == 4
+    assert pp["hailuo"][0] == "[Pull out] girl walks" and pp["kling"][0] == "girl walks. 5 s (trim to 3.4 s)"

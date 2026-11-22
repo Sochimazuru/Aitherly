@@ -27,6 +27,9 @@ Return ONE JSON object, exactly this shape:
    "on_screen": "<what to show, with [placeholders]>", "narration_summary": "<what this part of the narration must achieve>",
    "cast": ["<exact names, from the characters list, of everyone visible in this scene>"]}],
  "platform_prompts": {"veo3_json": [], "kling": [], "hailuo": [], "capcut_checklist": [], "midjourney_char_refs": [], "elevenlabs": ""},
+ "style": {"render": "<rendering look, e.g. 'painterly stylised 3D, soft volumetric light'>", "proportions": "<character proportions, e.g. 'slender, realistic proportions, large eyes'>",
+   "shading": "<shading and texture>", "lighting": "<typical light: key direction, time of day, haze>", "lens": "<lens feel: depth of field, focal length>",
+   "motion_feel": "<how things move: weightful, snappy, floaty…>"},
  "voiceover_spec": {"voice": "<voice type>", "pace_wpm": <number>, "tone": "<tone>", "notes": ["<delivery notes>"]},
  "edit_notes": ["<cutting, music, sound, captions, transitions>"],
  "regeneration_checklist": ["<if a generation fails, which parameter to change first>"]

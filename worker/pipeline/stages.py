@@ -283,6 +283,22 @@ def apply_exact_times(scenes: list[dict], shots: list[dict]) -> int:
     return n_timed
 
 
+# Analyst notes ("[uncertain]", "[uncertain: one frame shows …]", "[from the other analysis pass …]") help a reader but
+# must never reach a generator: pasted into a prompt, the model draws them or ignores the line.
+_NOTE = re.compile(r"\s*\[(?:un(?:certain|clear|known|confirmed)|from the other analysis)[^\]]*\]", re.I)
+
+
+def strip_notes(v):
+    """Remove analyst notes from a prompt string, or from every string inside a list/dict of prompts."""
+    if isinstance(v, str):
+        return re.sub(r"\s+([,.;:])", r"\1", _NOTE.sub("", v)).strip()
+    if isinstance(v, list):
+        return [strip_notes(x) for x in v]
+    if isinstance(v, dict):
+        return {k: strip_notes(x) for k, x in v.items()}
+    return v
+
+
 def merge_duplicate_scenes(bp: dict) -> int:
     """A shot shown at its start and end sometimes comes back as two scenes with the same id: keep one scene, with both
     descriptions in order ("…; then …"), so prompts and ids stay one per scene. Returns how many were merged."""
@@ -292,6 +308,7 @@ def merge_duplicate_scenes(bp: dict) -> int:
         k = str(s.get("id"))
         if k in seen:
             first = seen[k]
+            s["on_screen"] = strip_notes(s.get("on_screen") or "")
             if s.get("on_screen") and s["on_screen"] not in first.get("on_screen", ""):
                 first["on_screen"] = f"{first.get('on_screen', '').rstrip('. ')}; then {s['on_screen'][0].lower()}{s['on_screen'][1:]}"
             first["cast"] = list(dict.fromkeys((first.get("cast") or []) + (s.get("cast") or [])))
@@ -520,12 +537,26 @@ def camera_for_tools(text: str | None) -> dict | None:
     return {"kling": " while ".join(kling), "veo3": ", ".join(veo), "hailuo": " ".join(dict.fromkeys(hailuo))}
 
 
+def vision_flags(vision_scenes: list[dict]) -> dict[str, list[str]]:
+    """Risk flags per scene id from the vision pass. A shot seen at its start and end can come back as two entries with
+    the same id: their flags are combined, not overwritten. A character holding something counts as hands_props even
+    when the model listed the prop but forgot the flag."""
+    out: dict[str, list[str]] = {}
+    for v in vision_scenes:
+        k = str(v.get("id"))
+        fl = [str(x) for x in (v.get("flags") or []) if isinstance(x, str)]
+        if any(isinstance(x, str) and x.strip() for x in (v.get("held_props") or [])):
+            fl.append("hands_props")
+        out[k] = list(dict.fromkeys(out.get(k, []) + fl))
+    return out
+
+
 def apply_measured_camera(scenes: list[dict], shots: list[dict], vision_scenes: list[dict]) -> None:
     """Each scene gets its shot's measured camera move and a retake-risk rating (parts of a long shot share the shot's
     measurement); the vision pass's flags for that scene id feed the risk."""
     shots = shots[:120]
     by_index = {str(s.get("index", i + 1)): s for i, s in enumerate(shots)}
-    flags = {str(v.get("id")): [str(x) for x in (v.get("flags") or []) if isinstance(x, str)] for v in vision_scenes}
+    flags = vision_flags(vision_scenes)
     for sc in scenes:
         m = _SHOT_ID.match(str(sc.get("id", "")).strip())
         cam = camera_words((by_index.get(m.group(1)) or {}).get("features")) if m else None
@@ -792,7 +823,10 @@ def s4_formatting(job: Job, bp: dict) -> dict:
     pp["capcut_checklist"] = [_as_text(x) for x in cc if x] if isinstance(cc, list) and cc else fb["capcut_checklist"]
     el = head.get("elevenlabs")
     pp["elevenlabs"] = (el if isinstance(el, str) else json.dumps(el, ensure_ascii=False) if el else "") or fb["elevenlabs"]
-    bp["platform_prompts"] = pp
+    bp["platform_prompts"] = strip_notes(pp)
+    for c in chars:
+        if isinstance(c.get("consistency_prompt"), str):
+            c["consistency_prompt"] = strip_notes(c["consistency_prompt"])
     return normalize_blueprint(bp)
 
 

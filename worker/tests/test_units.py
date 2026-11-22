@@ -462,3 +462,18 @@ def test_duplicate_scene_ids_merge_into_one():
     assert merge_duplicate_scenes(bp) == 1
     assert [s["id"] for s in bp["scenes"]] == ["14", "15"]
     assert bp["scenes"][1]["on_screen"] == "She looks down at the seedling; then she lifts the staff high." and bp["scenes"][1]["cast"] == ["Girl", "Dog"]
+
+
+def test_vision_flags_combine_duplicates_and_count_held_props():
+    from pipeline.stages import vision_flags
+    f = vision_flags([{"id": "15", "flags": ["text_on_screen"]}, {"id": "15", "flags": [], "held_props": ["girl: wooden staff, right hand"]},
+                      {"id": "3", "held_props": [""]}])
+    assert f["15"] == ["text_on_screen", "hands_props"] and f["3"] == []
+
+
+def test_analyst_notes_never_reach_prompts():
+    from pipeline.stages import strip_notes
+    assert strip_notes("girl, bun with antler-like shapes [uncertain], red top") == "girl, bun with antler-like shapes, red top"
+    assert strip_notes({"kling": ["dog, red collar [uncertain: maybe orange]."]}) == {"kling": ["dog, red collar."]}
+    assert strip_notes("[Uncertain alternate read of the final shot] Close-up from behind") == "Close-up from behind"
+    assert strip_notes("[small green objects on the floor]") == "[small green objects on the floor]"   # real placeholders stay

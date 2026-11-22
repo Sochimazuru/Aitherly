@@ -28,7 +28,7 @@ LOG = logging.getLogger("blueprint.clients")
 # enforced (owner decision). Synthesis goes to Anthropic directly (no Bedrock/Vertex resellers, no other fallback provider).
 NO_TRAINING = {"data_collection": "deny"}
 ROLE_PROVIDER = {"synthesis": {**NO_TRAINING, "only": ["anthropic"], "allow_fallbacks": False}}
-ROLE_PARAMS = {"vision": {"temperature": 0.2, "max_tokens": 8000}, "synthesis": {"temperature": 0.4, "max_tokens": 14000},
+ROLE_PARAMS = {"vision": {"temperature": 0.2, "max_tokens": 8000}, "synthesis": {"temperature": 0.4, "max_tokens": 32000},
                "formatting": {"temperature": 0.3, "max_tokens": 12000, "reasoning": {"effort": "low"}}, "perception": {"temperature": 0.1, "max_tokens": 8000}, "toon": {}}
 
 
@@ -85,6 +85,14 @@ class JobBudget:
 Poster = Callable[..., requests.Response]
 
 
+# The blueprint is one long JSON answer (14k+ tokens on a 50-scene film): it needs more time than the default call.
+ROLE_TIMEOUT = {"synthesis": 420}
+
+
+def finish_reason(data: dict) -> str:
+    return str(((data.get("choices") or [{}])[0] or {}).get("finish_reason") or "")
+
+
 def _http_post(*a: Any, **kw: Any) -> requests.Response:  # the one network call; tests replace it
     return requests.post(*a, **kw)
 
@@ -105,7 +113,7 @@ def chat_raw(budget: JobBudget, stage: str, role: str, body: dict, *, template: 
         started = time.monotonic()
         status: int | str = 0
         try:
-            r = post(f"{CONFIG.openrouter_base}/chat/completions", timeout=CONFIG.call_timeout,
+            r = post(f"{CONFIG.openrouter_base}/chat/completions", timeout=max(CONFIG.call_timeout, ROLE_TIMEOUT.get(role, 0)),
                      headers={"authorization": f"Bearer {CONFIG.openrouter_key}", "content-type": "application/json", "x-title": "Aitherly Blueprint"},
                      data=json.dumps({**body, "model": model, "usage": {"include": True}, "stream": False, "provider": ROLE_PROVIDER.get(role, NO_TRAINING)}))
             status = r.status_code

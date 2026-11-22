@@ -20,7 +20,7 @@ export const blueprintPayload = z.object({
   voiceover_spec: z.object({ voice: str, pace_wpm: z.number().nullable().default(null), tone: str, notes: z.array(z.string()).default([]) }).passthrough(),
   edit_notes: z.array(z.string()).default([]),
   regeneration_checklist: z.array(z.string()).default([]),
-  style: z.object({ palette: z.array(z.object({ hex: str, name: str, share: z.number().default(0) }).passthrough()).default([]) }).passthrough().default({ palette: [] }),
+  style: z.object({ palette: z.array(z.object({ hex: str, name: str, share: z.number().default(0), role: str }).passthrough()).default([]) }).passthrough().default({ palette: [] }),
 }).passthrough();
 export type BlueprintPayload = z.infer<typeof blueprintPayload>;
 
@@ -39,7 +39,7 @@ export function blueprintMarkdown(raw: unknown): string {
   for (const s of b.script_skeleton) { L.push(`### ${s.section}`, s.purpose, ...s.beats.map((x) => `- ${x}`), ""); }
   L.push("## Character bible", "");
   for (const c of b.characters) L.push(`### ${c.name} (${c.role})`, `Look: ${c.look}`, `Wardrobe: ${c.wardrobe}`, `Voice: ${c.voice}`, "", "```", c.consistency_prompt, "```", "");
-  if (b.style.palette.length) L.push("## Colour palette (measured from the video)", "", ...b.style.palette.map((c) => `- ${c.name} \`${c.hex}\` · ${Math.round(c.share * 100)}%`), "");
+  if (b.style.palette.length) L.push("## Colour palette (measured from the video)", "", ...b.style.palette.map((c) => `- ${c.name} \`${c.hex}\` · ${Math.round(c.share * 100)}%${c.role === "accent" ? " (accent)" : ""}`), "");
   L.push("## Scenes and shot list", "", "| # | Start | Length | Shot | Motion | On screen | Cast | Narration |", "|---|---|---|---|---|---|---|---|");
   for (const s of b.scenes) L.push(`| ${s.id} | ${s.start} | ${s.duration ?? ""} | ${s.shot} | ${s.motion} | ${s.on_screen} | ${s.cast.join(", ")} | ${s.narration_summary} |`.replace(/\n/g, " "));
   L.push("", "## Voiceover spec", "", `Voice: ${b.voiceover_spec.voice}`, `Tone: ${b.voiceover_spec.tone}`, ...b.voiceover_spec.notes.map((n) => `- ${n}`), "");

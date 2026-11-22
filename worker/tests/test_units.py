@@ -353,6 +353,17 @@ def test_palette_is_measured(tmp_path):
         Image.new("RGB", (160, 90), col).save(tmp_path / f"shot_{i:03d}.jpg")
     pal = measure_palette(tmp_path)
     assert pal[0]["name"] == "orange" and pal[0]["share"] > 0.6 and any(c["name"] == "blue" for c in pal)
+    assert len({c["name"] for c in pal}) == len(pal)                                  # same-named colours merged
+
+
+def test_palette_reports_vivid_accents_under_dark_frames(tmp_path):
+    from PIL import Image
+    from pipeline.stages import measure_palette
+    for i in range(9):                                                                  # mostly dark frames …
+        Image.new("RGB", (160, 90), (14, 14, 18)).save(tmp_path / f"d{i}.jpg")
+    img = Image.new("RGB", (160, 90), (20, 20, 24)); img.paste((130, 70, 170), (0, 0, 40, 30)); img.save(tmp_path / "z.jpg")   # … one purple patch
+    pal = measure_palette(tmp_path)
+    assert pal[0]["role"] == "main" and any(c["name"] == "purple" for c in pal)
     assert measure_palette(tmp_path / "missing") == []
 
 
@@ -361,3 +372,18 @@ def test_fallback_scene_has_first_frame_and_motion():
     chars = [{"name": "Hero", "consistency_prompt": "teal bob hair"}, {"name": "Dog", "consistency_prompt": "small white dog"}]
     out = _fallback_scene({"shot": "wide", "motion": "camera trucks left", "on_screen": "a park", "cast": ["Dog"]}, chars)
     assert "small white dog" in out["first_frame"] and "teal bob hair" not in out["first_frame"] and "camera trucks left" in out["motion"]
+
+
+def test_backfill_keeps_every_vision_scene_in_order():
+    from pipeline.stages import backfill_scenes
+    bp = {"scenes": [{"id": "1"}, {"id": "21.5"}]}
+    vision = [{"id": "1"}, {"id": "21.5"}, {"id": "22.1", "on_screen": "dim room", "shot": "wide"}, {"id": "22.2"}]
+    assert backfill_scenes(bp, vision) == 2
+    assert [s["id"] for s in bp["scenes"]] == ["1", "21.5", "22.1", "22.2"] and bp["scenes"][2]["on_screen"] == "dim room"
+    assert backfill_scenes(bp, vision) == 0
+
+
+def test_synthesis_has_room_and_time():
+    from pipeline.clients import ROLE_PARAMS, ROLE_TIMEOUT, finish_reason
+    assert ROLE_PARAMS["synthesis"]["max_tokens"] >= 32000 and ROLE_TIMEOUT["synthesis"] >= 300
+    assert finish_reason({"choices": [{"finish_reason": "length"}]}) == "length" and finish_reason({}) == ""

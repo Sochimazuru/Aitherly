@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from . import storage
-from .clients import CostLimitExceeded, JobBudget, LedgerProxy, ModelError, chat, parse_json
+from .clients import finish_reason, CostLimitExceeded, JobBudget, LedgerProxy, ModelError, chat, parse_json
 from .config import CONFIG, PROMPTS
 from .schema import normalize_blueprint, validate_blueprint
 
@@ -281,6 +281,20 @@ def apply_exact_times(scenes: list[dict], shots: list[dict]) -> int:
     return n_timed
 
 
+def backfill_scenes(bp: dict, vision_scenes: list[dict]) -> int:
+    """No scene the vision pass saw may disappear from the blueprint: any id it left out is added back, in film order,
+    from the vision description. Returns how many were added."""
+    have = {str(s.get("id")) for s in bp.get("scenes", [])}
+    order = {str(v.get("id")): i for i, v in enumerate(vision_scenes)}
+    missing = [v for v in vision_scenes if str(v.get("id")) not in have and v.get("id") is not None]
+    for v in missing:
+        bp["scenes"].append({"id": str(v.get("id")), "start": str(v.get("start") or ""), "duration": v.get("duration"), "shot": str(v.get("shot") or ""),
+                             "motion": str(v.get("motion") or ""), "on_screen": str(v.get("on_screen") or ""), "narration_summary": "", "cast": [], "source": "vision"})
+    if missing:
+        bp["scenes"].sort(key=lambda s: order.get(str(s.get("id")), len(order)))
+    return len(missing)
+
+
 def apply_cast(bp: dict) -> None:
     """Each scene's cast as the exact names in the character bible (case-insensitive match); unknown names dropped."""
     names = {c.get("name", "").strip().lower(): c.get("name", "") for c in bp.get("characters", []) if c.get("name")}
@@ -295,21 +309,28 @@ def apply_cast(bp: dict) -> None:
         sc["cast"] = seen
 
 
-_NAMED = [("black", (12, 12, 14)), ("charcoal", (54, 57, 62)), ("grey", (128, 128, 128)), ("silver", (190, 192, 196)), ("white", (245, 245, 242)),
-          ("cream", (240, 228, 200)), ("beige", (214, 196, 160)), ("brown", (120, 78, 44)), ("tan", (190, 150, 100)), ("maroon", (110, 20, 35)),
-          ("red", (205, 40, 40)), ("coral", (240, 120, 100)), ("orange", (240, 140, 40)), ("amber", (230, 170, 40)), ("yellow", (240, 220, 60)),
-          ("olive", (110, 115, 40)), ("lime", (160, 210, 60)), ("green", (60, 160, 70)), ("forest green", (30, 85, 45)), ("teal", (30, 140, 140)),
-          ("turquoise", (60, 200, 200)), ("sky blue", (140, 195, 235)), ("pale blue", (190, 215, 235)), ("blue", (40, 90, 200)), ("navy", (25, 35, 80)),
-          ("indigo", (70, 50, 140)), ("purple", (130, 70, 170)), ("lavender", (185, 165, 220)), ("magenta", (200, 50, 160)), ("pink", (240, 150, 190)),
-          ("dusty pink", (205, 150, 160))]
+_HUES = [(15, "red"), (40, "orange"), (65, "yellow"), (90, "lime"), (150, "green"), (175, "teal"), (195, "turquoise"),
+         (215, "sky blue"), (245, "blue"), (275, "violet"), (300, "purple"), (330, "magenta"), (350, "pink"), (360, "red")]
 
 
 def _name(rgb: tuple[int, int, int]) -> str:
-    return min(_NAMED, key=lambda n: sum((a - b) ** 2 for a, b in zip(rgb, n[1])))[0]
+    """A plain colour name from hue, lightness and saturation ("dark grey", "pale sky blue", "deep purple")."""
+    import colorsys
+    h, l, sat = colorsys.rgb_to_hls(*(x / 255 for x in rgb))
+    if sat < 0.12 or (l < 0.12) or (l > 0.94):
+        return "black" if l < 0.12 else "white" if l > 0.94 else "dark grey" if l < 0.35 else "grey" if l < 0.65 else "light grey"
+    hue = next(n for limit, n in _HUES if h * 360 <= limit)
+    if hue in ("orange", "red") and l < 0.4 and sat < 0.6:
+        hue = "brown"
+    tone = "deep " if l < 0.3 else "dark " if l < 0.42 else "pale " if l > 0.75 else "muted " if sat < 0.3 else ""
+    return tone + hue
 
 
 def measure_palette(shot_dir: Path, colours: int = 6) -> list[dict]:
-    """The video's dominant colours, measured from its keyframes (no model): hex, a plain name and the share of pixels."""
+    """The video's colours, measured from its keyframes (no model): hex, a plain name, the share of pixels and a role.
+    "main" colours cover most of the frame; "accent" colours are the saturated ones a plain average drowns out (dark
+    frames and title cards outweigh a film's purples and teals), so both are reported. Same-named colours are merged."""
+    import colorsys
     from PIL import Image
     files = sorted(shot_dir.glob("*.jpg"))[:80] if shot_dir.exists() else []
     if not files:
@@ -318,14 +339,22 @@ def measure_palette(shot_dir: Path, colours: int = 6) -> list[dict]:
     sheet = Image.new("RGB", (64, 36 * len(tiles)))
     for i, t in enumerate(tiles):
         sheet.paste(t, (0, 36 * i))
-    q = sheet.quantize(colors=colours, method=Image.Quantize.MEDIANCUT)
+    q = sheet.quantize(colors=16, method=Image.Quantize.MEDIANCUT)
     pal, counts = q.getpalette() or [], sorted(q.getcolors() or [], reverse=True)
     total = sum(c for c, _ in counts) or 1
-    out = []
-    for c, idx in counts[:colours]:
-        rgb = tuple(pal[idx * 3: idx * 3 + 3])
-        out.append({"hex": "#%02x%02x%02x" % rgb, "name": _name(rgb), "share": round(c / total, 3)})
-    return out
+    merged: dict[str, dict] = {}
+    for c, idx in counts:
+        rgb = tuple(pal[idx * 3: idx * 3 + 3]); name = _name(rgb)
+        _, sat, val = colorsys.rgb_to_hsv(*(x / 255 for x in rgb))
+        if name in merged:
+            merged[name]["share"] += c / total
+        else:
+            merged[name] = {"hex": "#%02x%02x%02x" % rgb, "name": name, "share": c / total, "vivid": sat >= 0.35 and val >= 0.3}
+    ranked = sorted(merged.values(), key=lambda x: -x["share"])
+    main = ranked[:max(1, colours - 2)]
+    accents = [x for x in ranked if x["vivid"] and x not in main][:3]
+    return [{"hex": x["hex"], "name": x["name"], "share": round(x["share"], 3), "role": role}
+            for role, group in (("main", main), ("accent", accents)) for x in group]
 
 
 def s2_vision(job: Job, s1: dict) -> dict:
@@ -442,7 +471,9 @@ def s3_synthesis(job: Job, s1: dict, vision: dict, transcript: dict, toon: dict 
            "scenes": vision.get("scenes", []), "hook_notes": vision.get("hook_notes", ""), "transcript": transcript,
            "drama_layer": (toon or {}).get("video_md", "")[:12000] if toon else ""}
     messages = [{"role": "system", "content": body}, {"role": "user", "content": json.dumps(ctx, ensure_ascii=False)}]
-    text, _ = chat(job.budget, "synthesis", "synthesis", messages, json_mode=True, template="retention-synthesis", version=version)
+    text, data = chat(job.budget, "synthesis", "synthesis", messages, json_mode=True, template="retention-synthesis", version=version)
+    if finish_reason(data) == "length":  # cut off at the output limit: the repair pass below asks for the whole object again
+        LOG.warning("synthesis for job %s hit the output limit (%s chars)", job.id, len(text))
     try:
         bp = normalize_blueprint(parse_json(text))
         validate_blueprint(bp)
@@ -452,6 +483,9 @@ def s3_synthesis(job: Job, s1: dict, vision: dict, transcript: dict, toon: dict 
         bp = normalize_blueprint(parse_json(text))
         validate_blueprint(bp)
     bp["meta"]["template_version"] = f"retention-synthesis {version} {PIPELINE}"
+    added = backfill_scenes(bp, vision.get("scenes") or [])
+    if added:
+        LOG.warning("job %s: %d scenes missing from the blueprint were added back from the vision pass", job.id, added)
     apply_cast(bp)
     timed = apply_exact_times(bp["scenes"], s1["breakdown"].get("shots") or [])
     bp["style"] = {**(bp.get("style") if isinstance(bp.get("style"), dict) else {}), "palette": palette}

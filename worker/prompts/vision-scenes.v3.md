@@ -19,7 +19,8 @@ colours and lighting, and the look (e.g. "flat-shaded 3D animation, soft toon ou
 
 If you cannot tell for sure what a small object or detail is, do not guess: describe it by what you can see, in
 brackets ("[small green objects scattered on the floor]"), and list it under "uncertain". A confident wrong guess
-becomes a wrong prompt.
+becomes a wrong prompt. A bracket must still say what is visible (colour, size, shape, where in the frame); never
+write an empty label such as "[uncertain]" or "[content unconfirmed]".
 
 For every shot or part shown, return JSON only:
 {"scenes": [{"id": "<shot number>", "start": "<mm:ss>", "duration": <seconds>, "shot": "<framing: wide/medium/close-up/insert/overhead…>",

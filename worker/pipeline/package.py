@@ -35,7 +35,7 @@ def blueprint_markdown(b: dict, kind: str = "blueprint") -> str:
               "", "```", c.get("consistency_prompt", ""), "```", ""]
     pal = (b.get("style") or {}).get("palette") or []
     if pal:
-        L += ["## Colour palette (measured from the video)", "", *[f"- {c.get('name')} `{c.get('hex')}` · {round(100 * (c.get('share') or 0))}%" for c in pal], ""]
+        L += ["## Colour palette (measured from the video)", "", *[f"- {c.get('name')} `{c.get('hex')}` · {round(100 * (c.get('share') or 0))}%{' (accent)' if c.get('role') == 'accent' else ''}" for c in pal], ""]
     L += ["## Scenes and shot list", "", "| # | Start | Length | Shot | Motion | On screen | Cast | Narration |", "|---|---|---|---|---|---|---|---|"]
     L += [f"| {s.get('id')} | {s.get('start', '')} | {s.get('duration') or ''} | {s.get('shot', '')} | {s.get('motion', '')} | {s.get('on_screen', '')} | {', '.join(s.get('cast') or [])} | {s.get('narration_summary', '')} |".replace("\n", " ")
           for s in b.get("scenes", [])]

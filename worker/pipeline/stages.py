@@ -283,6 +283,25 @@ def apply_exact_times(scenes: list[dict], shots: list[dict]) -> int:
     return n_timed
 
 
+def merge_duplicate_scenes(bp: dict) -> int:
+    """A shot shown at its start and end sometimes comes back as two scenes with the same id: keep one scene, with both
+    descriptions in order ("…; then …"), so prompts and ids stay one per scene. Returns how many were merged."""
+    seen: dict[str, dict] = {}
+    out, merged = [], 0
+    for s in bp.get("scenes", []):
+        k = str(s.get("id"))
+        if k in seen:
+            first = seen[k]
+            if s.get("on_screen") and s["on_screen"] not in first.get("on_screen", ""):
+                first["on_screen"] = f"{first.get('on_screen', '').rstrip('. ')}; then {s['on_screen'][0].lower()}{s['on_screen'][1:]}"
+            first["cast"] = list(dict.fromkeys((first.get("cast") or []) + (s.get("cast") or [])))
+            merged += 1
+            continue
+        seen[k] = s; out.append(s)
+    bp["scenes"] = out
+    return merged
+
+
 def backfill_scenes(bp: dict, vision_scenes: list[dict]) -> int:
     """No scene the vision pass saw may disappear from the blueprint: any id it left out is added back, in film order,
     from the vision description. Returns how many were added."""
@@ -428,8 +447,14 @@ _LEVEL = {"low": 1, "medium": 2, "high": 3}
 def scene_risk(scene: dict, cam: dict | None, flags: list[str]) -> dict:
     """Retake risk for one scene: level, reasons and tips, from measured camera/motion and the vision pass's flags."""
     hit: list[tuple[str, dict]] = []
+    # Calibrated to what today's models handle: slow moves are fine (no risk, the wording is still given), steady moves
+    # sometimes drift, only genuinely fast ones (over ~1/3 of the frame per second) or handheld shake smear.
     if cam and cam.get("moving"):
-        hit.append(("fast_camera" if cam.get("speed", 0) >= 0.15 else "camera_move", {"cam": cam["text"]}))
+        sp = cam.get("speed", 0)
+        if sp >= 0.35 or cam.get("kind") == "handheld_like":
+            hit.append(("fast_camera", {"cam": cam["text"]}))
+        elif sp >= 0.05:
+            hit.append(("camera_move", {"cam": cam["text"]}))
     if cam and cam.get("subject_motion", 0) >= 0.2:
         hit.append(("fast_action", {}))
     n = len(scene.get("cast") or [])
@@ -647,6 +672,7 @@ def s3_synthesis(job: Job, s1: dict, vision: dict, transcript: dict, toon: dict 
         bp = normalize_blueprint(parse_json(text))
         validate_blueprint(bp)
     bp["meta"]["template_version"] = f"retention-synthesis {version} {PIPELINE}"
+    merge_duplicate_scenes(bp)
     added = backfill_scenes(bp, vision.get("scenes") or [])
     if added:
         LOG.warning("job %s: %d scenes missing from the blueprint were added back from the vision pass", job.id, added)

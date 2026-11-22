@@ -407,6 +407,10 @@ def test_scene_risk_levels_and_tips():
     r = scene_risk({"cast": ["A", "B", "C"], "duration": 3}, {"moving": True, "speed": 0.06, "subject_motion": 0.02, "text": "steady crane down"}, ["hands_props"])
     assert r["level"] == "medium" and any("crane down" in x for x in r["reasons"]) and len(r["tips"]) == 3 and "Kling 3" in r["tools"]
     assert scene_risk({}, None, ["lip_sync"])["level"] == "high"
+    slow = {"moving": True, "speed": 0.03, "subject_motion": 0.01, "text": "slow push in", "kind": "smooth_move"}
+    assert scene_risk({}, slow, [])["level"] == "low"                                      # slow moves: models handle them
+    assert scene_risk({}, {**slow, "speed": 0.2, "text": "steady track right"}, [])["level"] == "medium"
+    assert scene_risk({}, {**slow, "speed": 0.5, "text": "fast track right"}, [])["level"] == "high"
 
 
 def test_action_views_only_for_moving_short_shots():
@@ -449,3 +453,12 @@ def test_measured_facts_enforced_in_tool_prompts():
     enforce_tool_fields(scenes, pp)
     assert pp["veo3_json"][0]["prompt"]["camera"].startswith("dolly out") and pp["veo3_json"][0]["prompt"]["duration_sec"] == 4
     assert pp["hailuo"][0] == "[Pull out] girl walks" and pp["kling"][0] == "girl walks. 5 s (trim to 3.4 s)"
+
+
+def test_duplicate_scene_ids_merge_into_one():
+    from pipeline.stages import merge_duplicate_scenes
+    bp = {"scenes": [{"id": "14", "on_screen": "x"}, {"id": "15", "on_screen": "She looks down at the seedling.", "cast": ["Girl"]},
+                     {"id": "15", "on_screen": "She lifts the staff high.", "cast": ["Girl", "Dog"]}]}
+    assert merge_duplicate_scenes(bp) == 1
+    assert [s["id"] for s in bp["scenes"]] == ["14", "15"]
+    assert bp["scenes"][1]["on_screen"] == "She looks down at the seedling; then she lifts the staff high." and bp["scenes"][1]["cast"] == ["Girl", "Dog"]

@@ -225,7 +225,7 @@ def s2_perception(job: Job, s1: dict) -> dict:
 
 
 # Bumped when the analysis itself improves: cached blueprints made before it are not reused (main.deliver_from_cache).
-PIPELINE = "p4-measured-motion-risk"
+PIPELINE = "p5-tool-clips"
 
 VISION_BATCH = 20  # frames per scene-analysis call (40 often came back refused or cut off on long videos)
 SPLIT_FRAMES = 10  # a refused vision batch is retried in parts of this many frames

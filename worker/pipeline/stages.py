@@ -322,6 +322,8 @@ def _name(rgb: tuple[int, int, int]) -> str:
     hue = next(n for limit, n in _HUES if h * 360 <= limit)
     if hue in ("orange", "red") and l < 0.4 and sat < 0.6:
         hue = "brown"
+    if hue in ("orange", "yellow") and l > 0.6 and sat < 0.5:
+        return "cream" if l > 0.82 else "beige"
     tone = "deep " if l < 0.3 else "dark " if l < 0.42 else "pale " if l > 0.75 else "muted " if sat < 0.3 else ""
     return tone + hue
 
@@ -339,7 +341,7 @@ def measure_palette(shot_dir: Path, colours: int = 6) -> list[dict]:
     sheet = Image.new("RGB", (64, 36 * len(tiles)))
     for i, t in enumerate(tiles):
         sheet.paste(t, (0, 36 * i))
-    q = sheet.quantize(colors=16, method=Image.Quantize.MEDIANCUT)
+    q = sheet.quantize(colors=32, method=Image.Quantize.MEDIANCUT)   # fine enough that small vivid areas keep their own colour
     pal, counts = q.getpalette() or [], sorted(q.getcolors() or [], reverse=True)
     total = sum(c for c, _ in counts) or 1
     merged: dict[str, dict] = {}

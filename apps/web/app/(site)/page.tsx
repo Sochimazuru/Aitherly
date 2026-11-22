@@ -81,9 +81,7 @@ export default async function Home() {
           <LazyVideo src="/media/spring-remake.mp4" poster="/media/spring-remake-poster.jpg" className="block aspect-video w-full bg-black" eager testId="remake-video"
             label="Split screen: on top, three shots from Spring by Blender Studio; below, the same shots rebuilt with AI from an Aitherly blueprint" />
         </Reveal>
-        <p className="mt-3 text-[13px] text-muted-foreground">
-          Top: <em>Spring</em> by Blender Studio (CC BY 4.0, studio.blender.org). Below: the same shots rebuilt from an Aitherly blueprint with an open-source AI video model.
-        </p>
+        <p className="mt-3 text-[13px] text-muted-foreground">Model used: Wan 2.2 (14B, image-to-video).</p>
       </section>
 
       <section className="relative mx-auto max-w-6xl border-x px-5 py-24 sm:px-8 lg:py-32">

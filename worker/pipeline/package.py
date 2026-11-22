@@ -36,8 +36,13 @@ def blueprint_markdown(b: dict, kind: str = "blueprint") -> str:
     pal = (b.get("style") or {}).get("palette") or []
     if pal:
         L += ["## Colour palette (measured from the video)", "", *[f"- {c.get('name')} `{c.get('hex')}` · {round(100 * (c.get('share') or 0))}%{' (accent)' if c.get('role') == 'accent' else ''}" for c in pal], ""]
-    L += ["## Scenes and shot list", "", "| # | Start | Length | Shot | Motion | On screen | Cast | Narration |", "|---|---|---|---|---|---|---|---|"]
-    L += [f"| {s.get('id')} | {s.get('start', '')} | {s.get('duration') or ''} | {s.get('shot', '')} | {s.get('motion', '')} | {s.get('on_screen', '')} | {', '.join(s.get('cast') or [])} | {s.get('narration_summary', '')} |".replace("\n", " ")
+    risky = [s for s in b.get("scenes", []) if (s.get("risk") or {}).get("level") in ("medium", "high")]
+    if any(s.get("risk") for s in b.get("scenes", [])):
+        L += ["## Retake risk", "", f"{len(b.get('scenes', [])) - len(risky)} of {len(b.get('scenes', []))} scenes should work on the first take.", ""]
+        L += [f"- **{s.get('id')}** ({s['risk']['level']}): {', '.join(s['risk'].get('reasons', []))}. {' '.join(s['risk'].get('tips', []))} {s['risk'].get('tools', '')}" for s in risky]
+        L += [""]
+    L += ["## Scenes and shot list", "", "| # | Start | Length | Shot | Camera (measured) | On screen | Cast | Retake risk | Narration |", "|---|---|---|---|---|---|---|---|---|"]
+    L += [f"| {s.get('id')} | {s.get('start', '')} | {s.get('duration') or ''} | {s.get('shot', '')} | {s.get('camera_measured') or s.get('motion', '')} | {s.get('on_screen', '')} | {', '.join(s.get('cast') or [])} | {(s.get('risk') or {}).get('level', '')} | {s.get('narration_summary', '')} |".replace("\n", " ")
           for s in b.get("scenes", [])]
     v = b.get("voiceover_spec", {})
     L += ["", "## Voiceover spec", "", f"- Voice: {v.get('voice', '')}", f"- Tone: {v.get('tone', '')}", f"- Pace: {v.get('pace_wpm') or '—'} wpm",
@@ -121,7 +126,7 @@ def render_html(b: dict, kind: str) -> str:
         h += ["<h2>Character bible</h2>", *[f"<div class='card'><h3>{_e(c.get('name'))} · {_e(c.get('role'))}</h3><p>Look: {_e(c.get('look'))}<br>Wardrobe: {_e(c.get('wardrobe'))}<br>Voice: {_e(c.get('voice'))}</p><pre>{_e(c.get('consistency_prompt'))}</pre></div>" for c in b.get("characters", [])]]
     cols = ("<tr><th>#</th><th>Start</th><th>Length</th><th>Made with</th></tr>" if kind == "breakdown" else "<tr><th>#</th><th>Start</th><th>Shot</th><th>Motion</th><th>On screen</th><th>Narration</th></tr>")
     rows = [f"<tr><td>{_e(s.get('id'))}</td><td>{_e(s.get('start'))}</td><td>{_e(s.get('duration'))} s</td><td>{_e(s.get('on_screen'))}</td></tr>" if kind == "breakdown" else
-            f"<tr><td>{_e(s.get('id'))}</td><td>{_e(s.get('start'))}</td><td>{_e(s.get('shot'))}</td><td>{_e(s.get('motion'))}</td><td>{_e(s.get('on_screen'))}{('<br><small>Cast: ' + _e(', '.join(s['cast'])) + '</small>') if s.get('cast') else ''}</td><td>{_e(s.get('narration_summary'))}</td></tr>" for s in b.get("scenes", [])]
+            f"<tr><td>{_e(s.get('id'))}</td><td>{_e(s.get('start'))}</td><td>{_e(s.get('shot'))}</td><td>{_e(s.get('camera_measured') or s.get('motion'))}</td><td>{_e(s.get('on_screen'))}{('<br><small>Cast: ' + _e(', '.join(s['cast'])) + '</small>') if s.get('cast') else ''}{('<br><small>Retake risk ' + _e(s['risk']['level']) + ': ' + _e(', '.join(s['risk'].get('reasons', []))) + '</small>') if (s.get('risk') or {}).get('level') in ('medium', 'high') else ''}</td><td>{_e(s.get('narration_summary'))}</td></tr>" for s in b.get("scenes", [])]
     h += [f"<h2>{'Shot-by-shot breakdown' if kind == 'breakdown' else 'Scenes and shot list'}</h2><table>{cols}{''.join(rows)}</table>"]
     if kind != "breakdown":
         pp, v = b.get("platform_prompts", {}), b.get("voiceover_spec", {})

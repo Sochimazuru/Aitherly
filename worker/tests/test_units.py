@@ -387,3 +387,41 @@ def test_synthesis_has_room_and_time():
     from pipeline.clients import ROLE_PARAMS, ROLE_TIMEOUT, finish_reason
     assert ROLE_PARAMS["synthesis"]["max_tokens"] >= 32000 and ROLE_TIMEOUT["synthesis"] >= 300
     assert finish_reason({"choices": [{"finish_reason": "length"}]}) == "length" and finish_reason({}) == ""
+
+
+def test_camera_words_from_measured_motion():
+    from pipeline.stages import camera_words
+    assert camera_words(None) is None and camera_words({"motion_pairs": 0}) is None
+    st = camera_words({"motion_pairs": 20, "camera": "static_with_subject_motion", "local_motion_ratio": 0.1})
+    assert st["text"] == "static camera" and not st["moving"] and st["subject_motion"] == 0.1
+    # image content moves up and shrinks: the camera cranes down and pulls back (Spring 6:25)
+    cd = camera_words({"motion_pairs": 20, "camera": "smooth_move", "zoom_per_s": -0.05, "pan_px_per_s": 30, "pan_dir_deg": -90})
+    assert "crane down" in cd["text"] and "pull back" in cd["text"] and cd["moving"]
+    # content moves left: the camera tracks right
+    assert "track right" in camera_words({"motion_pairs": 9, "camera": "smooth_move", "pan_px_per_s": 100, "pan_dir_deg": 180})["text"]
+
+
+def test_scene_risk_levels_and_tips():
+    from pipeline.stages import scene_risk
+    assert scene_risk({"cast": ["A"]}, {"moving": False, "speed": 0, "subject_motion": 0.01, "text": "static camera"}, [])["level"] == "low"
+    r = scene_risk({"cast": ["A", "B", "C"], "duration": 3}, {"moving": True, "speed": 0.06, "subject_motion": 0.02, "text": "steady crane down"}, ["hands_props"])
+    assert r["level"] == "medium" and any("crane down" in x for x in r["reasons"]) and len(r["tips"]) == 3 and "Kling 3" in r["tools"]
+    assert scene_risk({}, None, ["lip_sync"])["level"] == "high"
+
+
+def test_action_views_only_for_moving_short_shots():
+    from pipeline.stages import action_views
+    shots = [{"start": 0, "duration": 3, "features": {"local_motion_ratio": 0.2}}, {"start": 3, "duration": 3, "features": {"local_motion_ratio": 0.01}},
+             {"start": 6, "duration": 12, "features": {"local_motion_ratio": 0.3}}]
+    out = action_views(shots, [[], [], [8.0, 12.0]], 10)
+    assert out[0] == [0.45, 2.55] and out[1] == [] and out[2] == []
+    assert action_views(shots, [[], [], []], 1) == [[], [], []]           # no frame budget left
+
+
+def test_measured_camera_and_risk_applied_to_scenes():
+    from pipeline.stages import apply_measured_camera
+    shots = [{"index": 1, "start": 0, "duration": 3, "features": {"motion_pairs": 9, "camera": "smooth_move", "zoom_per_s": -0.05, "pan_px_per_s": 30, "pan_dir_deg": -90}}]
+    scenes = [{"id": "1", "cast": ["Girl"]}, {"id": "9"}]
+    apply_measured_camera(scenes, shots, [{"id": "1", "flags": ["hands_props"]}])
+    assert "crane down" in scenes[0]["camera_measured"] and scenes[0]["risk"]["level"] == "medium"
+    assert "camera_measured" not in scenes[1] and scenes[1]["risk"]["level"] == "low"

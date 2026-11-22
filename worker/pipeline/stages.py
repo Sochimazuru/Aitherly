@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from . import storage
-from .clients import CostLimitExceeded, JobBudget, LedgerProxy, ModelError, chat, parse_json
+from .clients import finish_reason, CostLimitExceeded, JobBudget, LedgerProxy, ModelError, chat, parse_json
 from .config import CONFIG, PROMPTS
 from .schema import normalize_blueprint, validate_blueprint
 
@@ -223,7 +223,7 @@ def s2_perception(job: Job, s1: dict) -> dict:
 
 
 # Bumped when the analysis itself improves: cached blueprints made before it are not reused (main.deliver_from_cache).
-PIPELINE = "p2-long-shots"
+PIPELINE = "p3-cast-frames-times"
 
 VISION_BATCH = 20  # frames per scene-analysis call (40 often came back refused or cut off on long videos)
 SPLIT_FRAMES = 10  # a refused vision batch is retried in parts of this many frames
@@ -253,6 +253,110 @@ def plan_parts(shots: list[dict], budget: int = FRAME_BUDGET) -> list[list[float
 def _part_frame(video: Path, at: float, dest: Path) -> Path | None:
     run(["ffmpeg", "-v", "error", "-y", "-ss", f"{at:.2f}", "-i", str(video), "-frames:v", "1", "-vf", "scale=768:-2", "-q:v", "4", str(dest)], timeout=60)
     return dest if dest.exists() else None
+
+
+_SHOT_ID = re.compile(r"^(\d+)(?:\.(\d+))?$")
+
+
+def apply_exact_times(scenes: list[dict], shots: list[dict]) -> int:
+    """Scene timings from the measured cuts, not from the language model. A scene id is a shot number ("21") or a part
+    of a long shot ("21.2" = part 2 of the parts it was looked at in, see plan_parts). Ids that match nothing keep the
+    model's timing. Returns how many scenes were timed."""
+    shots = shots[:120]
+    plan = plan_parts(shots)
+    by_index = {str(s.get("index", i + 1)): (float(s.get("start") or 0), float(s.get("duration") or 0), len(plan[i])) for i, s in enumerate(shots)}
+    n_timed = 0
+    for sc in scenes:
+        m = _SHOT_ID.match(str(sc.get("id", "")).strip())
+        if not m or m.group(1) not in by_index:
+            continue
+        start, dur, parts = by_index[m.group(1)]
+        if m.group(2):
+            k = int(m.group(2))
+            if not parts or not 1 <= k <= parts:
+                continue
+            start, dur = start + dur * (k - 1) / parts, dur / parts
+        sc["start"], sc["start_sec"], sc["duration"], sc["timing"] = mmss(start), round(start, 2), round(dur, 1), "measured"
+        n_timed += 1
+    return n_timed
+
+
+def backfill_scenes(bp: dict, vision_scenes: list[dict]) -> int:
+    """No scene the vision pass saw may disappear from the blueprint: any id it left out is added back, in film order,
+    from the vision description. Returns how many were added."""
+    have = {str(s.get("id")) for s in bp.get("scenes", [])}
+    order = {str(v.get("id")): i for i, v in enumerate(vision_scenes)}
+    missing = [v for v in vision_scenes if str(v.get("id")) not in have and v.get("id") is not None]
+    for v in missing:
+        bp["scenes"].append({"id": str(v.get("id")), "start": str(v.get("start") or ""), "duration": v.get("duration"), "shot": str(v.get("shot") or ""),
+                             "motion": str(v.get("motion") or ""), "on_screen": str(v.get("on_screen") or ""), "narration_summary": "", "cast": [], "source": "vision"})
+    if missing:
+        bp["scenes"].sort(key=lambda s: order.get(str(s.get("id")), len(order)))
+    return len(missing)
+
+
+def apply_cast(bp: dict) -> None:
+    """Each scene's cast as the exact names in the character bible (case-insensitive match); unknown names dropped."""
+    names = {c.get("name", "").strip().lower(): c.get("name", "") for c in bp.get("characters", []) if c.get("name")}
+    for sc in bp.get("scenes", []):
+        raw = sc.get("cast") if isinstance(sc.get("cast"), list) else []
+        seen: list[str] = []
+        for x in raw:
+            key = str(x).strip().lower()
+            hit = names.get(key) or next((v for k, v in names.items() if key and (key in k or k in key)), None)
+            if hit and hit not in seen:
+                seen.append(hit)
+        sc["cast"] = seen
+
+
+_HUES = [(15, "red"), (40, "orange"), (65, "yellow"), (90, "lime"), (150, "green"), (175, "teal"), (195, "turquoise"),
+         (215, "sky blue"), (245, "blue"), (275, "violet"), (300, "purple"), (330, "magenta"), (350, "pink"), (360, "red")]
+
+
+def _name(rgb: tuple[int, int, int]) -> str:
+    """A plain colour name from hue, lightness and saturation ("dark grey", "pale sky blue", "deep purple")."""
+    import colorsys
+    h, l, sat = colorsys.rgb_to_hls(*(x / 255 for x in rgb))
+    if sat < 0.12 or (l < 0.12) or (l > 0.94):
+        return "black" if l < 0.12 else "white" if l > 0.94 else "dark grey" if l < 0.35 else "grey" if l < 0.65 else "light grey"
+    hue = next(n for limit, n in _HUES if h * 360 <= limit)
+    if hue in ("orange", "red") and l < 0.4 and sat < 0.6:
+        hue = "brown"
+    if hue in ("orange", "yellow") and l > 0.6 and sat < 0.5:
+        return "cream" if l > 0.82 else "beige"
+    tone = "deep " if l < 0.3 else "dark " if l < 0.42 else "pale " if l > 0.75 else "muted " if sat < 0.3 else ""
+    return tone + hue
+
+
+def measure_palette(shot_dir: Path, colours: int = 6) -> list[dict]:
+    """The video's colours, measured from its keyframes (no model): hex, a plain name, the share of pixels and a role.
+    "main" colours cover most of the frame; "accent" colours are the saturated ones a plain average drowns out (dark
+    frames and title cards outweigh a film's purples and teals), so both are reported. Same-named colours are merged."""
+    import colorsys
+    from PIL import Image
+    files = sorted(shot_dir.glob("*.jpg"))[:80] if shot_dir.exists() else []
+    if not files:
+        return []
+    tiles = [Image.open(f).convert("RGB").resize((64, 36)) for f in files]
+    sheet = Image.new("RGB", (64, 36 * len(tiles)))
+    for i, t in enumerate(tiles):
+        sheet.paste(t, (0, 36 * i))
+    q = sheet.quantize(colors=32, method=Image.Quantize.MEDIANCUT)   # fine enough that small vivid areas keep their own colour
+    pal, counts = q.getpalette() or [], sorted(q.getcolors() or [], reverse=True)
+    total = sum(c for c, _ in counts) or 1
+    merged: dict[str, dict] = {}
+    for c, idx in counts:
+        rgb = tuple(pal[idx * 3: idx * 3 + 3]); name = _name(rgb)
+        _, sat, val = colorsys.rgb_to_hsv(*(x / 255 for x in rgb))
+        if name in merged:
+            merged[name]["share"] += c / total
+        else:
+            merged[name] = {"hex": "#%02x%02x%02x" % rgb, "name": name, "share": c / total, "vivid": sat >= 0.35 and val >= 0.3}
+    ranked = sorted(merged.values(), key=lambda x: -x["share"])
+    main = ranked[:max(1, colours - 2)]
+    accents = [x for x in ranked if x["vivid"] and x not in main][:3]
+    return [{"hex": x["hex"], "name": x["name"], "share": round(x["share"], 3), "role": role}
+            for role, group in (("main", main), ("accent", accents)) for x in group]
 
 
 def s2_vision(job: Job, s1: dict) -> dict:
@@ -364,11 +468,14 @@ def toon_layers(work: Path, limit: int = 12000) -> str:
 def s3_synthesis(job: Job, s1: dict, vision: dict, transcript: dict, toon: dict | None, duration: int) -> dict:
     job.progress("S3", "Writing your blueprint", None)
     body, version, _ = template("retention-synthesis")
-    ctx = {"duration_sec": duration, "title_hint": job.title, "structural_breakdown": (s1["video_md"] + s1["layers"])[:30000],
+    palette = measure_palette(s1["dir"] / "shots")
+    ctx = {"duration_sec": duration, "title_hint": job.title, "structural_breakdown": (s1["video_md"] + s1["layers"])[:30000], "measured_palette": palette,
            "scenes": vision.get("scenes", []), "hook_notes": vision.get("hook_notes", ""), "transcript": transcript,
            "drama_layer": (toon or {}).get("video_md", "")[:12000] if toon else ""}
     messages = [{"role": "system", "content": body}, {"role": "user", "content": json.dumps(ctx, ensure_ascii=False)}]
-    text, _ = chat(job.budget, "synthesis", "synthesis", messages, json_mode=True, template="retention-synthesis", version=version)
+    text, data = chat(job.budget, "synthesis", "synthesis", messages, json_mode=True, template="retention-synthesis", version=version)
+    if finish_reason(data) == "length":  # cut off at the output limit: the repair pass below asks for the whole object again
+        LOG.warning("synthesis for job %s hit the output limit (%s chars)", job.id, len(text))
     try:
         bp = normalize_blueprint(parse_json(text))
         validate_blueprint(bp)
@@ -378,12 +485,19 @@ def s3_synthesis(job: Job, s1: dict, vision: dict, transcript: dict, toon: dict 
         bp = normalize_blueprint(parse_json(text))
         validate_blueprint(bp)
     bp["meta"]["template_version"] = f"retention-synthesis {version} {PIPELINE}"
+    added = backfill_scenes(bp, vision.get("scenes") or [])
+    if added:
+        LOG.warning("job %s: %d scenes missing from the blueprint were added back from the vision pass", job.id, added)
+    apply_cast(bp)
+    timed = apply_exact_times(bp["scenes"], s1["breakdown"].get("shots") or [])
+    bp["style"] = {**(bp.get("style") if isinstance(bp.get("style"), dict) else {}), "palette": palette}
+    LOG.info("job %s: %d/%d scenes timed from measured cuts, palette %s", job.id, timed, len(bp["scenes"]), [c["name"] for c in palette])
     bp["meta"]["duration_sec"] = duration
     return bp
 
 
 FORMAT_BATCH = 8  # scenes per S4 call: models stop early on long scene lists, and a short reply always fits the cap
-SCENE_KEYS = ("veo3_json", "kling", "hailuo")
+SCENE_KEYS = ("veo3_json", "kling", "hailuo", "first_frame", "motion")
 
 
 def _as_text(x: Any) -> str:
@@ -403,7 +517,15 @@ def _fallback_scene(s: dict, chars: list[dict]) -> dict:
     return {"veo3_json": {"scene": str(s.get("id", "")), "prompt": {"subject": what, "action": s.get("narration_summary", ""), "setting": "", "camera": ", ".join(x for x in (shot, motion) if x),
                           "lighting": "", "style": look, "duration_sec": int(dur) if isinstance(dur, (int, float)) and 0 < dur <= 10 else 8, "audio": ""}},
             "kling": f"{line}, {int(dur) if isinstance(dur, (int, float)) and 0 < dur <= 10 else 5} s",
-            "hailuo": ", ".join(x for x in (motion, what, look) if x)}
+            "hailuo": ", ".join(x for x in (motion, what, look) if x),
+            "first_frame": ", ".join(x for x in (f"{shot} still frame" if shot else "still frame", what, cast_look(s, chars)) if x),
+            "motion": ", ".join(x for x in (motion or "subtle camera movement", f"the action continues: {s.get('narration_summary', '')}" if s.get("narration_summary") else "") if x)}
+
+
+def cast_look(s: dict, chars: list[dict]) -> str:
+    """The fixed look of the characters in this scene (its cast), for prompts that must keep them consistent."""
+    cast = set(s.get("cast") or [])
+    return "; ".join(c.get("consistency_prompt", "") for c in chars if c.get("consistency_prompt") and (not cast or c.get("name") in cast))
 
 
 def _fallback_global(bp: dict) -> dict:
@@ -415,8 +537,8 @@ def _fallback_global(bp: dict) -> dict:
 
 
 def _format_call(job: Job, body: str, version: str, bp: dict, batch: list[dict], first: bool) -> dict:
-    ask = {"characters": bp.get("characters", []), "scenes": batch, "voiceover_spec": bp.get("voiceover_spec", {}),
-           "note": f"Write exactly {len(batch)} prompts in each of veo3_json, kling and hailuo: one per scene above, in order."
+    ask = {"characters": bp.get("characters", []), "style": bp.get("style", {}), "scenes": batch, "voiceover_spec": bp.get("voiceover_spec", {}),
+           "note": f"Write exactly {len(batch)} prompts in each of veo3_json, kling, hailuo, first_frame and motion: one per scene above, in order."
                    + ("" if first else " Leave capcut_checklist, midjourney_char_refs and elevenlabs empty.")}
     try:
         text, _ = chat(job.budget, "formatting", "formatting", [{"role": "system", "content": body}, {"role": "user", "content": json.dumps(ask, ensure_ascii=False)}],

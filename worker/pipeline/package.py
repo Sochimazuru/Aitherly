@@ -33,8 +33,11 @@ def blueprint_markdown(b: dict, kind: str = "blueprint") -> str:
     for c in b.get("characters", []):
         L += [f"### {c.get('name')} ({c.get('role', '')})", f"- Look: {c.get('look', '')}", f"- Wardrobe: {c.get('wardrobe', '')}", f"- Voice: {c.get('voice', '')}",
               "", "```", c.get("consistency_prompt", ""), "```", ""]
-    L += ["## Scenes and shot list", "", "| # | Start | Shot | Motion | On screen | Narration |", "|---|---|---|---|---|---|"]
-    L += [f"| {s.get('id')} | {s.get('start', '')} | {s.get('shot', '')} | {s.get('motion', '')} | {s.get('on_screen', '')} | {s.get('narration_summary', '')} |".replace("\n", " ")
+    pal = (b.get("style") or {}).get("palette") or []
+    if pal:
+        L += ["## Colour palette (measured from the video)", "", *[f"- {c.get('name')} `{c.get('hex')}` · {round(100 * (c.get('share') or 0))}%{' (accent)' if c.get('role') == 'accent' else ''}" for c in pal], ""]
+    L += ["## Scenes and shot list", "", "| # | Start | Length | Shot | Motion | On screen | Cast | Narration |", "|---|---|---|---|---|---|---|---|"]
+    L += [f"| {s.get('id')} | {s.get('start', '')} | {s.get('duration') or ''} | {s.get('shot', '')} | {s.get('motion', '')} | {s.get('on_screen', '')} | {', '.join(s.get('cast') or [])} | {s.get('narration_summary', '')} |".replace("\n", " ")
           for s in b.get("scenes", [])]
     v = b.get("voiceover_spec", {})
     L += ["", "## Voiceover spec", "", f"- Voice: {v.get('voice', '')}", f"- Tone: {v.get('tone', '')}", f"- Pace: {v.get('pace_wpm') or '—'} wpm",
@@ -47,12 +50,12 @@ def blueprint_markdown(b: dict, kind: str = "blueprint") -> str:
 
 # Same steps as HOW_TO in apps/web/lib/blueprint-howto.ts (keep the two in sync).
 HOW_TO = [
-    "Pick a reference: a video in your niche that performs well. Run a blueprint on it.",
-    "Make your characters once in Midjourney, using the character prompts.",
-    "Fill in the script skeleton with your own topic.",
-    "Generate each scene in Veo, Kling or Hailuo from its scene prompt. Add the character prompt so faces stay the same.",
-    "Generate the voiceover in ElevenLabs, following the voiceover spec.",
-    "Cut it together in CapCut using the edit notes.",
+    'Pick a reference: a video in your niche that performs well. Run a blueprint on it.',
+    'Make one reference image per character, using the character prompts.',
+    'Fill in the script skeleton with your own topic.',
+    "For each scene, make its first frame from the first-frame prompt, using the reference image of every character in that scene's cast. Then animate it in Veo, Kling or Hailuo with the motion prompt (or use the full scene prompt for text-to-video).",
+    'Generate the voiceover in ElevenLabs, following the voiceover spec.',
+    'Cut it together in CapCut using the edit notes.',
 ]
 
 
@@ -62,6 +65,8 @@ def prompts_files(b: dict) -> dict[str, str]:
         "veo3.json": json.dumps(pp.get("veo3_json", []), ensure_ascii=False, indent=2),
         "kling.txt": "\n\n".join(f"Scene {i + 1}: {p}" for i, p in enumerate(pp.get("kling", []))),
         "hailuo.txt": "\n\n".join(f"Scene {i + 1}: {p}" for i, p in enumerate(pp.get("hailuo", []))),
+        "first-frames.txt": "\n\n".join(f"Scene {i + 1}: {p}" for i, p in enumerate(pp.get("first_frame", []))),
+        "motion.txt": "\n\n".join(f"Scene {i + 1}: {p}" for i, p in enumerate(pp.get("motion", []))),
         "capcut-checklist.md": "\n".join(f"- [ ] {x}" for x in pp.get("capcut_checklist", [])),
         "midjourney-characters.txt": "\n\n".join(pp.get("midjourney_char_refs", [])),
         "elevenlabs-voiceover.txt": str(pp.get("elevenlabs", "")),
@@ -116,12 +121,12 @@ def render_html(b: dict, kind: str) -> str:
         h += ["<h2>Character bible</h2>", *[f"<div class='card'><h3>{_e(c.get('name'))} · {_e(c.get('role'))}</h3><p>Look: {_e(c.get('look'))}<br>Wardrobe: {_e(c.get('wardrobe'))}<br>Voice: {_e(c.get('voice'))}</p><pre>{_e(c.get('consistency_prompt'))}</pre></div>" for c in b.get("characters", [])]]
     cols = ("<tr><th>#</th><th>Start</th><th>Length</th><th>Made with</th></tr>" if kind == "breakdown" else "<tr><th>#</th><th>Start</th><th>Shot</th><th>Motion</th><th>On screen</th><th>Narration</th></tr>")
     rows = [f"<tr><td>{_e(s.get('id'))}</td><td>{_e(s.get('start'))}</td><td>{_e(s.get('duration'))} s</td><td>{_e(s.get('on_screen'))}</td></tr>" if kind == "breakdown" else
-            f"<tr><td>{_e(s.get('id'))}</td><td>{_e(s.get('start'))}</td><td>{_e(s.get('shot'))}</td><td>{_e(s.get('motion'))}</td><td>{_e(s.get('on_screen'))}</td><td>{_e(s.get('narration_summary'))}</td></tr>" for s in b.get("scenes", [])]
+            f"<tr><td>{_e(s.get('id'))}</td><td>{_e(s.get('start'))}</td><td>{_e(s.get('shot'))}</td><td>{_e(s.get('motion'))}</td><td>{_e(s.get('on_screen'))}{('<br><small>Cast: ' + _e(', '.join(s['cast'])) + '</small>') if s.get('cast') else ''}</td><td>{_e(s.get('narration_summary'))}</td></tr>" for s in b.get("scenes", [])]
     h += [f"<h2>{'Shot-by-shot breakdown' if kind == 'breakdown' else 'Scenes and shot list'}</h2><table>{cols}{''.join(rows)}</table>"]
     if kind != "breakdown":
         pp, v = b.get("platform_prompts", {}), b.get("voiceover_spec", {})
         h += ["<h2>Platform prompts</h2>"]
-        for label, key in (("Kling", "kling"), ("Hailuo", "hailuo")):
+        for label, key in (("First frame (image prompt)", "first_frame"), ("Motion (image-to-video)", "motion"), ("Kling", "kling"), ("Hailuo", "hailuo")):
             if pp.get(key):
                 h += [f"<h3>{label}</h3>", *[f"<pre>Scene {i + 1}: {_e(x)}</pre>" for i, x in enumerate(pp[key])]]
         if pp.get("veo3_json"):

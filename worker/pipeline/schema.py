@@ -29,7 +29,7 @@ BLUEPRINT_SCHEMA: dict[str, Any] = {
 _DEFAULTS: dict[str, Any] = {
     "meta": {}, "retention": {"hook_pattern": "", "open_loops": [], "pacing": {"avg_shot_sec": None, "cuts_per_minute": None, "map": []}},
     "script_skeleton": [], "characters": [], "scenes": [],
-    "platform_prompts": {"veo3_json": [], "kling": [], "hailuo": [], "capcut_checklist": [], "midjourney_char_refs": [], "elevenlabs": ""},
+    "platform_prompts": {"veo3_json": [], "kling": [], "hailuo": [], "first_frame": [], "motion": [], "capcut_checklist": [], "midjourney_char_refs": [], "elevenlabs": ""},
     "voiceover_spec": {"voice": "", "tone": "", "pace_wpm": None, "notes": []}, "edit_notes": [], "regeneration_checklist": [],
 }
 

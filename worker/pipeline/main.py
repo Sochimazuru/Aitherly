@@ -220,7 +220,7 @@ def run_stages(conn, job: Job) -> None:
         version = payload["meta"].get("template_version", "retention-synthesis v1")
     if not payload["meta"].get("title"):
         payload["meta"]["title"] = job.title or "Blueprint"
-    package = s5_package(job, payload, s1, kind)
+    package = s5_package(job, payload, s1, kind, s0["path"])
     deliver(conn, job, payload, package, kind, version, s0, status="delivered")
 
 

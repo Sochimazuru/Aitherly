@@ -1,4 +1,4 @@
-// Shown after Edit Notes in every blueprint. Same steps as HOW_TO in worker/pipeline/package.py (keep the two in sync).
+// Shown as the last tab ("How to use") in every blueprint. Same steps as HOW_TO in worker/pipeline/package.py (keep the two in sync).
 export const HOW_TO = [
   "Pick a reference: a video in your niche that performs well. Run a blueprint on it.",
   "Make one reference image per character, using the character prompts.",

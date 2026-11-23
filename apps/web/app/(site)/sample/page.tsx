@@ -6,7 +6,7 @@ import sample from "@/lib/sample-blueprint.json";
 
 export const metadata: Metadata = { title: { absolute: "Sample blueprint · Aitherly Blueprint" }, description: "See exactly what a blueprint contains: retention anatomy, scenes, character bible, platform prompts, voiceover and edit notes." };
 
-/** A real blueprint produced by the pipeline from Aitherly's own synthetic test video (no third-party content). */
+/** A real blueprint (pipeline p5) produced from Aitherly's own synthetic test video, worker/tests/fixtures/golden-90.mp4 (no third-party content). */
 export default function SamplePage() {
   return (
     <>

@@ -206,7 +206,7 @@ export async function listBlueprints(tx: Tx) {
 
 /** Signed download URLs (7 days) for every file in a package. */
 export async function packageLinks(pkg: Record<string, string>, title: string) {
-  const names: Record<string, string> = { pdf: "Blueprint.pdf", md: "BLUEPRINT.md", json: "blueprint.json", prompts: "prompts.zip", report: "report.html", video_md: "VIDEO.md" };
+  const names: Record<string, string> = { pdf: "Blueprint.pdf", md: "BLUEPRINT.md", json: "blueprint.json", prompts: "prompts.zip", report: "report.html", video_md: "VIDEO.md", thumbs: "thumbs.jpg" };
   const out: Record<string, string> = {};
   const base = (title || "blueprint").replace(/[^\w-]+/g, "-").slice(0, 60) || "blueprint";
   for (const [k, path] of Object.entries(pkg ?? {})) if (path && names[k]) out[k] = await signedDownloadUrl(BUCKETS.packages, path, 7 * 86400, `${base}-${names[k]}`);

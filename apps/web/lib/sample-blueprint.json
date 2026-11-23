@@ -1,66 +1,1000 @@
 {
  "meta": {
   "niche": "folktales",
-  "title": "Chaptered Animal Folktale: Trickster Plot, Feast Twist, Closing Lesson (90s)",
-  "summary": "A 90-second narrated folktale split into six equal 15-second chapters. The chapters follow a classic fable arc: village setup, a disruptive sound, the feast, a shock beat and a lesson. The reference is a bare template render (flat colour cards with chapter titles and two colour-stripe wipes). The story-level skeleton is reusable, but its pacing is slow, so the blueprint below keeps the six-chapter structure and adds the visual change and curiosity gaps that the reference lacks.",
+  "title": "Six-Part Chapter-Card Folktale Skeleton (90 s, Plan → Disruption → Feast → Reason → Lesson)",
+  "summary": "A 90-second test or template render made of six chapter cards of about 15 s each: solid colour cards alternate with a colour-bar test pattern with a moving dot and rising bar. There are no characters, no real footage and no speech in the reference. The only usable lesson is the six-chapter structure: setting, plan, disruption, event, reason, moral. The creator should fill that structure with their own illustrated scenes and narration, because the reference itself has a weak hook.",
   "language": "en",
   "duration_sec": 90,
-  "template_version": "retention-synthesis v1"
+  "template_version": "retention-synthesis v4 p5-tool-clips"
+ },
+ "style": {
+  "lens": "None; full-frame graphic, no depth of field.",
+  "render": "Flat graphic template render: solid-colour title cards plus one colour-bar test pattern, no illustration or footage. Treat this as a placeholder look and replace it with your own illustrated style.",
+  "palette": [
+   {
+    "hex": "#1c3458",
+    "name": "deep blue",
+    "role": "main",
+    "share": 0.217
+   },
+   {
+    "hex": "#70b49b",
+    "name": "teal",
+    "role": "main",
+    "share": 0.184
+   },
+   {
+    "hex": "#45799e",
+    "name": "sky blue",
+    "role": "main",
+    "share": 0.143
+   },
+   {
+    "hex": "#299c8f",
+    "name": "dark teal",
+    "role": "main",
+    "share": 0.11
+   },
+   {
+    "hex": "#fefe0e",
+    "name": "yellow",
+    "role": "accent",
+    "share": 0.06
+   },
+   {
+    "hex": "#df21b2",
+    "name": "magenta",
+    "role": "accent",
+    "share": 0.052
+   },
+   {
+    "hex": "#0505d1",
+    "name": "dark blue",
+    "role": "accent",
+    "share": 0.048
+   }
+  ],
+  "shading": "Completely flat fills with no gradients or textures. White sans-serif caption at the bottom.",
+  "lighting": "None; flat screen colours.",
+  "motion_feel": "Mostly static. Only the two colour-bar chapters have linear motion: a small purple dot moves diagonally and a grey bar rises steadily.",
+  "proportions": "No characters in the reference. If you add them, keep one consistent proportion set across all chapters."
  },
  "scenes": [
   {
-   "id": "1",
-   "shot": "Full screen. Reference: a flat dark-blue card with a white title. Your version: a wide establishing image of [your setting] with the title as a lower-third.",
+   "id": "1.1",
+   "cast": [],
+   "risk": {
+    "tips": [
+     "Video models garble text. Add titles and captions in the edit instead."
+    ],
+    "level": "medium",
+    "tools": "Any model, with the tips above.",
+    "reasons": [
+     "On-screen text"
+    ]
+   },
+   "shot": "full screen, extreme wide",
    "start": "00:00",
-   "motion": "Static in the reference. Add a slow push-in or parallax drift, and cut the 15s into 3–4 sub-beats of 4–5s each.",
-   "duration": 15,
-   "on_screen": "Title text 'Once upon a time in [your setting] (part 1)' over an image of [your hero] in daily life. Add the one-line stakes tease in the first 3 seconds.",
-   "narration_summary": "Tease the stakes, open with the fable formula, introduce [your trickster] and what they want."
+   "motion": "static camera",
+   "timing": "measured",
+   "duration": 3.8,
+   "on_screen": "Solid deep-blue (#1c3458) full-frame background with white caption text at the bottom: '[Part 1 title: 'Once upon a time in [your setting]']'. Flat title card, nothing else on screen. Replace with an establishing image of [your setting] if you want a stronger hook.",
+   "start_sec": 0,
+   "tool_clips": {
+    "veo3": [
+     4
+    ],
+    "kling": [
+     5
+    ],
+    "hailuo": [
+     6
+    ]
+   },
+   "camera_by_tool": {
+    "veo3": "static locked-off shot",
+    "kling": "static camera, locked off",
+    "hailuo": "[Static shot]"
+   },
+   "camera_measured": "static camera",
+   "narration_summary": "Open on a hook line and place the story in [your setting]."
   },
   {
-   "id": "2",
-   "shot": "Full screen abstract colour wipe (reference: vertical stripes in red, green, yellow, blue, magenta and cyan).",
+   "id": "1.2",
+   "cast": [],
+   "risk": {
+    "tips": [
+     "Video models garble text. Add titles and captions in the edit instead."
+    ],
+    "level": "medium",
+    "tools": "Any model, with the tips above.",
+    "reasons": [
+     "On-screen text"
+    ]
+   },
+   "shot": "full screen, extreme wide",
+   "start": "00:04",
+   "motion": "static camera",
+   "timing": "measured",
+   "duration": 3.8,
+   "on_screen": "Same solid deep-blue (#1c3458) card with white bottom caption '[Part 1 title]'. No change from the previous part.",
+   "start_sec": 3.75,
+   "tool_clips": {
+    "veo3": [
+     4
+    ],
+    "kling": [
+     5
+    ],
+    "hailuo": [
+     6
+    ]
+   },
+   "camera_by_tool": {
+    "veo3": "static locked-off shot",
+    "kling": "static camera, locked off",
+    "hailuo": "[Static shot]"
+   },
+   "camera_measured": "static camera",
+   "narration_summary": "Introduce the community and its custom or rule."
+  },
+  {
+   "id": "1.3",
+   "cast": [],
+   "risk": {
+    "tips": [
+     "Video models garble text. Add titles and captions in the edit instead."
+    ],
+    "level": "medium",
+    "tools": "Any model, with the tips above.",
+    "reasons": [
+     "On-screen text"
+    ]
+   },
+   "shot": "full screen, extreme wide",
+   "start": "00:08",
+   "motion": "static camera",
+   "timing": "measured",
+   "duration": 3.8,
+   "on_screen": "Same solid deep-blue card with white bottom caption '[Part 1 title]'. Hold. If you add visuals, keep the deep blue as the base colour.",
+   "start_sec": 7.5,
+   "tool_clips": {
+    "veo3": [
+     4
+    ],
+    "kling": [
+     5
+    ],
+    "hailuo": [
+     6
+    ]
+   },
+   "camera_by_tool": {
+    "veo3": "static locked-off shot",
+    "kling": "static camera, locked off",
+    "hailuo": "[Static shot]"
+   },
+   "camera_measured": "static camera",
+   "narration_summary": "Introduce [your trickster] and what they want."
+  },
+  {
+   "id": "1.4",
+   "cast": [],
+   "risk": {
+    "tips": [
+     "Video models garble text. Add titles and captions in the edit instead."
+    ],
+    "level": "medium",
+    "tools": "Any model, with the tips above.",
+    "reasons": [
+     "On-screen text"
+    ]
+   },
+   "shot": "full screen, extreme wide",
+   "start": "00:11",
+   "motion": "static camera",
+   "timing": "measured",
+   "duration": 3.8,
+   "on_screen": "Same solid deep-blue card with white bottom caption '[Part 1 title]'. Hold until the chapter change.",
+   "start_sec": 11.25,
+   "tool_clips": {
+    "veo3": [
+     4
+    ],
+    "kling": [
+     5
+    ],
+    "hailuo": [
+     6
+    ]
+   },
+   "camera_by_tool": {
+    "veo3": "static locked-off shot",
+    "kling": "static camera, locked off",
+    "hailuo": "[Static shot]"
+   },
+   "camera_measured": "static camera",
+   "narration_summary": "Close the setup with a line that points at the plan: something is about to happen."
+  },
+  {
+   "id": "2.1",
+   "cast": [],
+   "risk": {
+    "tips": [
+     "Video models garble text. Add titles and captions in the edit instead."
+    ],
+    "level": "medium",
+    "tools": "Any model, with the tips above.",
+    "reasons": [
+     "On-screen text"
+    ]
+   },
+   "shot": "full screen, extreme wide",
    "start": "00:15",
-   "motion": "Diagonal wipe. Use it as a short transition, not a 15s scene: 1–2s of wipe, then show [your trickster] setting the plan in motion.",
-   "duration": 15,
-   "on_screen": "Brief colour-wipe transition in your palette, then an image of [your trickster] making a decision or forming [your trick].",
-   "narration_summary": "Mark the turn: the calm ends and [your trickster] commits to the plan. Plant [your rule] that will matter later."
+   "motion": "static camera; a small purple dot moves diagonally from the bottom left towards the centre, and a grey vertical bar moves upwards from the bottom of the screen",
+   "timing": "measured",
+   "duration": 3.8,
+   "on_screen": "Full-frame test pattern of six vertical colour bars (red, green, yellow, blue, magenta, cyan). A small purple dot starts at the bottom left and travels diagonally towards the centre while a grey vertical bar rises from the bottom edge. White bottom caption: '[Part 2 title about [your trickster]'s plan]'.",
+   "start_sec": 15,
+   "tool_clips": {
+    "veo3": [
+     4
+    ],
+    "kling": [
+     5
+    ],
+    "hailuo": [
+     6
+    ]
+   },
+   "camera_by_tool": {
+    "veo3": "static locked-off shot",
+    "kling": "static camera, locked off",
+    "hailuo": "[Static shot]"
+   },
+   "camera_measured": "static camera",
+   "narration_summary": "Announce the plan without revealing the trick."
   },
   {
-   "id": "3",
-   "shot": "Full screen teal card with a white title in the reference. Your version: a medium shot of [your group] reacting to [your signal].",
+   "id": "2.2",
+   "cast": [],
+   "risk": {
+    "tips": [
+     "Video models garble text. Add titles and captions in the edit instead."
+    ],
+    "level": "medium",
+    "tools": "Any model, with the tips above.",
+    "reasons": [
+     "On-screen text"
+    ]
+   },
+   "shot": "full screen, extreme wide",
+   "start": "00:19",
+   "motion": "static camera; the small purple dot continues to move diagonally, and the grey vertical bar continues to move upwards",
+   "timing": "measured",
+   "duration": 3.8,
+   "on_screen": "Same six-bar colour pattern. The purple dot keeps travelling diagonally and the grey bar keeps rising. White bottom caption '[Part 2 title]'.",
+   "start_sec": 18.75,
+   "tool_clips": {
+    "veo3": [
+     4
+    ],
+    "kling": [
+     5
+    ],
+    "hailuo": [
+     6
+    ]
+   },
+   "camera_by_tool": {
+    "veo3": "static locked-off shot",
+    "kling": "static camera, locked off",
+    "hailuo": "[Static shot]"
+   },
+   "camera_measured": "static camera",
+   "narration_summary": "Show the first step of the plan working."
+  },
+  {
+   "id": "2.3",
+   "cast": [],
+   "risk": {
+    "tips": [
+     "Video models garble text. Add titles and captions in the edit instead."
+    ],
+    "level": "medium",
+    "tools": "Any model, with the tips above.",
+    "reasons": [
+     "On-screen text"
+    ]
+   },
+   "shot": "full screen, extreme wide",
+   "start": "00:22",
+   "motion": "static camera; the small purple dot continues to move diagonally, and the grey vertical bar continues to move upwards",
+   "timing": "measured",
+   "duration": 3.8,
+   "on_screen": "Same six-bar colour pattern with the dot and bar still moving. White bottom caption '[Part 2 title]'.",
+   "start_sec": 22.5,
+   "tool_clips": {
+    "veo3": [
+     4
+    ],
+    "kling": [
+     5
+    ],
+    "hailuo": [
+     6
+    ]
+   },
+   "camera_by_tool": {
+    "veo3": "static locked-off shot",
+    "kling": "static camera, locked off",
+    "hailuo": "[Static shot]"
+   },
+   "camera_measured": "static camera",
+   "narration_summary": "Plant the risk: who or what could ruin the plan."
+  },
+  {
+   "id": "2.4",
+   "cast": [],
+   "risk": {
+    "tips": [
+     "Video models garble text. Add titles and captions in the edit instead."
+    ],
+    "level": "medium",
+    "tools": "Any model, with the tips above.",
+    "reasons": [
+     "On-screen text"
+    ]
+   },
+   "shot": "full screen, extreme wide",
+   "start": "00:26",
+   "motion": "static camera; the small purple dot continues to move diagonally, and the grey vertical bar continues to move upwards",
+   "timing": "measured",
+   "duration": 3.8,
+   "on_screen": "Same six-bar colour pattern with the dot and bar still moving. White bottom caption '[Part 2 title]'.",
+   "start_sec": 26.25,
+   "tool_clips": {
+    "veo3": [
+     4
+    ],
+    "kling": [
+     5
+    ],
+    "hailuo": [
+     6
+    ]
+   },
+   "camera_by_tool": {
+    "veo3": "static locked-off shot",
+    "kling": "static camera, locked off",
+    "hailuo": "[Static shot]"
+   },
+   "camera_measured": "static camera",
+   "narration_summary": "End the chapter on tension: the plan is set but unproven."
+  },
+  {
+   "id": "3.1",
+   "cast": [],
+   "risk": {
+    "tips": [
+     "Video models garble text. Add titles and captions in the edit instead."
+    ],
+    "level": "medium",
+    "tools": "Any model, with the tips above.",
+    "reasons": [
+     "On-screen text"
+    ]
+   },
+   "shot": "full screen, extreme wide",
    "start": "00:30",
-   "motion": "Static in the reference. Add a push-in on the reaction faces or a slight camera shake in time with the sound.",
-   "duration": 15,
-   "on_screen": "Title text 'But [your signal] began…' with an image of [your group] looking up or gathering. Sound effect: [your signal] audio.",
-   "narration_summary": "Introduce the disruption, explain what the signal means and show [your group] preparing for [your event]."
+   "motion": "static camera",
+   "timing": "measured",
+   "duration": 3.8,
+   "on_screen": "Solid teal (#70b49b family) full-frame background with white bottom caption: '[Part 3 title: the interruption, e.g. a sound that begins]'. Flat card, no other elements.",
+   "start_sec": 30,
+   "tool_clips": {
+    "veo3": [
+     4
+    ],
+    "kling": [
+     5
+    ],
+    "hailuo": [
+     6
+    ]
+   },
+   "camera_by_tool": {
+    "veo3": "static locked-off shot",
+    "kling": "static camera, locked off",
+    "hailuo": "[Static shot]"
+   },
+   "camera_measured": "static camera",
+   "narration_summary": "The interruption arrives: [signal] begins."
   },
   {
-   "id": "4",
-   "shot": "Full screen teal card with a white title in the reference. Your version: wide shot of [your event] in full swing, with [your trickster] at the edge.",
+   "id": "3.2",
+   "cast": [],
+   "risk": {
+    "tips": [
+     "Video models garble text. Add titles and captions in the edit instead."
+    ],
+    "level": "medium",
+    "tools": "Any model, with the tips above.",
+    "reasons": [
+     "On-screen text"
+    ]
+   },
+   "shot": "full screen, extreme wide",
+   "start": "00:34",
+   "motion": "static camera",
+   "timing": "measured",
+   "duration": 3.8,
+   "on_screen": "Same solid teal card with white bottom caption '[Part 3 title]'.",
+   "start_sec": 33.75,
+   "tool_clips": {
+    "veo3": [
+     4
+    ],
+    "kling": [
+     5
+    ],
+    "hailuo": [
+     6
+    ]
+   },
+   "camera_by_tool": {
+    "veo3": "static locked-off shot",
+    "kling": "static camera, locked off",
+    "hailuo": "[Static shot]"
+   },
+   "camera_measured": "static camera",
+   "narration_summary": "Show how the community reacts."
+  },
+  {
+   "id": "3.3",
+   "cast": [],
+   "risk": {
+    "tips": [
+     "Video models garble text. Add titles and captions in the edit instead."
+    ],
+    "level": "medium",
+    "tools": "Any model, with the tips above.",
+    "reasons": [
+     "On-screen text"
+    ]
+   },
+   "shot": "full screen, extreme wide",
+   "start": "00:38",
+   "motion": "static camera",
+   "timing": "measured",
+   "duration": 3.8,
+   "on_screen": "Same solid teal card with white bottom caption '[Part 3 title]'.",
+   "start_sec": 37.5,
+   "tool_clips": {
+    "veo3": [
+     4
+    ],
+    "kling": [
+     5
+    ],
+    "hailuo": [
+     6
+    ]
+   },
+   "camera_by_tool": {
+    "veo3": "static locked-off shot",
+    "kling": "static camera, locked off",
+    "hailuo": "[Static shot]"
+   },
+   "camera_measured": "static camera",
+   "narration_summary": "[Your trickster] realises the plan is now in danger."
+  },
+  {
+   "id": "3.4",
+   "cast": [],
+   "risk": {
+    "tips": [
+     "Video models garble text. Add titles and captions in the edit instead."
+    ],
+    "level": "medium",
+    "tools": "Any model, with the tips above.",
+    "reasons": [
+     "On-screen text"
+    ]
+   },
+   "shot": "full screen, extreme wide",
+   "start": "00:41",
+   "motion": "static camera",
+   "timing": "measured",
+   "duration": 3.8,
+   "on_screen": "Same solid teal card with white bottom caption '[Part 3 title]'. Hold until the chapter change.",
+   "start_sec": 41.25,
+   "tool_clips": {
+    "veo3": [
+     4
+    ],
+    "kling": [
+     5
+    ],
+    "hailuo": [
+     6
+    ]
+   },
+   "camera_by_tool": {
+    "veo3": "static locked-off shot",
+    "kling": "static camera, locked off",
+    "hailuo": "[Static shot]"
+   },
+   "camera_measured": "static camera",
+   "narration_summary": "End on a question that makes the viewer want the next chapter."
+  },
+  {
+   "id": "4.1",
+   "cast": [],
+   "risk": {
+    "tips": [
+     "Video models garble text. Add titles and captions in the edit instead."
+    ],
+    "level": "medium",
+    "tools": "Any model, with the tips above.",
+    "reasons": [
+     "On-screen text"
+    ]
+   },
+   "shot": "full screen, extreme wide",
    "start": "00:45",
-   "motion": "Static in the reference. Add a slow pan across the crowd and a final push-in on [your trickster].",
-   "duration": 15,
-   "on_screen": "Title text 'The feast of [your group] (part 4)' over a lively [your event] scene. Show [your trickster]'s offer or lie as a visible action.",
-   "narration_summary": "Name the event, show [your trickster]'s trick being used and raise the stakes so the viewer expects a payoff."
+   "motion": "static camera",
+   "timing": "measured",
+   "duration": 3.8,
+   "on_screen": "Solid teal full-frame background (slightly darker than part 3) with white bottom caption: '[Part 4 title: the gathering or feast]'.",
+   "start_sec": 45,
+   "tool_clips": {
+    "veo3": [
+     4
+    ],
+    "kling": [
+     5
+    ],
+    "hailuo": [
+     6
+    ]
+   },
+   "camera_by_tool": {
+    "veo3": "static locked-off shot",
+    "kling": "static camera, locked off",
+    "hailuo": "[Static shot]"
+   },
+   "camera_measured": "static camera",
+   "narration_summary": "Arrive at the gathering where plan and community collide."
   },
   {
-   "id": "5",
-   "shot": "Full screen abstract colour wipe (reference: vertical stripes, same as the first wipe).",
+   "id": "4.2",
+   "cast": [],
+   "risk": {
+    "tips": [
+     "Video models garble text. Add titles and captions in the edit instead."
+    ],
+    "level": "medium",
+    "tools": "Any model, with the tips above.",
+    "reasons": [
+     "On-screen text"
+    ]
+   },
+   "shot": "full screen, extreme wide",
+   "start": "00:49",
+   "motion": "static camera",
+   "timing": "measured",
+   "duration": 3.8,
+   "on_screen": "Same solid teal card with white bottom caption '[Part 4 title]'.",
+   "start_sec": 48.75,
+   "tool_clips": {
+    "veo3": [
+     4
+    ],
+    "kling": [
+     5
+    ],
+    "hailuo": [
+     6
+    ]
+   },
+   "camera_by_tool": {
+    "veo3": "static locked-off shot",
+    "kling": "static camera, locked off",
+    "hailuo": "[Static shot]"
+   },
+   "camera_measured": "static camera",
+   "narration_summary": "[Your trickster] attempts the action."
+  },
+  {
+   "id": "4.3",
+   "cast": [],
+   "risk": {
+    "tips": [
+     "Video models garble text. Add titles and captions in the edit instead."
+    ],
+    "level": "medium",
+    "tools": "Any model, with the tips above.",
+    "reasons": [
+     "On-screen text"
+    ]
+   },
+   "shot": "full screen, extreme wide",
+   "start": "00:52",
+   "motion": "static camera",
+   "timing": "measured",
+   "duration": 3.8,
+   "on_screen": "Same solid teal card with white bottom caption '[Part 4 title]'.",
+   "start_sec": 52.5,
+   "tool_clips": {
+    "veo3": [
+     4
+    ],
+    "kling": [
+     5
+    ],
+    "hailuo": [
+     6
+    ]
+   },
+   "camera_by_tool": {
+    "veo3": "static locked-off shot",
+    "kling": "static camera, locked off",
+    "hailuo": "[Static shot]"
+   },
+   "camera_measured": "static camera",
+   "narration_summary": "Someone notices the telling detail."
+  },
+  {
+   "id": "4.4",
+   "cast": [],
+   "risk": {
+    "tips": [
+     "Video models garble text. Add titles and captions in the edit instead."
+    ],
+    "level": "medium",
+    "tools": "Any model, with the tips above.",
+    "reasons": [
+     "On-screen text"
+    ]
+   },
+   "shot": "full screen, extreme wide",
+   "start": "00:56",
+   "motion": "static camera",
+   "timing": "measured",
+   "duration": 3.8,
+   "on_screen": "Same solid teal card with white bottom caption '[Part 4 title]'. Hold until the chapter change.",
+   "start_sec": 56.25,
+   "tool_clips": {
+    "veo3": [
+     4
+    ],
+    "kling": [
+     5
+    ],
+    "hailuo": [
+     6
+    ]
+   },
+   "camera_by_tool": {
+    "veo3": "static locked-off shot",
+    "kling": "static camera, locked off",
+    "hailuo": "[Static shot]"
+   },
+   "camera_measured": "static camera",
+   "narration_summary": "Land the turn: what goes wrong or right for the trickster."
+  },
+  {
+   "id": "5.1",
+   "cast": [],
+   "risk": {
+    "tips": [
+     "Video models garble text. Add titles and captions in the edit instead."
+    ],
+    "level": "medium",
+    "tools": "Any model, with the tips above.",
+    "reasons": [
+     "On-screen text"
+    ]
+   },
+   "shot": "full screen, extreme wide",
    "start": "01:00",
-   "motion": "Diagonal wipe. Keep it to 1–2s and land straight on the shock beat.",
-   "duration": 15,
-   "on_screen": "Colour wipe, then the reversal image: [your consequence] hitting [your trickster] at the height of [your event]. Hold on the reaction faces.",
-   "narration_summary": "Deliver the twist: the flaw in the plan is revealed and [your group] reacts. This is the emotional peak, so keep sentences short."
+   "motion": "static camera; a small purple dot moves diagonally from the bottom left towards the centre, and a grey vertical bar moves upwards from the bottom of the screen",
+   "timing": "measured",
+   "duration": 3.8,
+   "on_screen": "Six vertical colour bars (red, green, yellow, blue, magenta, cyan) again. A small purple dot travels diagonally from the bottom left while a grey bar rises from the bottom. White bottom caption: '[Part 5 title: 'And that is why...']'.",
+   "start_sec": 60,
+   "tool_clips": {
+    "veo3": [
+     4
+    ],
+    "kling": [
+     5
+    ],
+    "hailuo": [
+     6
+    ]
+   },
+   "camera_by_tool": {
+    "veo3": "static locked-off shot",
+    "kling": "static camera, locked off",
+    "hailuo": "[Static shot]"
+   },
+   "camera_measured": "static camera",
+   "narration_summary": "Begin the cause-and-effect explanation: 'And that is why [consequence]'."
   },
   {
-   "id": "6",
-   "shot": "Full screen dark-blue card with a white title in the reference. Your version: quiet closing image of [your setting] with the lesson as large text.",
+   "id": "5.2",
+   "cast": [],
+   "risk": {
+    "tips": [
+     "Video models garble text. Add titles and captions in the edit instead."
+    ],
+    "level": "medium",
+    "tools": "Any model, with the tips above.",
+    "reasons": [
+     "On-screen text"
+    ]
+   },
+   "shot": "full screen, extreme wide",
+   "start": "01:04",
+   "motion": "static camera; the small purple dot continues to move diagonally, and the grey vertical bar continues to move upwards",
+   "timing": "measured",
+   "duration": 3.8,
+   "on_screen": "Same six-bar colour pattern with the dot and bar still moving. White bottom caption '[Part 5 title]'.",
+   "start_sec": 63.75,
+   "tool_clips": {
+    "veo3": [
+     4
+    ],
+    "kling": [
+     5
+    ],
+    "hailuo": [
+     6
+    ]
+   },
+   "camera_by_tool": {
+    "veo3": "static locked-off shot",
+    "kling": "static camera, locked off",
+    "hailuo": "[Static shot]"
+   },
+   "camera_measured": "static camera",
+   "narration_summary": "Link the events to the origin of the custom, trait or saying."
+  },
+  {
+   "id": "5.3",
+   "cast": [],
+   "risk": {
+    "tips": [
+     "Video models garble text. Add titles and captions in the edit instead."
+    ],
+    "level": "medium",
+    "tools": "Any model, with the tips above.",
+    "reasons": [
+     "On-screen text"
+    ]
+   },
+   "shot": "full screen, extreme wide",
+   "start": "01:08",
+   "motion": "static camera; the small purple dot continues to move diagonally, and the grey vertical bar continues to move upwards",
+   "timing": "measured",
+   "duration": 3.8,
+   "on_screen": "Same six-bar colour pattern with the dot and bar still moving. White bottom caption '[Part 5 title]'.",
+   "start_sec": 67.5,
+   "tool_clips": {
+    "veo3": [
+     4
+    ],
+    "kling": [
+     5
+    ],
+    "hailuo": [
+     6
+    ]
+   },
+   "camera_by_tool": {
+    "veo3": "static locked-off shot",
+    "kling": "static camera, locked off",
+    "hailuo": "[Static shot]"
+   },
+   "camera_measured": "static camera",
+   "narration_summary": "Give one visible proof of the change."
+  },
+  {
+   "id": "5.4",
+   "cast": [],
+   "risk": {
+    "tips": [
+     "Video models garble text. Add titles and captions in the edit instead."
+    ],
+    "level": "medium",
+    "tools": "Any model, with the tips above.",
+    "reasons": [
+     "On-screen text"
+    ]
+   },
+   "shot": "full screen, extreme wide",
+   "start": "01:11",
+   "motion": "static camera; the small purple dot continues to move diagonally, and the grey vertical bar continues to move upwards",
+   "timing": "measured",
+   "duration": 3.8,
+   "on_screen": "Same six-bar colour pattern with the dot and bar still moving. White bottom caption '[Part 5 title]'. Hold until the final card.",
+   "start_sec": 71.25,
+   "tool_clips": {
+    "veo3": [
+     4
+    ],
+    "kling": [
+     5
+    ],
+    "hailuo": [
+     6
+    ]
+   },
+   "camera_by_tool": {
+    "veo3": "static locked-off shot",
+    "kling": "static camera, locked off",
+    "hailuo": "[Static shot]"
+   },
+   "camera_measured": "static camera",
+   "narration_summary": "Close the reveal and hand over to the moral."
+  },
+  {
+   "id": "6.1",
+   "cast": [],
+   "risk": {
+    "tips": [
+     "Video models garble text. Add titles and captions in the edit instead."
+    ],
+    "level": "medium",
+    "tools": "Any model, with the tips above.",
+    "reasons": [
+     "On-screen text"
+    ]
+   },
+   "shot": "title card, insert",
    "start": "01:15",
-   "motion": "Static. A slow pull-back or fade-to-dark helps signal that the story is ending.",
-   "duration": 15,
-   "on_screen": "Title text 'The lesson we keep: [your moral] (part 6)' over a calm closing image, then a follow CTA card.",
-   "narration_summary": "State the moral in one sentence, link it to everyday life, ask a comment question and tease the next tale."
+   "motion": "static camera",
+   "timing": "measured",
+   "duration": 3.8,
+   "on_screen": "Solid blue full-frame background with white caption at the bottom centre: '[Part 6 title: the lesson]'. Calm, flat card.",
+   "start_sec": 75,
+   "tool_clips": {
+    "veo3": [
+     4
+    ],
+    "kling": [
+     5
+    ],
+    "hailuo": [
+     6
+    ]
+   },
+   "camera_by_tool": {
+    "veo3": "static locked-off shot",
+    "kling": "static camera, locked off",
+    "hailuo": "[Static shot]"
+   },
+   "camera_measured": "static camera",
+   "narration_summary": "State the moral in one sentence."
+  },
+  {
+   "id": "6.2",
+   "cast": [],
+   "risk": {
+    "tips": [
+     "Video models garble text. Add titles and captions in the edit instead."
+    ],
+    "level": "medium",
+    "tools": "Any model, with the tips above.",
+    "reasons": [
+     "On-screen text"
+    ]
+   },
+   "shot": "title card, insert",
+   "start": "01:19",
+   "motion": "static camera",
+   "timing": "measured",
+   "duration": 3.8,
+   "on_screen": "Same solid blue card with white bottom-centre caption '[Part 6 title]'.",
+   "start_sec": 78.75,
+   "tool_clips": {
+    "veo3": [
+     4
+    ],
+    "kling": [
+     5
+    ],
+    "hailuo": [
+     6
+    ]
+   },
+   "camera_by_tool": {
+    "veo3": "static locked-off shot",
+    "kling": "static camera, locked off",
+    "hailuo": "[Static shot]"
+   },
+   "camera_measured": "static camera",
+   "narration_summary": "Connect the moral to the viewer's own life with a question."
+  },
+  {
+   "id": "6.3",
+   "cast": [],
+   "risk": {
+    "tips": [
+     "Video models garble text. Add titles and captions in the edit instead."
+    ],
+    "level": "medium",
+    "tools": "Any model, with the tips above.",
+    "reasons": [
+     "On-screen text"
+    ]
+   },
+   "shot": "title card, insert",
+   "start": "01:22",
+   "motion": "static camera",
+   "timing": "measured",
+   "duration": 3.8,
+   "on_screen": "Same solid blue card with white bottom-centre caption '[Part 6 title]'.",
+   "start_sec": 82.5,
+   "tool_clips": {
+    "veo3": [
+     4
+    ],
+    "kling": [
+     5
+    ],
+    "hailuo": [
+     6
+    ]
+   },
+   "camera_by_tool": {
+    "veo3": "static locked-off shot",
+    "kling": "static camera, locked off",
+    "hailuo": "[Static shot]"
+   },
+   "camera_measured": "static camera",
+   "narration_summary": "Call to action: follow for the next story in [your series]."
+  },
+  {
+   "id": "6.4",
+   "cast": [],
+   "risk": {
+    "tips": [
+     "Video models garble text. Add titles and captions in the edit instead."
+    ],
+    "level": "medium",
+    "tools": "Any model, with the tips above.",
+    "reasons": [
+     "On-screen text"
+    ]
+   },
+   "shot": "title card, insert",
+   "start": "01:26",
+   "motion": "static camera",
+   "timing": "measured",
+   "duration": 3.8,
+   "on_screen": "Same solid blue card with white bottom-centre caption '[Part 6 title]'. Final hold before the end.",
+   "start_sec": 86.25,
+   "tool_clips": {
+    "veo3": [
+     4
+    ],
+    "kling": [
+     5
+    ],
+    "hailuo": [
+     6
+    ]
+   },
+   "camera_by_tool": {
+    "veo3": "static locked-off shot",
+    "kling": "static camera, locked off",
+    "hailuo": "[Static shot]"
+   },
+   "camera_measured": "static camera",
+   "narration_summary": "Short sign-off line; leave a beat of silence before the end."
   }
  ],
  "retention": {
@@ -68,287 +1002,573 @@
    "map": [
     {
      "at": "00:00",
-     "beat": "Hook / opening chapter: calm title card with the village setup",
+     "beat": "Opening card: setting and 'once upon a time' framing",
      "energy": "low"
     },
     {
      "at": "00:15",
-     "beat": "Wipe transition: abstract colour burst marks the first turn",
+     "beat": "Plan announced; the colour-bar card adds motion (dot and rising bar)",
      "energy": "rising"
     },
     {
      "at": "00:30",
-     "beat": "Disruption: a sound or signal interrupts the calm",
+     "beat": "Disruption: a sound or event interrupts the plan",
      "energy": "rising"
     },
     {
      "at": "00:45",
-     "beat": "The central event is named and the plan is in motion",
-     "energy": "rising"
+     "beat": "The central gathering or event where the plan plays out",
+     "energy": "peak"
     },
     {
      "at": "01:00",
-     "beat": "Second wipe: the shock or reversal lands",
+     "beat": "Reveal: the cause-and-effect explanation, with moving elements again",
      "energy": "peak"
     },
     {
      "at": "01:15",
-     "beat": "Lesson: the story slows down and states its meaning",
+     "beat": "Calm closing card: the lesson",
      "energy": "falling"
     }
    ],
-   "avg_shot_sec": 15.0,
-   "cuts_per_minute": 4.0
+   "avg_shot_sec": 15,
+   "cuts_per_minute": 4
   },
   "open_loops": [
    {
-    "at": "00:00",
-    "setup": "Chapter 1 promises a village story and hints that something is about to change ('part 1' signals a bigger saga).",
-    "payoff": "Paid off at 00:30–00:45, when the disruption arrives and the plan is revealed."
+    "at": "00:15",
+    "setup": "A plan is announced by a chapter title but not explained: what is [your trickster] planning?",
+    "payoff": "Disrupted at 00:30 and resolved at 01:02, when the reason behind it is revealed."
    },
    {
     "at": "00:30",
-    "setup": "A sound ([your signal, e.g. drums]) starts, so the viewer asks what it means and who it is for.",
-    "payoff": "At 00:45 the sound is revealed as the invitation to [your event, e.g. a feast]."
+    "setup": "An interruption ('the drums began') suggests the plan is about to be tested or exposed. What do the drums mean?",
+    "payoff": "The event at 00:45 shows the consequence."
    },
    {
     "at": "00:45",
-    "setup": "The event is named ('the feast of [your group]'), so the viewer asks what [your trickster] is planning to do there.",
-    "payoff": "At 01:00–01:15 the plan succeeds or backfires (the shock beat), and the consequence is shown."
+    "setup": "A gathering/feast is named, with the trickster's plan colliding with the crowd. Who benefits and who is caught out?",
+    "payoff": "The 'that is why' explanation at 01:02."
    },
    {
-    "at": "01:00",
-    "setup": "The colour-stripe wipe signals a turn. The viewer expects a consequence for [your trickster].",
-    "payoff": "At 01:15 the lesson card states what the story means."
+    "at": "01:02",
+    "setup": "'And that is why...' promises a cause-and-effect explanation, such as an origin of a custom, a trait or a saying.",
+    "payoff": "The moral stated at 01:17."
    }
   ],
-  "hook_pattern": "The reference opens on a calm 'Once upon a time…' title card, which is a soft hook that relies on curiosity about the fable. To reuse the structure with a stronger hook, put one line of stakes or a question in the first 3 seconds, before the 'once upon a time': '[your trickster] had a plan that would cost [group] everything.' Then slide into the classic opener. Keep the first image concrete: [your hero] in [your setting], not a text-only card."
+  "hook_pattern": "The reference opens on a plain title card, which is a weak hook. Reuse its 'Once upon a time in [your setting]' opener only if you add a stronger first 5-10 s: a striking image or a one-line promise such as 'This is why [your trickster] [strange consequence]'. Then start the story. Put the end result in the first line and let chapters 2-5 explain how it came about."
  },
- "characters": [
-  {
-   "look": "Small animal or human figure with sly, expressive eyes and a distinctive shape, e.g. [your trickster species]; the same face and proportions in every image.",
-   "name": "The trickster",
-   "role": "Protagonist whose clever plan drives the story and whose flaw decides the outcome.",
-   "voice": "Narrator voices the character with a smooth, slightly teasing tone (no separate voice needed).",
-   "wardrobe": "One signature item, e.g. a [colour] cloth or a patterned shell; keep colours fixed across scenes.",
-   "consistency_prompt": "[your trickster species], sly expression, [signature item in colour], simple folk-art illustration, warm earthy palette, consistent proportions, plain background, full body, front three-quarter view"
-  },
-  {
-   "look": "A varied crowd of [your group, e.g. birds or villagers] with bright, saturated plumage or patterned clothing; one leader who is easy to spot.",
-   "name": "The hosts",
-   "role": "The group that holds the event and sets the rule the trickster exploits.",
-   "voice": "Warm, communal, slightly proud when speaking as the group.",
-   "wardrobe": "Festival colours: [colour 1], [colour 2], [colour 3], with one leader accessory.",
-   "consistency_prompt": "group of [your group] gathered for a feast, bright festival colours, one leader with [accessory], same folk-art illustration style as the trickster, warm village setting"
-  },
-  {
-   "look": "Not shown; optionally a simple drum or fire icon as a recurring motif.",
-   "name": "The narrator",
-   "role": "Off-screen storyteller who frames the tale and delivers the lesson.",
-   "voice": "Warm elder storyteller, measured and intimate.",
-   "wardrobe": "n/a",
-   "consistency_prompt": "n/a (voice only); recurring motif: [your signal icon, e.g. a hand drum] in the corner of key shots"
-  }
- ],
+ "characters": [],
  "edit_notes": [
-  "The reference holds one static card for 15 seconds at a time (4 cuts per minute). For retention, break each chapter into 3–4 visual beats of 3–5 seconds with a push-in, pan or new image.",
-  "Keep the six-chapter structure and chapter titles as on-screen labels; they act as a progress signal.",
-  "Use the colour-stripe wipe as a 1–2 second transition into the turn and the twist, not as a full scene. Match its colours to your palette.",
-  "Keep text cards short: one line, large white sans-serif, high contrast, placed in the safe zone.",
-  "Add captions that follow the narration word by word, with the key word of each sentence highlighted.",
-  "Music: a soft folk instrument bed at low volume; add a drum or percussion layer for the disruption chapter and rise to a peak at the twist, then drop out for the lesson.",
-  "Sound design: add one signature sound ([your signal]) at 00:30 and a short hit at the twist; leave silence for half a second before the moral.",
-  "The reference is 16:9 (1280x720). For TikTok or Shorts, rebuild in 9:16 and re-frame subjects to the centre."
+  "The reference is static for long stretches (15 s per chapter). To hold attention, split each chapter into 3-4 images or camera moves of 3-5 s, matching the 3-4 s scene slices.",
+  "Keep the colour-per-chapter idea: deep blue for setup, teal for disruption and event, bright pattern or motion for plan and reveal, calm blue for the lesson.",
+  "Keep chapter captions short, white, bottom-aligned and readable on mobile.",
+  "Use a soft music bed that rises at the plan and the reveal and thins out for the lesson; add a simple drum or percussion sound at the disruption chapter.",
+  "Use hard cuts at chapter changes; add a short whoosh or beat so the change registers.",
+  "Add a stronger first 3 s than the reference has: an image or a line that makes the viewer ask a question.",
+  "Move the colour-bar-style motion (rising bar, travelling dot) onto your own graphics, such as a progress marker or travelling icon, to show story momentum."
  ],
  "voiceover_spec": {
-  "tone": "Calm and inviting at the start, tightening through the feast, a beat of stillness at the twist, soft and reflective for the lesson",
+  "tone": "Intimate and curious, like telling a story to a group; slightly hushed for the plan and disruption, brighter for the reveal, calm for the lesson.",
   "notes": [
-   "Roughly 200–220 words fit in 90 seconds at this pace; trim the setup first if you run over.",
-   "Pause for half a second before the disruption line and before the moral.",
-   "Slow slightly on the lesson sentence so it lands as the takeaway.",
-   "Keep the trickster's lines in the same voice, with a sly lilt rather than a new voice.",
-   "No voice or transcript was available in the reference, so these delivery choices are structural recommendations, not a copy."
+   "About 15 s of narration per chapter, so roughly 30-35 words each.",
+   "Pause for a beat at each chapter change to mark the card switch.",
+   "Land the 'that is why' line slowly and the moral even slower.",
+   "Keep the first line short so the hook lands in the first 5 s."
   ],
-  "voice": "Warm elder storyteller, mid-low register, intimate",
+  "voice": "Warm storyteller voice, adult, unhurried (the reference has no speech, so this is a recommendation)",
   "pace_wpm": 140
  },
  "script_skeleton": [
   {
    "beats": [
-    "One-line tease: '[your trickster] had a plan, and it would change [your setting] forever.'",
-    "'Once upon a time in [your setting]…' to slide into the fable voice.",
-    "Introduce [your trickster] with one trait, e.g. 'clever but hungry for [desire]'."
+    "Open with one striking line about the ending or the strangest detail: '[surprising consequence your story explains]'.",
+    "Once upon a time in [your setting], [your community] lived by [a simple custom or rule].",
+    "Introduce [your trickster or protagonist] and what they want: [desire or lack]."
    ],
-   "purpose": "Give the viewer a reason to stay before the classic opener, using stakes or a question.",
-   "section": "Hook"
+   "purpose": "Set the world and promise a story. Add a stronger hook than the reference has.",
+   "section": "Hook / Setup"
   },
   {
    "beats": [
-    "Describe daily life in [your setting] in two sentences.",
-    "State what [your trickster] wants and why it can't have it honestly.",
-    "Plant the rule or custom that will matter later: [your rule, e.g. 'guests must give their own name']."
+    "[Your trickster] had a plan: [plan in one sentence, with the trick withheld].",
+    "Show the first step working: [small success].",
+    "Plant a risk: [who or what could ruin it]."
    ],
-   "purpose": "Establish the world, the normal order and what [your trickster] wants.",
-   "section": "Setup"
-  },
-  {
-   "beats": [
-    "'But then [your signal, e.g. the drums] began…' and say what the sound means.",
-    "[your group] prepares for [your event].",
-    "[your trickster] makes a persuasive offer or small lie to join in or to gain something: [your trick].",
-    "Show one cost or risk the others overlook."
-   ],
-   "purpose": "Break the calm with a signal and move the plan forward.",
+   "purpose": "Show the plan and give the audience something to worry about.",
    "section": "Rising tension"
   },
   {
    "beats": [
-    "At the height of [your event], [your trickster] does [your move].",
-    "Reveal the flaw: [your consequence] happens because of [your rule or betrayed trust].",
-    "Hold one beat of silence before the fallout."
+    "But then [signal, e.g. drums, a bell, a message] began.",
+    "Everyone reacted: [crowd reaction]; [your trickster] realised [problem].",
+    "End the beat on a question: what will they do now?"
    ],
-   "purpose": "Flip the situation so the plan's flaw or its victims' reaction is revealed.",
-   "section": "Twist"
+   "purpose": "Break the plan's momentum with a sound, arrival or event.",
+   "section": "Disruption"
   },
   {
    "beats": [
-    "[your group] responds by [your reaction].",
-    "[your trickster] ends up [your outcome, e.g. stranded / shamed / rewarded unfairly].",
-    "One visual image that sums up the result."
+    "At [gathering or event], [your trickster] tried [action].",
+    "[Another group or character] noticed [telling detail].",
+    "The turn: [what went wrong or right for the trickster]."
    ],
-   "purpose": "Show the consequence at full emotional strength.",
+   "purpose": "Put the plan and the community in the same place, so the consequence lands.",
    "section": "Climax"
   },
   {
    "beats": [
-    "State the lesson in one sentence: 'The lesson we keep: [your moral].'",
-    "Connect it to modern life in one line: '[real-life situation].'",
-    "Question for comments: 'Have you met a [trickster type] like this?'"
+    "And that is why [origin of a trait, custom or saying].",
+    "Show one visual proof: [visible mark or lasting change]."
    ],
-   "purpose": "Give the story its meaning and a reason to share or comment.",
-   "section": "Lesson"
+   "purpose": "Turn the events into an explanation the audience can repeat.",
+   "section": "Twist / Reveal"
   },
   {
    "beats": [
-    "'Follow for the next tale from [your region or culture].'",
-    "Tease the next story in five words: '[next tale teaser].'"
+    "The lesson we keep: [one-sentence moral].",
+    "Ask [a question connecting the moral to the viewer's life].",
+    "CTA: follow for the next [your series name] story."
    ],
-   "purpose": "Convert attention into a follow without breaking the tone.",
-   "section": "CTA"
+   "purpose": "State the moral, then invite engagement.",
+   "section": "Lesson / CTA"
   }
  ],
  "platform_prompts": {
   "kling": [
-   "[your setting] establishing shot, slow push-in, folk-art illustration, 5s",
-   "[your trickster] forming [your trick], medium shot, folk-art illustration, 5s",
-   "[your group] reacting to [your signal], medium shot with camera shake, folk-art illustration, 5s",
-   "[your event] in full swing, wide shot with pan and push-in, folk-art illustration, 5s",
-   "[your consequence] hitting [your trickster], medium shot, dramatic lighting, folk-art illustration, 5s",
-   "[your setting] closing shot, slow pull-back, folk-art illustration, 5s"
+   "A flat graphic title card displays '[Part 1 title: 'Once upon a time in [your setting]']' on a solid deep blue (#1c3458) background. The camera is static and locked off, with flat screen colours and no depth of field. The style is a flat graphic template render with completely flat fills, no gradients or textures, using a palette of deep blue, teal, and sky blue. (8s). 5 s (trim to 3.8 s)",
+   "A flat graphic title card displays '[Part 1 title]' on a solid deep blue (#1c3458) background. The camera is static and locked off, with flat screen colours and no depth of field. The style is a flat graphic template render with completely flat fills, no gradients or textures, using a palette of deep blue, teal, and sky blue. (8s). 5 s (trim to 3.8 s)",
+   "A flat graphic title card displays '[Part 1 title]' on a solid deep blue (#1c3458) background. The camera is static and locked off, with flat screen colours and no depth of field. The style is a flat graphic template render with completely flat fills, no gradients or textures, using a palette of deep blue, teal, and sky blue. (8s). 5 s (trim to 3.8 s)",
+   "A flat graphic title card displays '[Part 1 title]' on a solid deep blue (#1c3458) background. The camera is static and locked off, with flat screen colours and no depth of field. The style is a flat graphic template render with completely flat fills, no gradients or textures, using a palette of deep blue, teal, and sky blue. (8s). 5 s (trim to 3.8 s)",
+   "A full-frame colour bar test pattern with six vertical bars and the caption '[Part 2 title about [your trickster]'s plan]' at the bottom. A small purple dot moves diagonally towards the centre while a grey bar rises from the bottom. Static camera, flat colours, no depth of field. Flat graphic template render, flat fills, deep blue, teal, sky blue, dark teal, yellow, magenta, dark blue palette. (8s). 5 s (trim to 3.8 s)",
+   "A full-frame colour bar test pattern with six vertical bars and the caption '[Part 2 title]' at the bottom. The purple dot continues its diagonal movement and the grey bar continues its upward rise. Static camera, flat colours, no depth of field. Flat graphic template render, flat fills, deep blue, teal, sky blue, dark teal, yellow, magenta, dark blue palette. (8s). 5 s (trim to 3.8 s)",
+   "A full-frame colour bar test pattern with six vertical bars and the caption '[Part 2 title]' at the bottom. The purple dot continues its diagonal movement and the grey bar continues its upward rise. Static camera, flat colours, no depth of field. Flat graphic template render, flat fills, deep blue, teal, sky blue, dark teal, yellow, magenta, dark blue palette. (8s). 5 s (trim to 3.8 s)",
+   "A full-frame colour bar test pattern with six vertical bars and the caption '[Part 2 title]' at the bottom. The purple dot continues its diagonal movement and the grey bar continues its upward rise. Static camera, flat colours, no depth of field. Flat graphic template render, flat fills, deep blue, teal, sky blue, dark teal, yellow, magenta, dark blue palette. (8s). 5 s (trim to 3.8 s)",
+   "A full-frame graphic card displays a solid teal background with a white sans-serif caption at the bottom: '[Part 3 title: the interruption, e.g. a sound that begins]'. The setting is a digital space, rendered as a flat graphic with completely flat fills and no gradients. Camera is static and locked off. Lighting is none, using flat screen colours. Style is flat graphic render, no depth of field, using the specified palette with teal as main colour. Duration. 5 s (trim to 3.8 s)",
+   "A full-frame graphic card displays a solid teal background with a white sans-serif caption at the bottom: '[Part 3 title]'. The setting is a digital space, rendered as a flat graphic with completely flat fills and no gradients. Camera is static and locked off. Lighting is none, using flat screen colours. Style is flat graphic render, no depth of field, using the specified palette with teal as main colour. Duration. 5 s (trim to 3.8 s)",
+   "A full-frame graphic card displays a solid teal background with a white sans-serif caption at the bottom: '[Part 3 title]'. The setting is a digital space, rendered as a flat graphic with completely flat fills and no gradients. Camera is static and locked off. Lighting is none, using flat screen colours. Style is flat graphic render, no depth of field, using the specified palette with teal as main colour. Duration. 5 s (trim to 3.8 s)",
+   "A full-frame graphic card displays a solid teal background with a white sans-serif caption at the bottom: '[Part 3 title]'. Hold until the chapter change. The setting is a digital space, rendered as a flat graphic with completely flat fills and no gradients. Camera is static and locked off. Lighting is none, using flat screen colours. Style is flat graphic render, no depth of field, using the specified palette with teal as main colour. Duration. 5 s (trim to 3.8 s)",
+   "A full-frame graphic card displays a solid teal background with a white sans-serif caption at the bottom: '[Part 4 title: the gathering or feast]'. The setting is a digital space, rendered as a flat graphic with completely flat fills and no gradients. Camera is static and locked off. Lighting is none, using flat screen colours. Style is flat graphic render, no depth of field, using the specified palette with teal as main colour. Duration. 5 s (trim to 3.8 s)",
+   "A full-frame graphic card displays a solid teal background with a white sans-serif caption at the bottom: '[Part 4 title]'. The setting is a digital space, rendered as a flat graphic with completely flat fills and no gradients. Camera is static and locked off. Lighting is none, using flat screen colours. Style is flat graphic render, no depth of field, using the specified palette with teal as main colour. Duration. 5 s (trim to 3.8 s)",
+   "A full-frame graphic card displays a solid teal background with a white sans-serif caption at the bottom: '[Part 4 title]'. The setting is a digital space, rendered as a flat graphic with completely flat fills and no gradients. Camera is static and locked off. Lighting is none, using flat screen colours. Style is flat graphic render, no depth of field, using the specified palette with teal as main colour. Duration. 5 s (trim to 3.8 s)",
+   "A full-frame graphic card displays a solid teal background with a white sans-serif caption at the bottom: '[Part 4 title]'. Hold until the chapter change. The setting is a digital space, rendered as a flat graphic with completely flat fills and no gradients. Camera is static and locked off. Lighting is none, using flat screen colours. Style is flat graphic render, no depth of field, using the specified palette with teal as main colour. Duration. 5 s (trim to 3.8 s)",
+   "Six vertical colour bars with a fixed, consistent look: no characters appear; static shot renders the color bands, a small purple dot diagonally traversing bottom-left to center, while a grey bar rises from the bottom; white bottom caption at Part 5 title; duration 3.8s. Style: flat, solid fills, bold palette; camera static; text captions added in post. 5 s (trim to 3.8 s)",
+   "Six vertical colour bars with dot and bar motion; same layout; white bottom caption for Part 5; static camera; 3.8s; flat style; no character involvement. 5 s (trim to 3.8 s)",
+   "Six vertical colour bars with dot and bar motion; no characters; white caption bottom; static camera; 3.8s; flat graphic look; ensure text legibility in edit. 5 s (trim to 3.8 s)",
+   "Six vertical bars with dot/bar motion; Part 5 caption; static; 3.8s; flat graphic template; no depth; captions in post. 5 s (trim to 3.8 s)",
+   "Solid blue Part 6 title card; static; caption bottom; 3.8s; flat style; no characters. 5 s (trim to 3.8 s)",
+   "Solid blue Part 6 title card; static; caption bottom; 3.8s; flat style; no characters. 5 s (trim to 3.8 s)",
+   "Solid blue Part 6 title card; static; caption bottom; 3.8s; flat style; no characters. 5 s (trim to 3.8 s)",
+   "Solid blue Part 6 title card; static; caption bottom; 3.8s; flat style; no characters. 5 s (trim to 3.8 s)"
   ],
   "hailuo": [
-   "Establishing [your setting], slow zoom in, folk art.",
-   "Trickster forms plan, medium shot, folk art.",
-   "Group gathers for signal, shaky cam, folk art.",
-   "Event chaos, trickster's offer, wide pan, folk art.",
-   "Consequence hits trickster, shock reaction, folk art.",
-   "Calm closing, moral revealed, slow zoom out, folk art."
+   "[Static shot] A flat graphic title card with '[Part 1 title: 'Once upon a time in [your setting]']' on a solid deep blue (#1c3458) background. Flat graphic template render, flat fills, no gradients or textures, full-frame graphic, no depth of field, deep blue, teal, sky blue palette. (8s)",
+   "[Static shot] A flat graphic title card with '[Part 1 title]' on a solid deep blue (#1c3458) background. Flat graphic template render, flat fills, no gradients or textures, full-frame graphic, no depth of field, deep blue, teal, sky blue palette. (8s)",
+   "[Static shot] A flat graphic title card with '[Part 1 title]' on a solid deep blue (#1c3458) background. Flat graphic template render, flat fills, no gradients or textures, full-frame graphic, no depth of field, deep blue, teal, sky blue palette. (8s)",
+   "[Static shot] A flat graphic title card with '[Part 1 title]' on a solid deep blue (#1c3458) background. Flat graphic template render, flat fills, no gradients or textures, full-frame graphic, no depth of field, deep blue, teal, sky blue palette. (8s)",
+   "[Static shot] A full-frame colour bar test pattern with six vertical bars and '[Part 2 title about [your trickster]'s plan]' caption. A purple dot moves diagonally, a grey bar rises. Flat graphic template render, flat fills, no gradients or textures, full-frame graphic, no depth of field, full palette. (8s)",
+   "[Static shot] A full-frame colour bar test pattern with six vertical bars and '[Part 2 title]' caption. The purple dot continues diagonally, the grey bar continues rising. Flat graphic template render, flat fills, no gradients or textures, full-frame graphic, no depth of field, full palette. (8s)",
+   "[Static shot] A full-frame colour bar test pattern with six vertical bars and '[Part 2 title]' caption. The purple dot continues diagonally, the grey bar continues rising. Flat graphic template render, flat fills, no gradients or textures, full-frame graphic, no depth of field, full palette. (8s)",
+   "[Static shot] A full-frame colour bar test pattern with six vertical bars and '[Part 2 title]' caption. The purple dot continues diagonally, the grey bar continues rising. Flat graphic template render, flat fills, no gradients or textures, full-frame graphic, no depth of field, full palette. (8s)",
+   "[Static shot] A full-frame graphic card with a solid teal background and white bottom caption: '[Part 3 title: the interruption, e.g. a sound that begins]'. Flat graphic render, solid colours, no gradients, no depth of field. Duration 8 seconds.",
+   "[Static shot] A full-frame graphic card with a solid teal background and white bottom caption: '[Part 3 title]'. Flat graphic render, solid colours, no gradients, no depth of field. Duration 8 seconds.",
+   "[Static shot] A full-frame graphic card with a solid teal background and white bottom caption: '[Part 3 title]'. Flat graphic render, solid colours, no gradients, no depth of field. Duration 8 seconds.",
+   "[Static shot] A full-frame graphic card with a solid teal background and white bottom caption: '[Part 3 title]'. Hold until the chapter change. Flat graphic render, solid colours, no gradients, no depth of field. Duration 8 seconds.",
+   "[Static shot] A full-frame graphic card with a solid teal background and white bottom caption: '[Part 4 title: the gathering or feast]'. Flat graphic render, solid colours, no gradients, no depth of field. Duration 8 seconds.",
+   "[Static shot] A full-frame graphic card with a solid teal background and white bottom caption: '[Part 4 title]'. Flat graphic render, solid colours, no gradients, no depth of field. Duration 8 seconds.",
+   "[Static shot] A full-frame graphic card with a solid teal background and white bottom caption: '[Part 4 title]'. Flat graphic render, solid colours, no gradients, no depth of field. Duration 8 seconds.",
+   "[Static shot] A full-frame graphic card with a solid teal background and white bottom caption: '[Part 4 title]'. Hold until the chapter change. Flat graphic render, solid colours, no gradients, no depth of field. Duration 8 seconds.",
+   "[Static shot] Six vertical colour bars with a small purple dot moving diagonally from bottom left and a grey bar rising; white bottom caption: [Part 5 title: 'And that is why...']; static camera, 3.8s; flat colour palette; no characters.",
+   "[Static shot] The same six bars loop with dot/bar movement; Part 5 caption; static camera; 3.8s; flat colours; avoid on-screen text glitches.",
+   "[Static shot] Continued dot and bar motion; Part 5 caption; static; 3.8s; flat template; keep captions in post.",
+   "[Static shot] Final moment of Part 5 sequence; continued dot/bar motion; final caption; static; 3.8s; flat look.",
+   "[Static shot] Part 6 title card; blue panel; white caption; static; 3.8s; flat style; no motion.",
+   "[Static shot] Part 6 title card; blue panel; white caption; static; 3.8s; flat style; no motion.",
+   "[Static shot] Part 6 title card; blue panel; white caption; static; 3.8s; flat style; no motion.",
+   "[Static shot] Part 6 title card; blue panel; white caption; static; 3.8s; flat style; no motion."
+  ],
+  "motion": [
+   "static camera: The title card remains static. (8s)",
+   "static camera: The title card remains static. (8s)",
+   "static camera: The title card remains static. (8s)",
+   "static camera: The title card remains static. (8s)",
+   "static camera: A small purple dot moves diagonally from the bottom left towards the centre, and a grey vertical bar moves upwards from the bottom of the screen. (8s)",
+   "static camera: The small purple dot continues to move diagonally, and the grey vertical bar continues to move upwards. (8s)",
+   "static camera: The small purple dot continues to move diagonally, and the grey vertical bar continues to move upwards. (8s)",
+   "static camera: The small purple dot continues to move diagonally, and the grey vertical bar continues to move upwards. (8s)",
+   "Static camera. The graphic card remains displayed for the duration, showing the title card.",
+   "Static camera. The graphic card remains displayed for the duration, showing the title card.",
+   "Static camera. The graphic card remains displayed for the duration, showing the title card.",
+   "Static camera. The graphic card remains displayed for the duration, showing the title card until the chapter change.",
+   "Static camera. The graphic card remains displayed for the duration, showing the title card.",
+   "Static camera. The graphic card remains displayed for the duration, showing the title card.",
+   "Static camera. The graphic card remains displayed for the duration, showing the title card.",
+   "Static camera. The graphic card remains displayed for the duration, showing the title card until the chapter change.",
+   "Static start; then the purple dot slides diagonally while grey bar rises; total 3.8s.",
+   "The same motion continues; dot diagonal, bar up; 3.8s.",
+   "Continuing movement; dot and bar sustain; 3.8s.",
+   "Complete motion cycle; dot and bar reach mid-frame; 3.8s.",
+   "Static end frame: blue title card; 0s motion after initial frame.",
+   "Static end frame: blue title card; 0s motion after initial frame.",
+   "Static end frame: blue title card; 0s motion after initial frame.",
+   "Static end frame: blue title card; 0s motion after initial frame."
   ],
   "veo3_json": [
    {
-    "scene": "1",
+    "scene": "1.1",
     "prompt": {
-     "audio": "Gentle, inviting music",
-     "style": "Simple folk-art illustration, warm earthy palette",
-     "action": "Slow push-in or parallax drift over the scene. The title text is overlaid. A one-line stakes tease appears in the first 3 seconds.",
-     "camera": "Wide establishing shot, slow push-in",
-     "setting": "[your setting]",
-     "subject": "A wide establishing image of [your setting] with the title 'Once upon a time in [your setting] (part 1)' as a lower-third.",
-     "lighting": "Warm, natural light",
-     "duration_sec": 15
+     "audio": "",
+     "style": "Flat graphic template render, completely flat fills with no gradients or textures, full-frame graphic, no depth of field, using a palette dominated by deep blue (#1c3458), teal (#70b49b), and sky blue (#45799e).",
+     "action": "The title card remains static.",
+     "camera": "static locked-off shot",
+     "setting": "A solid deep blue (#1c3458) full-frame background.",
+     "subject": "A flat graphic title card with white sans-serif text at the bottom reading '[Part 1 title: 'Once upon a time in [your setting]']'.",
+     "lighting": "None; flat screen colours.",
+     "duration_sec": 4
     }
    },
    {
-    "scene": "2",
+    "scene": "1.2",
     "prompt": {
-     "audio": "Subtle sound effect indicating a plan forming",
-     "style": "Simple folk-art illustration, warm earthy palette",
-     "action": "Diagonal wipe transition, then the trickster is shown making a decision or forming the trick.",
-     "camera": "Medium shot, static",
-     "setting": "Simple folk-art illustration background",
-     "subject": "[your trickster] forming [your trick].",
-     "lighting": "Warm, natural light",
-     "duration_sec": 15
+     "audio": "",
+     "style": "Flat graphic template render, completely flat fills with no gradients or textures, full-frame graphic, no depth of field, using a palette dominated by deep blue (#1c3458), teal (#70b49b), and sky blue (#45799e).",
+     "action": "The title card remains static.",
+     "camera": "static locked-off shot",
+     "setting": "A solid deep blue (#1c3458) full-frame background.",
+     "subject": "A flat graphic title card with white sans-serif text at the bottom reading '[Part 1 title]'.",
+     "lighting": "None; flat screen colours.",
+     "duration_sec": 4
     }
    },
    {
-    "audio": "[your signal] audio effect",
-    "scene": "3",
-    "style": "Simple folk-art illustration, warm earthy palette",
-    "action": "Push-in on the reaction faces or slight camera shake in time with the sound effect.",
-    "camera": "Medium shot, push-in or slight shake",
-    "prompt": "A medium shot of [your group] looking up or gathering, reacting to [your signal]. The title 'But [your signal] began…' is overlaid.",
-    "setting": "Village setting",
-    "lighting": "Warm, natural light",
-    "duration_sec": 15
+    "scene": "1.3",
+    "prompt": {
+     "audio": "",
+     "style": "Flat graphic template render, completely flat fills with no gradients or textures, full-frame graphic, no depth of field, using a palette dominated by deep blue (#1c3458), teal (#70b49b), and sky blue (#45799e).",
+     "action": "The title card remains static.",
+     "camera": "static locked-off shot",
+     "setting": "A solid deep blue (#1c3458) full-frame background.",
+     "subject": "A flat graphic title card with white sans-serif text at the bottom reading '[Part 1 title]'.",
+     "lighting": "None; flat screen colours.",
+     "duration_sec": 4
+    }
    },
    {
-    "audio": "Lively, festive music",
-    "scene": "4",
-    "style": "Simple folk-art illustration, warm earthy palette",
-    "action": "Slow pan across the crowd, ending with a push-in on [your trickster]. Show [your trickster]'s offer or lie as a visible action.",
-    "camera": "Wide shot, slow pan, push-in",
-    "prompt": "A lively [your event] scene with [your trickster] at the edge. The title 'The feast of [your group] (part 4)' is overlaid.",
-    "setting": "[your event] setting",
-    "lighting": "Festive, bright light",
-    "duration_sec": 15
+    "scene": "1.4",
+    "prompt": {
+     "audio": "",
+     "style": "Flat graphic template render, completely flat fills with no gradients or textures, full-frame graphic, no depth of field, using a palette dominated by deep blue (#1c3458), teal (#70b49b), and sky blue (#45799e).",
+     "action": "The title card remains static.",
+     "camera": "static locked-off shot",
+     "setting": "A solid deep blue (#1c3458) full-frame background.",
+     "subject": "A flat graphic title card with white sans-serif text at the bottom reading '[Part 1 title]'.",
+     "lighting": "None; flat screen colours.",
+     "duration_sec": 4
+    }
    },
    {
-    "audio": "Sudden dramatic sound effect, followed by silence or gasps",
-    "scene": "5",
-    "style": "Simple folk-art illustration, warm earthy palette, with dramatic contrast",
-    "action": "Diagonal wipe transition, landing directly on the shock beat. Hold on reaction faces.",
-    "camera": "Medium shot, static, holding on faces",
-    "prompt": "The reversal image: [your consequence] hitting [your trickster] at the height of [your event]. Hold on the reaction faces.",
-    "setting": "[your event] setting, with a sense of shock",
-    "lighting": "Sudden shift to dramatic lighting",
-    "duration_sec": 15
+    "scene": "2.1",
+    "prompt": {
+     "audio": "",
+     "style": "Flat graphic template render, completely flat fills with no gradients or textures, full-frame graphic, no depth of field, using a palette dominated by deep blue (#1c3458), teal (#70b49b), sky blue (#45799e), dark teal (#299c8f), yellow (#fefe0e), magenta (#df21b2), and dark blue (#0505d1).",
+     "action": "A small purple dot moves diagonally from the bottom left towards the centre, and a grey vertical bar rises steadily from the bottom edge.",
+     "camera": "static locked-off shot",
+     "setting": "A full-frame colour bar test pattern with six vertical bars.",
+     "subject": "A full-frame colour bar test pattern with six vertical bars, and a white sans-serif caption at the bottom reading '[Part 2 title about [your trickster]'s plan]'.",
+     "lighting": "None; flat screen colours.",
+     "duration_sec": 4
+    }
    },
    {
-    "audio": "Calm, reflective music",
-    "scene": "6",
-    "style": "Simple folk-art illustration, warm earthy palette",
-    "action": "Slow pull-back or fade-to-dark.",
-    "camera": "Wide shot, slow pull-back or fade",
-    "prompt": "A calm closing image of [your setting] with the lesson text 'The lesson we keep: [your moral]' as large text. A follow CTA card appears.",
-    "setting": "[your setting]",
-    "lighting": "Soft, fading light",
-    "duration_sec": 15
+    "scene": "2.2",
+    "prompt": {
+     "audio": "",
+     "style": "Flat graphic template render, completely flat fills with no gradients or textures, full-frame graphic, no depth of field, using a palette dominated by deep blue (#1c3458), teal (#70b49b), sky blue (#45799e), dark teal (#299c8f), yellow (#fefe0e), magenta (#df21b2), and dark blue (#0505d1).",
+     "action": "The small purple dot continues to move diagonally towards the centre, and the grey vertical bar continues to rise from the bottom edge.",
+     "camera": "static locked-off shot",
+     "setting": "A full-frame colour bar test pattern with six vertical bars.",
+     "subject": "A full-frame colour bar test pattern with six vertical bars, and a white sans-serif caption at the bottom reading '[Part 2 title]'.",
+     "lighting": "None; flat screen colours.",
+     "duration_sec": 4
+    }
+   },
+   {
+    "scene": "2.3",
+    "prompt": {
+     "audio": "",
+     "style": "Flat graphic template render, completely flat fills with no gradients or textures, full-frame graphic, no depth of field, using a palette dominated by deep blue (#1c3458), teal (#70b49b), sky blue (#45799e), dark teal (#299c8f), yellow (#fefe0e), magenta (#df21b2), and dark blue (#0505d1).",
+     "action": "The small purple dot continues its diagonal movement, and the grey vertical bar continues its upward rise.",
+     "camera": "static locked-off shot",
+     "setting": "A full-frame colour bar test pattern with six vertical bars.",
+     "subject": "A full-frame colour bar test pattern with six vertical bars, and a white sans-serif caption at the bottom reading '[Part 2 title]'.",
+     "lighting": "None; flat screen colours.",
+     "duration_sec": 4
+    }
+   },
+   {
+    "scene": "2.4",
+    "prompt": {
+     "audio": "",
+     "style": "Flat graphic template render, completely flat fills with no gradients or textures, full-frame graphic, no depth of field, using a palette dominated by deep blue (#1c3458), teal (#70b49b), sky blue (#45799e), dark teal (#299c8f), yellow (#fefe0e), magenta (#df21b2), and dark blue (#0505d1).",
+     "action": "The small purple dot continues its diagonal trajectory, and the grey vertical bar continues its steady ascent.",
+     "camera": "static locked-off shot",
+     "setting": "A full-frame colour bar test pattern with six vertical bars.",
+     "subject": "A full-frame colour bar test pattern with six vertical bars, and a white sans-serif caption at the bottom reading '[Part 2 title]'.",
+     "lighting": "None; flat screen colours.",
+     "duration_sec": 4
+    }
+   },
+   {
+    "scene": "3.1",
+    "prompt": {
+     "audio": "",
+     "style": "Flat graphic render, solid colour fills, no gradients or textures, no depth of field, using the specified palette with teal as main colour. White sans-serif caption.",
+     "action": "Displays a solid teal background with a white sans-serif caption at the bottom.",
+     "camera": "static locked-off shot; Static, locked-off shot.",
+     "setting": "A digital space, rendered as a flat graphic.",
+     "subject": "A full-frame graphic card.",
+     "lighting": "None; flat screen colours.",
+     "duration_sec": 4
+    }
+   },
+   {
+    "scene": "3.2",
+    "prompt": {
+     "audio": "",
+     "style": "Flat graphic render, solid colour fills, no gradients or textures, no depth of field, using the specified palette with teal as main colour. White sans-serif caption.",
+     "action": "Displays a solid teal background with a white sans-serif caption at the bottom.",
+     "camera": "static locked-off shot; Static, locked-off shot.",
+     "setting": "A digital space, rendered as a flat graphic.",
+     "subject": "A full-frame graphic card.",
+     "lighting": "None; flat screen colours.",
+     "duration_sec": 4
+    }
+   },
+   {
+    "scene": "3.3",
+    "prompt": {
+     "audio": "",
+     "style": "Flat graphic render, solid colour fills, no gradients or textures, no depth of field, using the specified palette with teal as main colour. White sans-serif caption.",
+     "action": "Displays a solid teal background with a white sans-serif caption at the bottom.",
+     "camera": "static locked-off shot; Static, locked-off shot.",
+     "setting": "A digital space, rendered as a flat graphic.",
+     "subject": "A full-frame graphic card.",
+     "lighting": "None; flat screen colours.",
+     "duration_sec": 4
+    }
+   },
+   {
+    "scene": "3.4",
+    "prompt": {
+     "audio": "",
+     "style": "Flat graphic render, solid colour fills, no gradients or textures, no depth of field, using the specified palette with teal as main colour. White sans-serif caption.",
+     "action": "Displays a solid teal background with a white sans-serif caption at the bottom.",
+     "camera": "static locked-off shot; Static, locked-off shot.",
+     "setting": "A digital space, rendered as a flat graphic.",
+     "subject": "A full-frame graphic card.",
+     "lighting": "None; flat screen colours.",
+     "duration_sec": 4
+    }
+   },
+   {
+    "scene": "4.1",
+    "prompt": {
+     "audio": "",
+     "style": "Flat graphic render, solid colour fills, no gradients or textures, no depth of field, using the specified palette with teal as main colour. White sans-serif caption.",
+     "action": "Displays a solid teal background with a white sans-serif caption at the bottom.",
+     "camera": "static locked-off shot; Static, locked-off shot.",
+     "setting": "A digital space, rendered as a flat graphic.",
+     "subject": "A full-frame graphic card.",
+     "lighting": "None; flat screen colours.",
+     "duration_sec": 4
+    }
+   },
+   {
+    "scene": "4.2",
+    "prompt": {
+     "audio": "",
+     "style": "Flat graphic render, solid colour fills, no gradients or textures, no depth of field, using the specified palette with teal as main colour. White sans-serif caption.",
+     "action": "Displays a solid teal background with a white sans-serif caption at the bottom.",
+     "camera": "static locked-off shot; Static, locked-off shot.",
+     "setting": "A digital space, rendered as a flat graphic.",
+     "subject": "A full-frame graphic card.",
+     "lighting": "None; flat screen colours.",
+     "duration_sec": 4
+    }
+   },
+   {
+    "scene": "4.3",
+    "prompt": {
+     "audio": "",
+     "style": "Flat graphic render, solid colour fills, no gradients or textures, no depth of field, using the specified palette with teal as main colour. White sans-serif caption.",
+     "action": "Displays a solid teal background with a white sans-serif caption at the bottom.",
+     "camera": "static locked-off shot; Static, locked-off shot.",
+     "setting": "A digital space, rendered as a flat graphic.",
+     "subject": "A full-frame graphic card.",
+     "lighting": "None; flat screen colours.",
+     "duration_sec": 4
+    }
+   },
+   {
+    "scene": "4.4",
+    "prompt": {
+     "audio": "",
+     "style": "Flat graphic render, solid colour fills, no gradients or textures, no depth of field, using the specified palette with teal as main colour. White sans-serif caption.",
+     "action": "Displays a solid teal background with a white sans-serif caption at the bottom.",
+     "camera": "static locked-off shot; Static, locked-off shot.",
+     "setting": "A digital space, rendered as a flat graphic.",
+     "subject": "A full-frame graphic card.",
+     "lighting": "None; flat screen colours.",
+     "duration_sec": 4
+    }
+   },
+   {
+    "scene": "5.1",
+    "prompt": {
+     "audio": "",
+     "style": "Flat graphic template render: solid-colour title cards; styling uses palette as defined; proportions consistent; no shading",
+     "action": "static composition; the purple dot moves diagonally from bottom left toward centre while the grey bar rises from screen bottom.",
+     "camera": "static locked-off shot; full screen, static; no movement",
+     "setting": "dominant colours: deep blue, teal, sky blue, dark teal; no textures; plain flat graphic.",
+     "subject": "Six vertical colour bars (red, green, yellow, blue, magenta, cyan) with a small purple dot and a grey vertical bar; consistency_prompt placeholder for no characters; solid colour palette as defined.",
+     "lighting": "none; flat colours",
+     "duration_sec": 4
+    }
+   },
+   {
+    "scene": "5.2",
+    "prompt": {
+     "audio": "",
+     "style": "Flat graphic template render; solid fills; caption remains at bottom",
+     "action": "static composition; purple dot continues diagonal move, grey bar rises; white bottom caption about Part 5 title.",
+     "camera": "static locked-off shot; full screen, static",
+     "setting": "dominant colours: deep blue, teal, sky blue; flat graphic",
+     "subject": "Six vertical colour bars (red, green, yellow, blue, magenta, cyan) with moving purple dot and grey bar; no characters.",
+     "lighting": "flat; none",
+     "duration_sec": 4
+    }
+   },
+   {
+    "scene": "5.3",
+    "prompt": {
+     "audio": "",
+     "style": "Flat graphic template render; solid fills; caption at bottom",
+     "action": "static camera; purple dot diagonal; grey bar up; bottom caption remains.",
+     "camera": "static locked-off shot; full screen, static",
+     "setting": "dominant colours as palette; flat graphic",
+     "subject": "Six vertical colour bars with dot and bar motion; no characters.",
+     "lighting": "flat; none",
+     "duration_sec": 4
+    }
+   },
+   {
+    "scene": "5.4",
+    "prompt": {
+     "audio": "",
+     "style": "Flat graphic template render; solid fills; bottom caption",
+     "action": "static camera; ongoing dot diagonal; bar up; hold on final card until end",
+     "camera": "static locked-off shot; full screen, static",
+     "setting": "dominant colours palette; flat colours",
+     "subject": "Six vertical colour bars; dot and bar motion; no characters.",
+     "lighting": "flat; none",
+     "duration_sec": 4
+    }
+   },
+   {
+    "scene": "6.1",
+    "prompt": {
+     "audio": "",
+     "style": "Flat graphic template render; title card; white caption",
+     "action": "static card; render the Part 6 title: 'the lesson'",
+     "camera": "static locked-off shot; full screen, static",
+     "setting": "deep blue card; minimal",
+     "subject": "Solid blue title card with white caption at bottom; no characters.",
+     "lighting": "flat; none",
+     "duration_sec": 4
+    }
+   },
+   {
+    "scene": "6.2",
+    "prompt": {
+     "audio": "",
+     "style": "Flat graphic template render; title card; white caption",
+     "action": "static card; Part 6 title",
+     "camera": "static locked-off shot; full screen, static",
+     "setting": "blue background; minimal",
+     "subject": "Solid blue title card with caption; no characters.",
+     "lighting": "flat; none",
+     "duration_sec": 4
+    }
+   },
+   {
+    "scene": "6.3",
+    "prompt": {
+     "audio": "",
+     "style": "Flat graphic template render; title card; white caption",
+     "action": "static card; Part 6 title",
+     "camera": "static locked-off shot; full screen, static",
+     "setting": "blue background; minimal",
+     "subject": "Solid blue title card; no characters.",
+     "lighting": "flat; none",
+     "duration_sec": 4
+    }
+   },
+   {
+    "scene": "6.4",
+    "prompt": {
+     "audio": "",
+     "style": "Flat graphic template render; title card; white caption",
+     "action": "static card; Part 6 title; final hold",
+     "camera": "static locked-off shot; full screen, static",
+     "setting": "blue background; minimal",
+     "subject": "Solid blue title card; no characters.",
+     "lighting": "flat; none",
+     "duration_sec": 4
+    }
    }
   ],
-  "elevenlabs": "Voice type: Warm elder storyteller. Stability: High. Style: Calm and inviting, tightening through the feast, still at the twist, reflective for the lesson. Pace: 140 WPM. Notes: Pause before disruption and moral. Slow slightly on the lesson. Trickster's lines have a sly lilt within the narrator's voice.",
+  "elevenlabs": "Voice type: Warm storyteller voice, adult. Stability: Default. Style: Intimate and curious, like telling a story to a group; slightly hushed for the plan and disruption, brighter for the reveal, calm for the lesson. Pace: 140 WPM. Notes: Pause for a beat at each chapter change. Land the 'that is why' line slowly and the moral even slower. Keep the first line short.",
+  "first_frame": [
+   "Full screen, extreme wide: A flat graphic title card with white sans-serif text '[Part 1 title: 'Once upon a time in [your setting]']' at the bottom, on a solid deep blue (#1c3458) full-frame background. Flat graphic template render, flat fills, no gradients or textures, full-frame graphic, no depth of field, using deep blue (#1c3458), teal (#70b49b), and sky blue (#45799e) colours.",
+   "Full screen, extreme wide: A flat graphic title card with white sans-serif text '[Part 1 title]' at the bottom, on a solid deep blue (#1c3458) full-frame background. Flat graphic template render, flat fills, no gradients or textures, full-frame graphic, no depth of field, using deep blue (#1c3458), teal (#70b49b), and sky blue (#45799e) colours.",
+   "Full screen, extreme wide: A flat graphic title card with white sans-serif text '[Part 1 title]' at the bottom, on a solid deep blue (#1c3458) full-frame background. Flat graphic template render, flat fills, no gradients or textures, full-frame graphic, no depth of field, using deep blue (#1c3458), teal (#70b49b), and sky blue (#45799e) colours.",
+   "Full screen, extreme wide: A flat graphic title card with white sans-serif text '[Part 1 title]' at the bottom, on a solid deep blue (#1c3458) full-frame background. Flat graphic template render, flat fills, no gradients or textures, full-frame graphic, no depth of field, using deep blue (#1c3458), teal (#70b49b), and sky blue (#45799e) colours.",
+   "Full screen, extreme wide: A full-frame colour bar test pattern with six vertical bars and white sans-serif caption '[Part 2 title about [your trickster]'s plan]' at the bottom. A small purple dot is at the bottom left, and a grey vertical bar is at the bottom edge. Flat graphic template render, flat fills, no gradients or textures, full-frame graphic, no depth of field, using the full palette.",
+   "Full screen, extreme wide: A full-frame colour bar test pattern with six vertical bars and white sans-serif caption '[Part 2 title]' at the bottom. A small purple dot is near the bottom left, and a grey vertical bar is at the bottom edge. Flat graphic template render, flat fills, no gradients or textures, full-frame graphic, no depth of field, using the full palette.",
+   "Full screen, extreme wide: A full-frame colour bar test pattern with six vertical bars and white sans-serif caption '[Part 2 title]' at the bottom. A small purple dot is moving, and a grey vertical bar is rising. Flat graphic template render, flat fills, no gradients or textures, full-frame graphic, no depth of field, using the full palette.",
+   "Full screen, extreme wide: A full-frame colour bar test pattern with six vertical bars and white sans-serif caption '[Part 2 title]' at the bottom. A small purple dot is moving, and a grey vertical bar is rising. Flat graphic template render, flat fills, no gradients or textures, full-frame graphic, no depth of field, using the full palette.",
+   "Full screen, extreme wide view: A flat graphic card with a solid teal (#70b49b) background. A white sans-serif caption reads '[Part 3 title: the interruption, e.g. a sound that begins]' at the bottom. Composition is full-frame graphic, no depth of field. Lighting is flat screen colours. Style is flat graphic render, solid colour fills, no gradients or textures. Duration 8 seconds.",
+   "Full screen, extreme wide view: A flat graphic card with a solid teal (#70b49b) background. A white sans-serif caption reads '[Part 3 title]' at the bottom. Composition is full-frame graphic, no depth of field. Lighting is flat screen colours. Style is flat graphic render, solid colour fills, no gradients or textures. Duration 8 seconds.",
+   "Full screen, extreme wide view: A flat graphic card with a solid teal (#70b49b) background. A white sans-serif caption reads '[Part 3 title]' at the bottom. Composition is full-frame graphic, no depth of field. Lighting is flat screen colours. Style is flat graphic render, solid colour fills, no gradients or textures. Duration 8 seconds.",
+   "Full screen, extreme wide view: A flat graphic card with a solid teal (#70b49b) background. A white sans-serif caption reads '[Part 3 title]' at the bottom. Hold until the chapter change. Composition is full-frame graphic, no depth of field. Lighting is flat screen colours. Style is flat graphic render, solid colour fills, no gradients or textures. Duration 8 seconds.",
+   "Full screen, extreme wide view: A flat graphic card with a solid teal (#70b49b) background. A white sans-serif caption reads '[Part 4 title: the gathering or feast]' at the bottom. Composition is full-frame graphic, no depth of field. Lighting is flat screen colours. Style is flat graphic render, solid colour fills, no gradients or textures. Duration 8 seconds.",
+   "Full screen, extreme wide view: A flat graphic card with a solid teal (#70b49b) background. A white sans-serif caption reads '[Part 4 title]' at the bottom. Composition is full-frame graphic, no depth of field. Lighting is flat screen colours. Style is flat graphic render, solid colour fills, no gradients or textures. Duration 8 seconds.",
+   "Full screen, extreme wide view: A flat graphic card with a solid teal (#70b49b) background. A white sans-serif caption reads '[Part 4 title]' at the bottom. Composition is full-frame graphic, no depth of field. Lighting is flat screen colours. Style is flat graphic render, solid colour fills, no gradients or textures. Duration 8 seconds.",
+   "Full screen, extreme wide view: A flat graphic card with a solid teal (#70b49b) background. A white sans-serif caption reads '[Part 4 title]' at the bottom. Hold until the chapter change. Composition is full-frame graphic, no depth of field. Lighting is flat screen colours. Style is flat graphic render, solid colour fills, no gradients or textures. Duration 8 seconds.",
+   "Low-angle view from behind, wide: Six vertical colour bars filling the frame with a purple dot near bottom-left and a grey bar at lower edge; caption line at bottom; palette colors per deep blue, teal, sky blue, dark teal; no characters present; solid flat look; --ar 16:9",
+   "Low-angle view from behind, wide: Six vertical colour bars filling the frame with a moving purple dot and rising grey bar; bottom caption visible; consistent flat palette; no characters; --ar 16:9",
+   "Low-angle view from behind, wide: Colour bars stay static while dot/bar ready; white caption across bottom; flat template; no characters; --ar 16:9",
+   "Low-angle view from behind, wide: Six bars with dot/bar; final card prep; bottom caption; flat look; no characters; --ar 16:9",
+   "Blue title card; static; white caption centered; minimal elements; no characters; --ar 16:9",
+   "Blue title card; static; white caption centered; no characters; --ar 16:9",
+   "Blue title card; static; white caption centered; no characters; --ar 16:9",
+   "Blue title card; static; white caption centered; no characters; --ar 16:9"
+  ],
   "capcut_checklist": [
-   "Import all video clips and audio files.",
-   "Trim clips to match scene durations and pacing.",
-   "Add title text overlays for scene introductions and the moral.",
-   "Incorporate sound effects for the signal and the consequence.",
-   "Add background music: gentle at start, festive for the event, calm for the end.",
-   "Apply diagonal wipe transitions between key scenes.",
-   "Add a CTA card at the end.",
+   "Import all generated video clips.",
+   "Cut clips to match scene durations and transitions.",
+   "Apply white sans-serif caption style to all text overlays.",
+   "Add background music track.",
+   "Apply simple cuts or fades between clips.",
    "Export video in desired resolution and format."
   ],
-  "midjourney_char_refs": [
-   "[your trickster species], sly expression, [signature item in colour], simple folk-art illustration, warm earthy palette, consistent proportions, plain background, full body, front three-quarter view --ar 2:3",
-   "Group of [your group] gathered for a feast, bright festival colours, one leader with [accessory], same folk-art illustration style as the trickster, warm village setting, consistent proportions, full body, front three-quarter view --ar 2:3"
-  ]
+  "midjourney_char_refs": []
  },
  "regeneration_checklist": [
-  "If the trickster looks different between images, reuse the same consistency prompt verbatim and lock the seed or reference image first.",
-  "If the style drifts, restate the style line (folk-art illustration, warm earthy palette) at the start of the prompt before changing anything else.",
-  "If the crowd looks messy, reduce the number of individuals and name one leader with a distinct accessory.",
-  "If text is garbled in generated images, remove it from the prompt and add titles in the editor.",
-  "If motion looks jittery in video generation, shorten the clip to 4–5 seconds and lower the motion strength before changing the prompt.",
-  "If the twist does not read clearly, simplify the image to one subject and one reaction, and put the key action in the first sentence of the prompt.",
-  "If the voice sounds flat, adjust the pace and stability settings first, then add punctuation or pause marks to the script."
+  "If chapter colours drift between generations, fix the hex values from the measured palette (deep blue #1c3458, teal #70b49b, sky blue #45799e) in every prompt.",
+  "If the generated caption text is garbled, remove it from the generated image and add the captions in your editor instead.",
+  "If the tool adds unwanted objects to the flat cards, specify 'plain solid background, no objects' first.",
+  "If you swap flat cards for illustrated scenes and characters look inconsistent, lock one character reference image and reuse it in every scene.",
+  "If motion looks jittery in the moving chapters, reduce the generated motion to one element (dot or bar) and set the camera to static."
  ]
 }

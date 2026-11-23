@@ -122,14 +122,27 @@ test("admin Blueprint operations are hidden from non-admins", async ({ page }) =
   expect(r?.status()).toBe(404);
 });
 
-test("sample blueprint: How to use tab comes right after Edit Notes", async ({ page }) => {
+test("sample blueprint: at-a-glance summary, timeline into shot cards, tool switch, How to use last", async ({ page }) => {
   await page.goto("/sample");
+  const glance = page.getByTestId("at-a-glance");
+  await expect(glance).toContainText("6 scenes");
+  await expect(glance.getByRole("listitem")).toHaveCount(6);
   const tabs = await page.getByRole("tab").allInnerTexts();
-  expect(tabs.indexOf("How to use")).toBe(tabs.indexOf("Edit Notes") + 1);
+  expect(tabs).toEqual(["Overview", "Shots", "Characters", "Story & pacing", "Voice & edit", "All prompts", "How to use"]);
   // The tab row scrolls sideways (phones) without showing a scrollbar.
   const row = page.getByRole("tablist", { name: "Blueprint sections" });
   await expect(row).toHaveCSS("scrollbar-width", "none");
   await expect(row).toHaveCSS("overflow-x", "auto");
+  // A timeline block opens that scene's card in Shots, with its prompt for the chosen tool beside it.
+  await glance.getByRole("listitem").nth(2).click();
+  await expect(page.getByTestId("tab-shots")).toHaveAttribute("aria-selected", "true");
+  const cards = page.getByTestId("shot-card");
+  await expect(cards).toHaveCount(6);
+  await expect(cards.nth(2)).toContainText("Motion for Kling");
+  await page.getByTestId("tool-hailuo").click();
+  await expect(cards.nth(2)).toContainText("Motion for Hailuo");
+  await page.reload();
+  await expect(page.getByTestId("tool-hailuo")).toHaveAttribute("aria-checked", "true");
   await page.getByTestId("tab-howto").click();
   await expect(page.getByTestId("how-to-use").locator("li")).toHaveCount(6);
   await expect(page.getByTestId("how-to-use")).toContainText("Cut it together in CapCut using the edit notes.");

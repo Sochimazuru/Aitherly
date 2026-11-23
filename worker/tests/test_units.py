@@ -496,3 +496,13 @@ def test_thumb_sheet_tiles_one_frame_per_scene(tmp_path):
     with Image.open(tmp_path / "thumbs.jpg") as im:
         assert im.size == (1920, 216)
     assert thumb_sheet(None, scenes, tmp_path) is None
+
+
+def test_link_failure_message_names_the_site_when_the_video_is_unavailable():
+    from pipeline.stages import link_failure_message, COPY
+    tt = "ERROR: [TikTok] 7695805144058826014: Video not available, status code 10240; please report this issue"
+    m = link_failure_message("https://www.tiktok.com/@someone/video/7695805144058826014", [tt])
+    assert m.startswith("TikTok didn't let us download this video") and "Upload the video file instead" in m
+    assert link_failure_message("https://vm.tiktok.com/ZMabc/", [tt]).startswith("TikTok")
+    assert link_failure_message("https://www.instagram.com/reel/x/", ["ERROR: Private video"]).startswith("Instagram")
+    assert link_failure_message("https://www.tiktok.com/@a/video/1", ["ERROR: HTTP Error 403: Forbidden"]) == COPY["link_failed"]

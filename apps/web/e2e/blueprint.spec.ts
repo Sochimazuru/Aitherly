@@ -125,8 +125,9 @@ test("admin Blueprint operations are hidden from non-admins", async ({ page }) =
 test("sample blueprint: at-a-glance summary, timeline into shot cards, tool switch, How to use last", async ({ page }) => {
   await page.goto("/sample");
   const glance = page.getByTestId("at-a-glance");
-  await expect(glance).toContainText("6 scenes");
-  await expect(glance.getByRole("listitem")).toHaveCount(6);
+  await expect(glance).toContainText("24 scenes");
+  await expect(page.getByTestId("risk-summary")).toContainText("may need a retry");
+  await expect(glance.getByRole("listitem")).toHaveCount(24);
   const tabs = await page.getByRole("tab").allInnerTexts();
   expect(tabs).toEqual(["Overview", "Shots", "Characters", "Story & pacing", "Voice & edit", "All prompts", "How to use"]);
   // The tab row scrolls sideways (phones) without showing a scrollbar.
@@ -137,7 +138,7 @@ test("sample blueprint: at-a-glance summary, timeline into shot cards, tool swit
   await glance.getByRole("listitem").nth(2).click();
   await expect(page.getByTestId("tab-shots")).toHaveAttribute("aria-selected", "true");
   const cards = page.getByTestId("shot-card");
-  await expect(cards).toHaveCount(6);
+  await expect(cards).toHaveCount(24);
   await expect(cards.nth(2)).toContainText("Motion for Kling");
   await page.getByTestId("tool-hailuo").click();
   await expect(cards.nth(2)).toContainText("Motion for Hailuo");

@@ -47,6 +47,14 @@ function clipPlan(clips: number[] | undefined, dur: number | undefined) {
   const what = same ? `${COUNT[n] ?? n} ${clips[0]} s clip${n > 1 ? "s" : ""}` : clips.map((c) => `${c} s`).join(" + ");
   return typeof dur === "number" && total - dur > 0.3 ? `${what}, trim to ${dur} s` : what;
 }
+/** One scene's frame from the package's contact sheet (thumbs.jpg, `cols` frames per row), drawn as a background slice. */
+function Thumb({ src, layout, i, label }: { src?: string; layout?: { cols: number; rows: number; w: number; h: number; n: number }; i: number; label: string }) {
+  if (!src || !layout || i >= layout.n) return null;
+  const col = i % layout.cols, row = Math.floor(i / layout.cols);
+  return <div role="img" aria-label={label} className="w-full shrink-0 overflow-hidden rounded-lg border border-line bg-surface-2 sm:w-44"
+    style={{ aspectRatio: `${layout.w} / ${layout.h}`, backgroundImage: `url(${src})`, backgroundSize: `${layout.cols * 100}% ${layout.rows * 100}%`,
+      backgroundPosition: `${layout.cols > 1 ? (col / (layout.cols - 1)) * 100 : 0}% ${layout.rows > 1 ? (row / (layout.rows - 1)) * 100 : 0}%` }} />;
+}
 /** The prompt to paste for one scene in the chosen tool. */
 function toolPrompt(pp: P, tool: Tool, i: number): string {
   if (tool === "veo3") { const j = pp.veo3_json?.[i]; return j ? (typeof j === "string" ? j : JSON.stringify(j, null, 2)) : ""; }
@@ -165,7 +173,10 @@ export function BlueprintViewer({ payload: b, kind, links }: { payload: P; kind:
             const cam = s.camera_by_tool?.[tool] || s.camera_measured || s.motion;
             const plan = clipPlan(s.tool_clips?.[tool], typeof s.duration === "number" ? s.duration : undefined);
             const ff = pp.first_frame?.[i]; const tp = full ? toolPrompt(pp, tool, i) : "";
-            return <article key={s.id} id={`scene-${s.id}`} className="card flex scroll-mt-24 flex-col gap-2.5 p-4" data-testid="shot-card">
+            const thumb = <Thumb src={links.thumbs} layout={b.thumbs} i={i} label={`Frame from scene ${s.id}`} />;
+            return <article key={s.id} id={`scene-${s.id}`} className="card flex scroll-mt-24 flex-col gap-3 p-4 sm:flex-row" data-testid="shot-card">
+              {thumb}
+              <div className="flex min-w-0 flex-1 flex-col gap-2.5">
               <header className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="mono text-[13px] font-semibold text-ink">{s.id}</span>
                 <span className="mono text-[12.5px] text-muted">{s.start}{typeof s.duration === "number" ? ` · ${s.duration} s` : ""}</span>
@@ -188,6 +199,7 @@ export function BlueprintViewer({ payload: b, kind, links }: { payload: P; kind:
               {lv && lv !== "low" && (s.risk.tips ?? []).length > 0 && <details className="text-[12.5px]"><summary className="cursor-pointer font-medium text-ink-2">How to avoid a retake</summary>
                 <ul className="mt-1 list-disc pl-4 text-ink-2">{(s.risk.tips ?? []).map((t: string, j: number) => <li key={j}>{t}</li>)}</ul>{s.risk.tools && <p className="caption mt-1">{s.risk.tools}</p>}</details>}
               {s.narration_summary && <p className="caption">Narration: {s.narration_summary}</p>}
+              </div>
             </article>;
           })}
         </div>}

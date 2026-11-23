@@ -13,7 +13,9 @@ export default async function LibraryItem({ params }: { params: Promise<{ ws: st
   const { ws, slug } = await params;
   const { principal } = await requireWorkspace(ws);
   const r = await wsTx(principal, "app_blueprint", (tx) => blueprint.openLibraryItem(tx, principal, slug));
-  const links = r.unlocked ? await blueprint.packageLinks(r.item.package, r.item.title) : {};
+  // Scene thumbnails are frames of someone else's upload: the shared library never shows them.
+  const signed = r.unlocked ? await blueprint.packageLinks(r.item.package, r.item.title) : {};
+  const links = Object.fromEntries(Object.entries(signed).filter(([k]) => k !== "thumbs"));
   return (
     <div className="flex flex-col gap-6">
       <PageHeader {...intro("bpLibrary", { parents: [{ label: "Library", href: "/dashboard/library" }], title: r.item.title, description: r.item.summary || undefined })}

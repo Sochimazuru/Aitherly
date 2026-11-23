@@ -477,3 +477,22 @@ def test_analyst_notes_never_reach_prompts():
     assert strip_notes({"kling": ["dog, red collar [uncertain: maybe orange]."]}) == {"kling": ["dog, red collar."]}
     assert strip_notes("[Uncertain alternate read of the final shot] Close-up from behind") == "Close-up from behind"
     assert strip_notes("[small green objects on the floor]") == "[small green objects on the floor]"   # real placeholders stay
+
+
+def test_thumb_sheet_tiles_one_frame_per_scene(tmp_path):
+    import shutil, subprocess
+    import pytest
+    from PIL import Image
+    from pipeline.stages import thumb_sheet, _scene_time
+    assert _scene_time({"start": "1:02", "duration": 4}) == 64.0 and _scene_time({"start_sec": 10.5, "duration": 3}) == 12.0
+    assert _scene_time({"start": "soon"}) is None
+    if not shutil.which("ffmpeg"):
+        pytest.skip("ffmpeg not installed")
+    v = tmp_path / "v.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=320x180:rate=10:duration=6", "-pix_fmt", "yuv420p", str(v)], check=True)
+    scenes = [{"id": str(i), "start_sec": i * 0.5, "duration": 0.5} for i in range(12)]
+    lay = thumb_sheet(v, scenes, tmp_path, 6.0)
+    assert lay == {"cols": 10, "rows": 2, "w": 192, "h": 108, "n": 12}
+    with Image.open(tmp_path / "thumbs.jpg") as im:
+        assert im.size == (1920, 216)
+    assert thumb_sheet(None, scenes, tmp_path) is None

@@ -831,12 +831,70 @@ def s4_formatting(job: Job, bp: dict) -> dict:
 
 
 # ── S5 ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
-def s5_package(job: Job, payload: dict, s1: dict, kind: str) -> dict:
+THUMB_COLS = 10
+
+
+def _scene_time(sc: dict) -> float | None:
+    """The middle of a scene, in seconds, from start_sec/duration (or a 'm:ss' start)."""
+    st = sc.get("start_sec")
+    if not isinstance(st, (int, float)):
+        m = re.match(r"^(\d+):(\d{1,2})(?:\.(\d+))?$", str(sc.get("start") or "").strip())
+        if not m:
+            return None
+        st = int(m.group(1)) * 60 + int(m.group(2))
+    d = sc.get("duration") if isinstance(sc.get("duration"), (int, float)) else 0
+    return float(st) + max(0.0, float(d)) / 2
+
+
+def thumb_sheet(video: Path | None, scenes: list[dict], out: Path, duration: float | None = None) -> dict | None:
+    """One small frame from the middle of every scene, tiled into a single JPEG (10 per row) so the blueprint page loads
+    one image. Frames come from the creator's own upload and stay in their private package. Returns the layout, or None."""
+    from PIL import Image
+    if not video or not Path(video).exists() or not scenes:
+        return None
+    probe = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0:s=x", str(video)],
+                           capture_output=True, text=True, timeout=60).stdout.strip().split("x")
+    try:
+        vw, vh = int(probe[0]), int(probe[1])
+    except (ValueError, IndexError):
+        return None
+    tw, th = (192, 108) if vw >= vh else (108, 192)
+    scenes = scenes[:200]
+    cols = min(THUMB_COLS, len(scenes)); rows = (len(scenes) + cols - 1) // cols
+    sheet = Image.new("RGB", (cols * tw, rows * th), (11, 13, 12))
+    tmp = out / "thumb_frame.jpg"; made = 0
+    for i, sc in enumerate(scenes):
+        t = _scene_time(sc)
+        if t is None:
+            continue
+        if duration:
+            t = min(t, max(0.0, duration - 0.1))
+        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.2f}", "-i", str(video), "-frames:v", "1",
+                            "-vf", f"scale={tw}:{th}:force_original_aspect_ratio=decrease,pad={tw}:{th}:(ow-iw)/2:(oh-ih)/2:color=0x0b0d0c", str(tmp)],
+                           capture_output=True, timeout=60)
+        if r.returncode == 0 and tmp.exists():
+            with Image.open(tmp) as im:
+                sheet.paste(im.convert("RGB"), ((i % cols) * tw, (i // cols) * th)); made += 1
+            tmp.unlink()
+    if not made:
+        return None
+    sheet.save(out / "thumbs.jpg", quality=78, optimize=True)
+    return {"cols": cols, "rows": rows, "w": tw, "h": th, "n": len(scenes)}
+
+
+def s5_package(job: Job, payload: dict, s1: dict, kind: str, video: Path | None = None) -> dict:
     from .package import blueprint_markdown, render_pdf, prompts_files
     job.progress("S5", "Packaging your files", None)
     out = job.work / "package"; out.mkdir(exist_ok=True)
     base = f"{job.workspace_id}/{job.video_id}/{job.id}"
     files: dict[str, tuple[Path, str]] = {}
+    try:
+        layout = thumb_sheet(video, payload.get("scenes") or [], out, (payload.get("meta") or {}).get("duration_sec"))
+    except Exception:  # noqa: BLE001  thumbnails are a nicety; never fail a delivery over them
+        LOG.warning("scene thumbnails skipped", exc_info=True); layout = None
+    if layout:
+        payload["thumbs"] = layout
+        files["thumbs"] = (out / "thumbs.jpg", "image/jpeg")
     (out / "blueprint.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     files["json"] = (out / "blueprint.json", "application/json")
     (out / "BLUEPRINT.md").write_text(blueprint_markdown(payload, kind), encoding="utf-8")
@@ -852,7 +910,7 @@ def s5_package(job: Job, payload: dict, s1: dict, kind: str) -> dict:
         files["video_md"] = (s1["dir"] / "VIDEO.md", "text/markdown")
     if (s1["dir"] / "report.html").exists():
         files["report"] = (s1["dir"] / "report.html", "text/html")
-    names = {"json": "blueprint.json", "md": "BLUEPRINT.md", "pdf": "Blueprint.pdf", "prompts": "prompts.zip", "video_md": "VIDEO.md", "report": "report.html"}
+    names = {"json": "blueprint.json", "md": "BLUEPRINT.md", "pdf": "Blueprint.pdf", "prompts": "prompts.zip", "video_md": "VIDEO.md", "report": "report.html", "thumbs": "thumbs.jpg"}
     package = {}
     for key, (path, ctype) in files.items():
         package[key] = storage.upload(storage.PACKAGES, f"{base}/{names[key]}", path, ctype)

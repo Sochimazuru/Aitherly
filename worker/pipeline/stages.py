@@ -32,6 +32,7 @@ from .schema import normalize_blueprint, validate_blueprint
 LOG = logging.getLogger("blueprint.stages")
 COPY = {
     "link_failed": "Link download failed — upload the video file instead.",
+    "link_unavailable": "{site} didn't let us download this video. It may be private, deleted or blocked in our region. Upload the video file instead and it will work.",
     "too_long": "That video is longer than 20 minutes. Trim it to 20 minutes or less to keep your cost low, then try again.",
     "too_short": "That video is shorter than a minute. Blueprints need at least 60 seconds of video.",
     "not_video": "That file has no readable video track. Export it again as an mp4 and upload it.",
@@ -136,6 +137,7 @@ def s0_ingest(job: Job) -> dict:
         src = None  # type: ignore[assignment]
         # curl_cffi (requirements: yt-dlp[curl-cffi]) lets yt-dlp impersonate a browser: TikTok answers 403 to plain
         # requests from cloud IPs, sometimes for several attempts in a row (production: 3 failures within 10 s).
+        errors: list[str] = []
         for attempt in range(LINK_ATTEMPTS):
             if attempt:
                 time.sleep(3 * attempt)  # 3, 6, 9, 12 s: TikTok's blocks can last tens of seconds
@@ -150,8 +152,9 @@ def s0_ingest(job: Job) -> dict:
                 break
             # The reason (bot check, private, geo-block, removed) goes to the log for operators; the customer sees the plain message.
             LOG.warning("yt-dlp attempt %s failed for job %s: %s", attempt + 1, job.id, " | ".join((r.stderr or "").strip().splitlines()[-3:])[:600])
+            errors.append(r.stderr or "")
         if not src:
-            raise JobRejected(COPY["link_failed"])
+            raise JobRejected(link_failure_message(job.source_url or "", errors))
     else:
         ext = (job.upload_path or "upload.mp4").rsplit(".", 1)[-1]
         src = storage.download(storage.INBOX, job.upload_path or "", job.work / f"upload.{ext}")
@@ -880,6 +883,17 @@ def thumb_sheet(video: Path | None, scenes: list[dict], out: Path, duration: flo
         return None
     sheet.save(out / "thumbs.jpg", quality=78, optimize=True)
     return {"cols": cols, "rows": rows, "w": tw, "h": th, "n": len(scenes)}
+
+
+def link_failure_message(url: str, stderrs: list[str]) -> str:
+    """What to tell the customer when a link can't be downloaded. A site that reports the video as unavailable (private,
+    deleted, region-locked, or refused to our servers: TikTok's 'status code 10240') gets a message that says so."""
+    text = " ".join(stderrs).lower()
+    if "video not available" in text or "status code 10240" in text or "private video" in text or "not available in your country" in text:
+        host = (re.sub(r"^https?://(www\.|m\.|vm\.|vt\.)?", "", url or "").split("/")[0].split(".")[0] or "The site")
+        site = {"tiktok": "TikTok", "instagram": "Instagram", "facebook": "Facebook", "x": "X", "twitter": "X", "vimeo": "Vimeo"}.get(host.lower(), host.capitalize())
+        return COPY["link_unavailable"].format(site=site)
+    return COPY["link_failed"]
 
 
 def s5_package(job: Job, payload: dict, s1: dict, kind: str, video: Path | None = None) -> dict:

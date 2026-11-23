@@ -28,7 +28,10 @@ class Config:
     worker_id: str = field(default_factory=lambda: os.getenv("WORKER_ID") or f"{socket.gethostname()}-{os.getpid()}")
     job_cost_limit_usd: float = field(default_factory=lambda: float(os.getenv("JOB_COST_LIMIT_USD", "0.50")))
     toon_cost_limit_usd: float = field(default_factory=lambda: float(os.getenv("TOON_COST_LIMIT_USD", "0.12")))
-    model_vision: list[str] = field(default_factory=lambda: _models("MODEL_VISION", "google/gemini-2.5-flash,google/gemini-2.5-flash-lite,qwen/qwen2.5-vl-72b-instruct"))
+    # Vision reads the frames: gemini-4-carbon (2026-11-23 staging test: 6 of 6 known moments right, Flash 2 of 6), Flash as fallback.
+    model_vision: list[str] = field(default_factory=lambda: _models("MODEL_VISION", "google/gemini-4-carbon,google/gemini-2.5-flash,google/gemini-2.5-flash-lite,qwen/qwen2.5-vl-72b-instruct"))
+    # The story/drama layer has its own setting: its cost grows with video length, so it stays on the cheaper model.
+    model_toon: list[str] = field(default_factory=lambda: _models("MODEL_TOON", "google/gemini-2.5-flash,google/gemini-2.5-flash-lite,qwen/qwen2.5-vl-72b-instruct"))
     model_synthesis: list[str] = field(default_factory=lambda: _models("MODEL_SYNTHESIS", "anthropic/claude-sonnet-5.5,anthropic/claude-sonnet-4.5"))
     model_format: list[str] = field(default_factory=lambda: _models("MODEL_FORMAT", "google/gemini-2.5-flash-lite,openai/gpt-5-nano"))
     model_perception: list[str] = field(default_factory=lambda: _models("MODEL_PERCEPTION", "anthropic/claude-haiku-5.5"))
@@ -50,7 +53,7 @@ class Config:
 
     def models(self, role: str) -> list[str]:
         return {"vision": self.model_vision, "synthesis": self.model_synthesis, "formatting": self.model_format,
-                "perception": self.model_perception, "toon": self.model_vision}[role]
+                "perception": self.model_perception, "toon": self.model_toon}[role]
 
 
 CONFIG = Config()

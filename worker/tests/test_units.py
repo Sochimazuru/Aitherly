@@ -160,7 +160,7 @@ def test_routing_never_trains_synthesis_is_anthropic_direct_and_route_is_logged(
     chat(b, "formatting", "formatting", [], post=post)
     assert all("zdr" not in s["provider"] and s["provider"]["data_collection"] == "deny" for s in seen)
     assert seen[0]["provider"]["only"] == ["anthropic"] and seen[0]["provider"]["allow_fallbacks"] is False and seen[0]["model"].startswith("anthropic/")
-    assert seen[1]["model"] == "google/gemini-2.5-flash" and seen[2]["model"] == "google/gemini-2.5-flash-lite"
+    assert seen[1]["model"] == "google/gemini-4-carbon" and seen[2]["model"] == "google/gemini-2.5-flash-lite"
     assert [r["provider"] for r in rows] == ["Anthropic", "Google AI Studio", "Google AI Studio"]
 
 
@@ -496,3 +496,23 @@ def test_thumb_sheet_tiles_one_frame_per_scene(tmp_path):
     with Image.open(tmp_path / "thumbs.jpg") as im:
         assert im.size == (1920, 216)
     assert thumb_sheet(None, scenes, tmp_path) is None
+
+
+def test_link_failure_message_names_the_site_when_the_video_is_unavailable():
+    from pipeline.stages import link_failure_message, COPY
+    tt = "ERROR: [TikTok] 7695805144058826014: Video not available, status code 10240; please report this issue"
+    m = link_failure_message("https://www.tiktok.com/@someone/video/7695805144058826014", [tt])
+    assert m.startswith("TikTok didn't let us download this video") and "Upload the video file instead" in m
+    assert link_failure_message("https://vm.tiktok.com/ZMabc/", [tt]).startswith("TikTok")
+    assert link_failure_message("https://www.instagram.com/reel/x/", ["ERROR: Private video"]).startswith("Instagram")
+    assert link_failure_message("https://www.tiktok.com/@a/video/1", ["ERROR: HTTP Error 403: Forbidden"]) == COPY["link_failed"]
+
+
+def test_vision_and_story_layer_have_separate_models(monkeypatch):
+    from pipeline.config import Config
+    monkeypatch.delenv("MODEL_VISION", raising=False); monkeypatch.delenv("MODEL_TOON", raising=False)
+    c = Config()
+    assert c.models("vision")[0] == "google/gemini-4-carbon" and "google/gemini-2.5-flash" in c.models("vision")
+    assert c.models("toon")[0] == "google/gemini-2.5-flash"
+    monkeypatch.setenv("MODEL_TOON", "google/gemini-4-carbon")
+    assert Config().models("toon") == ["google/gemini-4-carbon"]

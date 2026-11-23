@@ -89,7 +89,8 @@ export function BlueprintViewer({ payload: b, kind, links }: { payload: P; kind:
               return <div key={s.id} role="listitem" className="min-w-[6px]" style={{ flexGrow: w, flexBasis: 0 }}>
                 <button type="button" onClick={() => goShot(String(s.id))}
                   aria-label={`Scene ${s.id}${s.start ? ` at ${s.start}` : ""}${lv ? `, retake risk ${lv}` : ""}`} title={`${s.id} · ${s.start ?? ""}${typeof s.duration === "number" ? ` · ${s.duration} s` : ""}${lv ? ` · ${lv} risk` : ""}`}
-                  className={cx("block h-full w-full transition-opacity hover:opacity-80", lv ? RISK[lv]?.bar : "bg-line-strong/60 hover:bg-line-strong")} /></div>;
+                  className={cx("flex h-full w-full items-center justify-center overflow-hidden text-[11px] font-medium text-ink/80 transition-opacity hover:opacity-80", lv ? RISK[lv]?.bar : "bg-spruce/25 hover:bg-spruce/40")}>
+                  <span className="mono truncate px-0.5" aria-hidden>{s.id}</span></button></div>;
             })}
           </div>
           {hasRisk
@@ -178,7 +179,7 @@ export function BlueprintViewer({ payload: b, kind, links }: { payload: P; kind:
                 {(s.cast ?? []).map((n: string) => <span key={n} className="rounded-md bg-spruce/10 px-2 py-0.5 text-spruce-ink">{n}</span>)}
                 {full && plan && <span className="rounded-md bg-surface-2 px-2 py-0.5 text-ink-2"><span className="text-faint">{toolName}</span> {plan}</span>}
               </div>}
-              {full && (ff || tp) && <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+              {full && (ff || tp) && <div className={cx("grid grid-cols-1 gap-2", ff && tp && "lg:grid-cols-2")}>
                 {ff && <div className="flex flex-col gap-1.5 rounded-lg bg-surface-2 p-3"><div className="flex items-center justify-between gap-2"><span className="caption">1 · First frame (image)</span><Copy text={ff} label={`first frame ${s.id}`} /></div>
                   <p className="mono whitespace-pre-wrap text-[12px] text-ink-2">{ff}</p></div>}
                 {tp && <div className="flex flex-col gap-1.5 rounded-lg bg-surface-2 p-3"><div className="flex items-center justify-between gap-2"><span className="caption">{ff ? "2 · " : ""}Motion for {toolName}</span><Copy text={tp} label={`${toolName} prompt ${s.id}`} /></div>

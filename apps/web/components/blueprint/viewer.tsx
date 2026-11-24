@@ -8,7 +8,8 @@
  * first-frame prompts render the same layout with those parts left out.
  */
 import { useEffect, useState } from "react";
-import { CopyIcon, CheckIcon, DownloadIcon } from "lucide-react";
+import { DownloadIcon } from "lucide-react";
+import { Copy, RISK, TOOLS, type Tool, mmss, clipPlan, toolPrompt, Thumb } from "./parts";
 import { cx } from "@/components/ui";
 import { HOW_TO } from "@/lib/blueprint-howto";
 
@@ -16,50 +17,10 @@ type P = any; // blueprint.json (validated on the worker against the schema in w
 const TABS = [["overview", "Overview"], ["shots", "Shots"], ["characters", "Characters"], ["story", "Story & pacing"],
   ["voice", "Voice & edit"], ["prompts", "All prompts"], ["howto", "How to use"]] as const;
 const FILES: [string, string][] = [["pdf", "PDF"], ["md", "Markdown"], ["json", "JSON"], ["prompts", "Prompts (.zip)"], ["report", "Shot report (.html)"], ["video_md", "VIDEO.md"]];
-const TOOLS = [["kling", "Kling"], ["veo3", "Veo 3"], ["hailuo", "Hailuo"]] as const;
-type Tool = (typeof TOOLS)[number][0];
-const RISK: Record<string, { dot: string; text: string; bar: string; label: string }> = {
-  low: { dot: "bg-spruce", text: "text-spruce-ink", bar: "bg-spruce/70", label: "should work first take" },
-  medium: { dot: "bg-amber-500", text: "text-amber-600", bar: "bg-amber-500/80", label: "may need a retry" },
-  high: { dot: "bg-red-500", text: "text-red-500", bar: "bg-red-500/80", label: "hard for today's models" },
-};
-
-function Copy({ text, label, children }: { text: string; label: string; children?: React.ReactNode }) {
-  const [ok, setOk] = useState(false);
-  return (
-    <button type="button" aria-label={`Copy ${label}`} onClick={() => navigator.clipboard?.writeText(text).then(() => { setOk(true); setTimeout(() => setOk(false), 1500); })}
-      className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-line px-2 text-[12px] text-muted transition-colors hover:text-ink">
-      {ok ? <CheckIcon className="size-3.5 text-spruce" aria-hidden /> : <CopyIcon className="size-3.5" aria-hidden />}{ok ? "Copied" : children ?? "Copy"}
-    </button>
-  );
-}
 function Block({ title, copy, children }: { title: string; copy: string; children: React.ReactNode }) {
   return <section className="card flex flex-col gap-3 p-4"><div className="flex items-center justify-between gap-3"><h3 className="title-card">{title}</h3><Copy text={copy} label={title} /></div>{children}</section>;
 }
 const list = (xs: unknown[]) => (xs ?? []).map((x) => `- ${typeof x === "string" ? x : JSON.stringify(x)}`).join("\n");
-const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}`;
-const COUNT = ["", "One", "Two", "Three", "Four", "Five", "Six"];
-
-/** "One 5 s clip, trim to 3.2 s" / "Two 10 s clips" from the worker's per-tool clip plan. */
-function clipPlan(clips: number[] | undefined, dur: number | undefined) {
-  if (!clips?.length) return null;
-  const n = clips.length, total = clips.reduce((a, c) => a + c, 0), same = clips.every((c) => c === clips[0]);
-  const what = same ? `${COUNT[n] ?? n} ${clips[0]} s clip${n > 1 ? "s" : ""}` : clips.map((c) => `${c} s`).join(" + ");
-  return typeof dur === "number" && total - dur > 0.3 ? `${what}, trim to ${dur} s` : what;
-}
-/** One scene's frame from the package's contact sheet (thumbs.jpg, `cols` frames per row), drawn as a background slice. */
-function Thumb({ src, layout, i, label }: { src?: string; layout?: { cols: number; rows: number; w: number; h: number; n: number }; i: number; label: string }) {
-  if (!src || !layout || i >= layout.n) return null;
-  const col = i % layout.cols, row = Math.floor(i / layout.cols);
-  return <div role="img" aria-label={label} className="w-full shrink-0 overflow-hidden rounded-lg border border-line bg-surface-2 sm:w-44"
-    style={{ aspectRatio: `${layout.w} / ${layout.h}`, backgroundImage: `url(${src})`, backgroundSize: `${layout.cols * 100}% ${layout.rows * 100}%`,
-      backgroundPosition: `${layout.cols > 1 ? (col / (layout.cols - 1)) * 100 : 0}% ${layout.rows > 1 ? (row / (layout.rows - 1)) * 100 : 0}%` }} />;
-}
-/** The prompt to paste for one scene in the chosen tool. */
-function toolPrompt(pp: P, tool: Tool, i: number): string {
-  if (tool === "veo3") { const j = pp.veo3_json?.[i]; return j ? (typeof j === "string" ? j : JSON.stringify(j, null, 2)) : ""; }
-  return pp[tool]?.[i] || pp.motion?.[i] || "";
-}
 
 export function BlueprintViewer({ payload: b, kind, links }: { payload: P; kind: "breakdown" | "blueprint"; links: Record<string, string> }) {
   const full = kind === "blueprint";

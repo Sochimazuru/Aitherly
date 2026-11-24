@@ -201,6 +201,10 @@
 
 /* Motion: decelerate into place; respect reduced motion (tiered, accessible-animation skill). */
 @keyframes enter-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* Guide me (blueprint walkthrough): cards rise, the progress bar fills, the main button pulses. Used through motion-safe: variants. */
+@keyframes guide-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes guide-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes guide-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(111 181 154 / 0.45); } 50% { box-shadow: 0 0 0 6px rgb(111 181 154 / 0); } }
 @keyframes enter-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes caret { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
 @keyframes pulse-dot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.8); } }

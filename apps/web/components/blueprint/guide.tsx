@@ -4,7 +4,7 @@
  * Progress lives in this browser only. Copy is plain words; no arrow glyphs anywhere.
  */
 import { useEffect, useMemo, useState } from "react";
-import { buildGuide, planLine, planSentence, type GuideStep } from "@aitherly/module-blueprint/guide";
+import { buildGuide, planLine, planSentence, LOCKED_STEPS, type GuideStep } from "@aitherly/module-blueprint/guide";
 import { cx } from "@/components/ui";
 import { Copy, RISK, TOOLS, type Tool, clipPlan, toolPrompt, Thumb, mmss } from "./parts";
 
@@ -119,6 +119,33 @@ export function GuideMode({ payload: b, tool, links, storageKey }: { payload: P;
           </button>
         </div>
       </section>}
+    </div>
+  );
+}
+
+/** A free breakdown in Guide me: what you got, then what a full blueprint adds, locked, with a way to make it. */
+export function BreakdownGuide({ payload: b, upgrade }: { payload: P; upgrade?: React.ReactNode }) {
+  const scenes = (b.scenes ?? []) as P[];
+  const sample = String(scenes[0]?.on_screen ?? "").slice(0, 90);
+  const cpm = b.retention?.pacing?.cuts_per_minute;
+  return (
+    <div className="flex flex-col gap-4" data-testid="breakdown-guide">
+      <section className={cx("card flex flex-col gap-2 p-4 sm:p-5", RISE)}>
+        <h2 className="font-heading text-lg font-semibold text-ink">Your video at a glance</h2>
+        <p className="text-[13px] text-muted">{[b.meta?.duration_sec ? mmss(b.meta.duration_sec) : null, `${scenes.length} shots`, cpm ? `${cpm} cuts a minute` : null].filter(Boolean).join(" · ")}</p>
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-spruce-ink"><span>✓ Every shot, timed to the cut</span><span>✓ A frame from each shot</span></p>
+      </section>
+      <section className={cx("card flex flex-col gap-1 p-4 sm:p-5", RISE)} aria-label="What a full blueprint adds">
+        <h3 className="font-heading text-[16px] font-semibold text-ink">A full blueprint turns this into a plan you can make</h3>
+        <ul className="flex flex-col">
+          {LOCKED_STEPS.map((st, i) => <li key={st.id} className="flex gap-3 border-t border-line py-3 first:border-t-0">
+            <span aria-hidden className="w-5 shrink-0 text-muted">🔒</span>
+            <div className="min-w-0 flex-1 [overflow-wrap:anywhere]"><p className="text-[13.5px]"><b className="font-semibold text-ink">{i + 1} {st.title}</b> <span className="text-muted">· {st.what}</span></p>
+              {sample && <p aria-hidden className="mono mt-1 select-none truncate text-[12px] text-ink-2 blur-[3px]">{sample}</p>}</div>
+          </li>)}
+        </ul>
+        {upgrade && <div className="pt-2">{upgrade}</div>}
+      </section>
     </div>
   );
 }

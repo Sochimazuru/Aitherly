@@ -10,6 +10,8 @@
 import { useEffect, useState } from "react";
 import { DownloadIcon } from "lucide-react";
 import { Copy, RISK, TOOLS, type Tool, mmss, clipPlan, toolPrompt, Thumb } from "./parts";
+import { GuideMode, BreakdownGuide } from "./guide";
+import { MakeFullBlueprint } from "./make-full";
 import { cx } from "@/components/ui";
 import { HOW_TO } from "@/lib/blueprint-howto";
 
@@ -22,13 +24,17 @@ function Block({ title, copy, children }: { title: string; copy: string; childre
 }
 const list = (xs: unknown[]) => (xs ?? []).map((x) => `- ${typeof x === "string" ? x : JSON.stringify(x)}`).join("\n");
 
-export function BlueprintViewer({ payload: b, kind, links }: { payload: P; kind: "breakdown" | "blueprint"; links: Record<string, string> }) {
+export function BlueprintViewer({ payload: b, kind, links, storageKey = "blueprint", upgrade }: { payload: P; kind: "breakdown" | "blueprint"; links: Record<string, string>;
+  storageKey?: string; upgrade?: { ws: string; videoId: string; canBlueprint: boolean } }) {
   const full = kind === "blueprint";
   const tabs = full ? TABS : TABS.filter(([k]) => k === "overview" || k === "shots");
   const [tab, setTab] = useState<string>("overview");
   const [tool, setToolState] = useState<Tool>("kling");
   useEffect(() => { try { const t = localStorage.getItem("bp-tool"); if (t === "kling" || t === "veo3" || t === "hailuo") setToolState(t); } catch { /* storage unavailable */ } }, []);
   const setTool = (t: Tool) => { setToolState(t); try { localStorage.setItem("bp-tool", t); } catch { /* storage unavailable */ } };
+  const [view, setViewState] = useState<"guide" | "full">("guide");
+  useEffect(() => { try { const v = localStorage.getItem("bp-view"); if (v === "guide" || v === "full") setViewState(v); } catch { /* storage unavailable */ } }, []);
+  const setView = (v: "guide" | "full") => { setViewState(v); try { localStorage.setItem("bp-view", v); } catch { /* storage unavailable */ } };
   const r = b.retention ?? {}; const pp = b.platform_prompts ?? {}; const v = b.voiceover_spec ?? {};
   const scenes = (b.scenes ?? []) as P[];
   const chars = (b.characters ?? []) as P[];
@@ -39,8 +45,30 @@ export function BlueprintViewer({ payload: b, kind, links }: { payload: P; kind:
   const goShot = (id: string) => { setTab("shots"); setTimeout(() => document.getElementById(`scene-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); };
   const toolName = TOOLS.find(([k]) => k === tool)?.[1] ?? "Kling";
 
+  const toolSwitch = full && <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="I generate with">
+    <span className="text-[13px] text-muted">I generate with</span>
+    <div className="inline-flex rounded-lg border border-line p-0.5">
+      {TOOLS.map(([k, label]) => <button key={k} type="button" role="radio" aria-checked={tool === k} onClick={() => setTool(k)} data-testid={`tool-${k}`}
+        className={cx("rounded-md px-2.5 py-1 text-[13px] font-medium transition-colors", tool === k ? "bg-spruce/15 text-spruce-ink" : "text-muted hover:text-ink")}>{label}</button>)}
+    </div>
+  </div>;
+  const topBar = <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="inline-flex rounded-lg border border-line p-0.5" role="radiogroup" aria-label="View">
+      {([["guide", "Guide me"], ["full", "Full blueprint"]] as const).map(([k, label]) => <button key={k} type="button" role="radio" aria-checked={view === k} onClick={() => setView(k)} data-testid={`view-${k}`}
+        className={cx("rounded-md px-3 py-1.5 text-[13px] font-semibold transition-colors", view === k ? "bg-spruce/15 text-spruce-ink" : "text-muted hover:text-ink")}>{label}</button>)}
+    </div>
+    {toolSwitch}
+  </div>;
+  if (view === "guide") return (
+    <div className="flex flex-col gap-5" data-testid="blueprint-viewer">
+      {topBar}
+      {full ? <GuideMode payload={b} tool={tool} links={links} storageKey={storageKey} />
+        : <BreakdownGuide payload={b} upgrade={upgrade ? <MakeFullBlueprint {...upgrade} /> : null} />}
+    </div>
+  );
   return (
     <div className="flex flex-col gap-5" data-testid="blueprint-viewer">
+      {topBar}
       {/* ── at a glance ─────────────────────────────────────────────────────────────────────────────────────────── */}
       <section className="card flex flex-col gap-4 p-4 sm:p-5" data-testid="at-a-glance" aria-label="Blueprint at a glance">
         <div className="flex flex-col gap-1">
@@ -69,15 +97,8 @@ export function BlueprintViewer({ payload: b, kind, links }: { payload: P; kind:
             : <p className="caption">Each block is a scene, sized by its length. Select one to open it.</p>}
         </div>}
         {full && <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2" role="radiogroup" aria-label="I generate with">
-            <span className="text-[13px] text-muted">I generate with</span>
-            <div className="inline-flex rounded-lg border border-line p-0.5">
-              {TOOLS.map(([k, label]) => <button key={k} type="button" role="radio" aria-checked={tool === k} onClick={() => setTool(k)} data-testid={`tool-${k}`}
-                className={cx("rounded-md px-2.5 py-1 text-[13px] font-medium transition-colors", tool === k ? "bg-spruce/15 text-spruce-ink" : "text-muted hover:text-ink")}>{label}</button>)}
-            </div>
-          </div>
           <ol className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]" aria-label="Start here">
-            <li className="text-muted">Start here:</li>
+            <li className="text-muted">Jump to:</li>
             {([["characters", "1 Make the characters"], ["shots", "2 Make each shot"], ["voice", "3 Voice & edit"]] as const).map(([k, label]) =>
               <li key={k}><button type="button" onClick={() => setTab(k)} className="font-medium text-spruce-ink underline-offset-4 hover:underline">{label}</button></li>)}
           </ol>
@@ -175,8 +196,8 @@ export function BlueprintViewer({ payload: b, kind, links }: { payload: P; kind:
           {(b.script_skeleton ?? []).length > 0 && <Block title="Script skeleton" copy={(b.script_skeleton ?? []).map((s: P) => `${s.section}\n${s.purpose ?? ""}\n${list(s.beats)}`).join("\n\n")}>
             <ol className="flex flex-col gap-3">{b.script_skeleton.map((s: P, i: number) => <li key={i}><p className="text-[13.5px] font-medium text-ink">{s.section}</p><p className="caption">{s.purpose}</p>
               <ul className="mt-1 list-disc pl-5 text-[13px] text-ink-2">{(s.beats ?? []).map((x: string, j: number) => <li key={j}>{x}</li>)}</ul></li>)}</ol></Block>}
-          <Block title="Open loops" copy={(r.open_loops ?? []).map((o: P) => `${o.at}: ${o.setup} → ${o.payoff}`).join("\n")}>
-            <ul className="flex flex-col gap-2 text-[13px]">{(r.open_loops ?? []).map((o: P, i: number) => <li key={i}><span className="mono text-faint">{o.at}</span> {o.setup} <span className="text-faint">→</span> {o.payoff}</li>)}</ul></Block>
+          <Block title="Open loops" copy={(r.open_loops ?? []).map((o: P) => `${o.at}: ${o.setup} Pays off: ${o.payoff}`).join("\n")}>
+            <ul className="flex flex-col gap-2 text-[13px]">{(r.open_loops ?? []).map((o: P, i: number) => <li key={i}><span className="mono text-faint">{o.at}</span> {o.setup} <span className="text-faint">Pays off:</span> {o.payoff}</li>)}</ul></Block>
           <Block title="Pacing map" copy={(r.pacing?.map ?? []).map((m: P) => `${m.at} ${m.beat} (${m.energy})`).join("\n")}>
             <p className="caption">Average shot {r.pacing?.avg_shot_sec ?? "—"} s · {r.pacing?.cuts_per_minute ?? "—"} cuts per minute</p>
             <ul className="flex flex-col gap-1.5 text-[13px]">{(r.pacing?.map ?? []).map((m: P, i: number) => <li key={i} className="flex gap-3"><span className="mono w-12 shrink-0 text-faint">{m.at}</span><span className="flex-1">{m.beat}</span><span className="caption">{m.energy}</span></li>)}</ul></Block>

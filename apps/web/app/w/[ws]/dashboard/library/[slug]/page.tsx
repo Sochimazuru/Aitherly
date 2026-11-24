@@ -21,7 +21,7 @@ export default async function LibraryItem({ params }: { params: Promise<{ ws: st
       <PageHeader {...intro("bpLibrary", { parents: [{ label: "Library", href: "/dashboard/library" }], title: r.item.title, description: r.item.summary || undefined })}
         actions={!r.unlocked && <UnlockButton ws={ws} slug={slug} />} />
       {!r.unlocked && <p className="rounded-lg border border-line bg-surface-2 px-4 py-3 text-[13px] text-ink-2">You&apos;re seeing a preview. Unlock the full blueprint for half a credit, or get Student Pro for the whole library.</p>}
-      <BlueprintViewer payload={r.item.payload} kind="blueprint" links={links} />
+      <BlueprintViewer payload={r.item.payload} kind="blueprint" links={links} storageKey={`library-${slug}`} />
     </div>
   );
 }

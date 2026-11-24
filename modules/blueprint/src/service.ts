@@ -8,6 +8,7 @@
  * The video itself is analysed only by the Render worker; this module never runs ffmpeg or calls a model.
  */
 import { randomUUID } from "node:crypto";
+import { reuseBlocked } from "./reuse";
 import { AppError, recordAudit, type Principal } from "@aitherly/core";
 import type { Tx } from "@aitherly/db";
 import { env } from "@aitherly/config";
@@ -117,6 +118,8 @@ export async function submitJob(tx: Tx, p: Principal, input: { mode: "breakdown"
       if (!videoId) throw new AppError("validation_failed", "Upload a video or paste a link.");
       const v = await tx.maybe<{ upload_path: string | null; source_kind: string; deleted_at: string | null }>("SELECT upload_path, source_kind, deleted_at FROM blueprint.video WHERE id = $1", [videoId]);
       if (!v || v.deleted_at) throw new AppError("not_found", "Video not found.");
+      const blocked = reuseBlocked(v);
+      if (blocked) throw new AppError("validation_failed", blocked);
       if (v.upload_path) {
         const size = await objectSize(BUCKETS.inbox, v.upload_path);
         if (!size) throw new AppError("conflict", "The upload has not finished yet. Wait for it to complete, then try again.");
@@ -202,6 +205,12 @@ export async function getBlueprint(tx: Tx, id: string) {
 export async function listBlueprints(tx: Tx) {
   return B(tx)(() => tx.many<Omit<BlueprintRow, "payload">>(`SELECT b.id, b.job_id, b.video_id, b.kind, b.title, b.package, b.version, b.created_at, b.library_opt_in
     FROM blueprint.blueprint b JOIN blueprint.video v ON v.id = b.video_id WHERE v.deleted_at IS NULL ORDER BY b.created_at DESC LIMIT 200`));
+}
+
+/** Why this video can't be reused for a new run (its upload was removed after delivery), or null when it can. */
+export async function videoReuseBlocked(tx: Tx, videoId: string): Promise<string | null> {
+  const v = await B(tx)(() => tx.maybe<{ upload_path: string | null; source_kind: string }>("SELECT upload_path, source_kind FROM blueprint.video WHERE id = $1 AND deleted_at IS NULL", [videoId]));
+  return v ? reuseBlocked(v) : "Video not found.";
 }
 
 /** Signed download URLs (7 days) for every file in a package. */

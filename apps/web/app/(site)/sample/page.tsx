@@ -16,7 +16,7 @@ export default function SamplePage() {
           <h1 className="font-heading font-semibold text-[2.4rem] leading-[1.06] tracking-tight sm:text-6xl">Sample blueprint</h1>
           <p className="text-muted-foreground leading-relaxed">This is what you receive. We made it with Aitherly Blueprint from our own short test video, so every scene, character and prompt below is real output. A full-length reference video gets the same treatment in more depth.</p>
         </div>
-        <BlueprintViewer payload={sample} kind="blueprint" links={{}} />
+        <BlueprintViewer payload={sample} kind="blueprint" links={{}} storageKey="sample" />
         <div><PlaneCta href="/login?mode=new" label="Start blueprinting" hoverLabel="Let's make it happen." size="lg" /></div>
       </Container>
     </>

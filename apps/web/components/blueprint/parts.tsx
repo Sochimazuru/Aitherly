@@ -1,6 +1,7 @@
 "use client";
 /** Pieces shared by the blueprint viewer and Guide me: tools, risk colours, copy button, clip plans, scene thumbnails. */
 import { useState } from "react";
+import { cx } from "@/components/ui";
 import { CopyIcon, CheckIcon } from "lucide-react";
 
 type P = any; // blueprint.json
@@ -43,4 +44,22 @@ export function Thumb({ src, layout, i, label }: { src?: string; layout?: { cols
 export function toolPrompt(pp: P, tool: Tool, i: number): string {
   if (tool === "veo3") { const j = pp.veo3_json?.[i]; return j ? (typeof j === "string" ? j : JSON.stringify(j, null, 2)) : ""; }
   return pp[tool]?.[i] || pp.motion?.[i] || "";
+}
+
+/** One block per scene, sized by its length and coloured by retake risk; selecting a block calls onPick(index). */
+export function Timeline({ scenes, onPick }: { scenes: P[]; onPick?: (i: number) => void }) {
+  const totalDur = scenes.reduce((a, s) => a + (typeof s.duration === "number" && s.duration > 0 ? s.duration : 0), 0);
+  return (
+    <div className="flex h-9 w-full gap-[2px] overflow-hidden rounded-lg" role="list" aria-label="Scenes on a timeline">
+      {scenes.map((s, i) => {
+        const w = totalDur > 0 && typeof s.duration === "number" && s.duration > 0 ? s.duration : totalDur > 0 ? 0.5 : 1;
+        const lv = s.risk?.level as string | undefined;
+        return <div key={`${s.id}-${i}`} role="listitem" className="min-w-[6px]" style={{ flexGrow: w, flexBasis: 0 }}>
+          <button type="button" onClick={() => onPick?.(i)} disabled={!onPick}
+            aria-label={`Scene ${s.id}${s.start ? ` at ${s.start}` : ""}${lv ? `, retake risk ${lv}` : ""}`} title={`${s.id} · ${s.start ?? ""}${typeof s.duration === "number" ? ` · ${s.duration} s` : ""}${lv ? ` · ${lv} risk` : ""}`}
+            className={cx("flex h-full w-full items-center justify-center overflow-hidden text-[11px] font-medium text-ink/80 transition-opacity hover:opacity-80 disabled:cursor-default", lv ? RISK[lv]?.bar : "bg-spruce/25 hover:bg-spruce/40")}>
+            <span className="mono truncate px-0.5" aria-hidden>{s.id}</span></button></div>;
+      })}
+    </div>
+  );
 }

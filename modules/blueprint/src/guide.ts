@@ -5,7 +5,8 @@
 type P = any; // blueprint.json
 
 export type GuideStepId = "characters" | "frames" | "animate" | "voice" | "edit";
-export type GuideItem = { key: string; title: string; prompt: string; sceneIndex?: number; attach?: string[]; checks?: string[] };
+export type GuideItem = { key: string; title: string; prompt: string; sceneIndex?: number; attach?: string[]; checks?: string[]; list?: string[] };
+export type GuideProgress = { step: number; item: number; done: string[]; review: boolean };
 export type GuideStep = { id: GuideStepId; title: string; tool: "image" | "video" | "voice" | "editor"; items: GuideItem[] };
 
 export const LOCKED_STEPS: { id: GuideStepId; title: string; what: string }[] = [
@@ -35,12 +36,34 @@ export function buildGuide(b: P): GuideStep[] {
     steps.push({ id: "animate", title: "Animate each shot", tool: "video", items: scenes.map((s, i) => ({ key: `a${i}`, title: `Shot ${s.id}`, prompt: "", sceneIndex: i })) });
   }
   const v = b?.voiceover_spec ?? {};
-  if (str(v.voice) || str(pp.elevenlabs)) {
+  const voiced = hasVoice(b);
+  if (voiced) {
     steps.push({ id: "voice", title: "Make the voiceover", tool: "voice", items: [{ key: "v0", title: "Voiceover",
       prompt: str(pp.elevenlabs) || [str(v.voice) && `Voice: ${str(v.voice)}`, str(v.tone) && `Tone: ${str(v.tone)}`, ...((v.notes ?? []) as string[])].filter(Boolean).join("\n") }] });
   }
-  steps.push({ id: "edit", title: "Cut it together", tool: "editor", items: [{ key: "e0", title: "Edit", prompt: ((b?.edit_notes ?? []) as string[]).join("\n") }] });
+  const editLines = [...((b?.edit_notes ?? []) as string[]), ...(voiced ? [] : ((v.notes ?? []) as string[]))].map(str).filter(Boolean);
+  const list = ((pp.capcut_checklist ?? []) as string[]).map(str).filter(Boolean);
+  steps.push({ id: "edit", title: "Cut it together", tool: "editor", items: [{ key: "e0", title: "Edit", prompt: editLines.join("\n"), ...(list.length ? { list } : {}) }] });
   return steps;
+}
+
+const NO_VOICE = /^(none|no( narration| voice(over)?)?|n\/a|-|wordless)\.?$/i;
+const EMPTY_EL = /^voice:\s*\.?\s*tone:\s*\.?\s*(pace:\s*\.?\s*)?$/i;
+/** True when the video has narration to make: a real voice description, or an ElevenLabs prompt that isn't the empty fallback. */
+export function hasVoice(b: P): boolean {
+  const voice = str(b?.voiceover_spec?.voice), el = str(b?.platform_prompts?.elevenlabs);
+  return (!!voice && !NO_VOICE.test(voice)) || (!!el && !EMPTY_EL.test(el));
+}
+
+/** Saved progress made safe for the current steps: numbers in range, a string list of done keys. */
+export function sanitizeProgress(v: unknown, steps: GuideStep[]): GuideProgress {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const n = Math.max(1, steps.length);
+  const step = typeof o.step === "number" && Number.isFinite(o.step) ? Math.min(Math.max(0, Math.floor(o.step)), n - 1) : 0;
+  const items = steps[step]?.items.length ?? 1;
+  const item = typeof o.item === "number" && Number.isFinite(o.item) && o.step === step ? Math.min(Math.max(0, Math.floor(o.item)), items - 1) : 0;
+  const done = Array.isArray(o.done) ? o.done.filter((x): x is string => typeof x === "string") : [];
+  return { step, item, done, review: o.review === true };
 }
 
 export function planLine(b: P): string {
@@ -58,8 +81,9 @@ export function planLine(b: P): string {
 export function planSentence(summary: string, max = 220): string {
   const s = str(summary);
   if (s.length <= max) return s;
-  const parts = s.match(/[^.!?]+[.!?]+(\s|$)/g) ?? [s];
+  // Split only where a sentence really ends (punctuation, space, then a capital or quote), so "2.5" and "e.g." stay whole.
+  const parts = s.split(/(?<=[.!?])\s+(?=[A-Z"'(\[])/);
   let out = "";
-  for (const p of parts) { if ((out + p).trim().length > max) break; out += p; }
+  for (const p of parts) { const next = out ? `${out} ${p}` : p; if (next.length > max) break; out = next; }
   return (out.trim() || s.slice(0, max).replace(/\s+\S*$/, "") + "…");
 }

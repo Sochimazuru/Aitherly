@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { buildGuide, planLine, planSentence, LOCKED_STEPS } from "../src/guide";
+import { buildGuide, planLine, planSentence, sanitizeProgress, LOCKED_STEPS } from "../src/guide";
+import { reuseBlocked } from "../src/reuse";
 
 const scene = (id: string, extra = {}) => ({ id, start: "00:00", duration: 3, on_screen: `scene ${id}`, cast: ["The girl"], ...extra });
 const base = {
@@ -40,5 +41,37 @@ describe("plan text", () => {
   it("no arrows anywhere in locked copy", () => {
     expect(LOCKED_STEPS).toHaveLength(4);
     expect(JSON.stringify(LOCKED_STEPS)).not.toMatch(/[→←»«]/);
+  });
+});
+
+describe("review fixes", () => {
+  it("I1: a placeholder ElevenLabs line does not create a Voice step", () => {
+    const b = { ...base, platform_prompts: { ...base.platform_prompts, elevenlabs: "Voice: . Tone: . " }, voiceover_spec: { voice: "none", notes: [] } };
+    expect(buildGuide(b).map((s) => s.id)).not.toContain("voice");
+  });
+  it("I2: planSentence keeps decimals and abbreviations intact", () => {
+    const s = "A 2.5-minute cooking short that opens on a sizzling pan and cuts every 1.5 s to keep viewers. " + "It works because the payoff lands early. ".repeat(6);
+    expect(planSentence(s, 220).startsWith("A 2.5-minute cooking short")).toBe(true);
+    expect(planSentence(s, 220).length).toBeLessThanOrEqual(220);
+  });
+  it("I4: Edit carries the CapCut checklist and folds voice notes in when there is no Voice step", () => {
+    const b = { ...base, platform_prompts: { ...base.platform_prompts, capcut_checklist: ["Add captions", "Export 1080p"] }, voiceover_spec: { voice: "", notes: ["Music swells at the reveal"] } };
+    const edit = buildGuide(b).find((s) => s.id === "edit")!;
+    expect(edit.items[0].list).toEqual(["Add captions", "Export 1080p"]);
+    expect(edit.items[0].prompt).toContain("Music swells at the reveal");
+  });
+  it("M1/M2: sanitizeProgress clamps out-of-range and corrupt saved progress", () => {
+    const g = buildGuide(base);
+    expect(sanitizeProgress({ step: 9, item: 4, done: [] }, g)).toMatchObject({ step: g.length - 1, item: 0 });
+    expect(sanitizeProgress({ step: 1, item: "x", done: "no" }, g)).toEqual({ step: 1, item: 0, done: [], review: false });
+    expect(sanitizeProgress(null, g)).toEqual({ step: 0, item: 0, done: [], review: false });
+  });
+});
+
+describe("C1: reusing a video for a full blueprint", () => {
+  it("an upload whose file was removed after its breakdown cannot be reused; links and kept uploads can", () => {
+    expect(reuseBlocked({ source_kind: "upload", upload_path: null })).toMatch(/upload the video again/i);
+    expect(reuseBlocked({ source_kind: "upload", upload_path: "ws/v/upload.mp4" })).toBeNull();
+    expect(reuseBlocked({ source_kind: "link", upload_path: null })).toBeNull();
   });
 });

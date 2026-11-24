@@ -9,7 +9,7 @@
  */
 import { useEffect, useState } from "react";
 import { DownloadIcon } from "lucide-react";
-import { Copy, RISK, TOOLS, type Tool, mmss, clipPlan, toolPrompt, Thumb } from "./parts";
+import { Copy, RISK, TOOLS, type Tool, mmss, clipPlan, toolPrompt, Thumb, Timeline } from "./parts";
 import { GuideMode, BreakdownGuide } from "./guide";
 import { MakeFullBlueprint } from "./make-full";
 import { cx } from "@/components/ui";
@@ -25,7 +25,7 @@ function Block({ title, copy, children }: { title: string; copy: string; childre
 const list = (xs: unknown[]) => (xs ?? []).map((x) => `- ${typeof x === "string" ? x : JSON.stringify(x)}`).join("\n");
 
 export function BlueprintViewer({ payload: b, kind, links, storageKey = "blueprint", upgrade }: { payload: P; kind: "breakdown" | "blueprint"; links: Record<string, string>;
-  storageKey?: string; upgrade?: { ws: string; videoId: string; canBlueprint: boolean } }) {
+  storageKey?: string; upgrade?: { ws: string; videoId: string; canBlueprint: boolean; blocked?: string | null } }) {
   const full = kind === "blueprint";
   const tabs = full ? TABS : TABS.filter(([k]) => k === "overview" || k === "shots");
   const [tab, setTab] = useState<string>("overview");
@@ -41,7 +41,6 @@ export function BlueprintViewer({ payload: b, kind, links, storageKey = "bluepri
   const hasRisk = full && scenes.some((s) => s.risk);
   const counts = { low: 0, medium: 0, high: 0 } as Record<string, number>;
   scenes.forEach((s) => { if (s.risk?.level) counts[s.risk.level] = (counts[s.risk.level] ?? 0) + 1; });
-  const totalDur = scenes.reduce((a, s) => a + (typeof s.duration === "number" && s.duration > 0 ? s.duration : 0), 0);
   const goShot = (id: string) => { setTab("shots"); setTimeout(() => document.getElementById(`scene-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); };
   const toolName = TOOLS.find(([k]) => k === tool)?.[1] ?? "Kling";
 
@@ -79,17 +78,7 @@ export function BlueprintViewer({ payload: b, kind, links, storageKey = "bluepri
           </p>
         </div>
         {scenes.length > 0 && <div className="flex flex-col gap-2">
-          <div className="flex h-9 w-full gap-[2px] overflow-hidden rounded-lg" role="list" aria-label="Scenes on a timeline">
-            {scenes.map((s) => {
-              const w = totalDur > 0 && typeof s.duration === "number" && s.duration > 0 ? s.duration : totalDur > 0 ? 0.5 : 1;
-              const lv = s.risk?.level as string | undefined;
-              return <div key={s.id} role="listitem" className="min-w-[6px]" style={{ flexGrow: w, flexBasis: 0 }}>
-                <button type="button" onClick={() => goShot(String(s.id))}
-                  aria-label={`Scene ${s.id}${s.start ? ` at ${s.start}` : ""}${lv ? `, retake risk ${lv}` : ""}`} title={`${s.id} · ${s.start ?? ""}${typeof s.duration === "number" ? ` · ${s.duration} s` : ""}${lv ? ` · ${lv} risk` : ""}`}
-                  className={cx("flex h-full w-full items-center justify-center overflow-hidden text-[11px] font-medium text-ink/80 transition-opacity hover:opacity-80", lv ? RISK[lv]?.bar : "bg-spruce/25 hover:bg-spruce/40")}>
-                  <span className="mono truncate px-0.5" aria-hidden>{s.id}</span></button></div>;
-            })}
-          </div>
+          <Timeline scenes={scenes} onPick={(i) => goShot(String(scenes[i].id))} />
           {hasRisk
             ? <p className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ink-2" data-testid="risk-summary">
                 {(["low", "medium", "high"] as const).map((l) => <span key={l} className="inline-flex items-center gap-1.5"><span className={cx("size-2 rounded-full", RISK[l].dot)} aria-hidden /><b className="font-semibold text-ink">{counts[l] ?? 0}</b> {RISK[l].label}</span>)}

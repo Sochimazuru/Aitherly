@@ -83,14 +83,18 @@ export function UploadBox({ ws, canBlueprint, breakdownsLeft, creditsHint, maxMb
             </button>
           ))}
         </div>
-        <fieldset className="flex items-center gap-1 rounded-lg border border-line p-0.5" aria-label="What to make">
-          {([["blueprint", "Full blueprint"], ["breakdown", "Free breakdown"]] as const).map(([m, label]) => (
-            <label key={m} className={cx("flex h-8 cursor-pointer items-center rounded-md px-3 text-[13px] font-medium transition-colors", mode === m ? "bg-spruce/15 text-spruce-ink" : "text-muted hover:text-ink")}>
-              <input type="radio" name="mode" value={m} checked={mode === m} onChange={() => setMode(m)} className="sr-only" data-testid={`mode-${m}`} />{label}
-            </label>
-          ))}
-        </fieldset>
       </div>
+
+      <fieldset className="grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="What to make">
+        {([["breakdown", "Free breakdown", ["Every shot, timed to the cut", "A frame from each shot", "2 free a month"]],
+           ["blueprint", "Full blueprint · 1 credit", ["Everything in the breakdown", "Character, first-frame and motion prompts for your tool", "Retake warnings, edit and voice notes", "Step-by-step guide to make it"]]] as const).map(([m, label, points]) => (
+          <label key={m} className={cx("flex cursor-pointer flex-col gap-1.5 rounded-xl border p-3.5 transition-colors [overflow-wrap:anywhere]", mode === m ? "border-spruce bg-spruce/10" : "border-line hover:border-line-strong")} data-testid={`mode-card-${m}`}>
+            <span className="flex items-center gap-2"><input type="radio" name="mode" value={m} checked={mode === m} onChange={() => setMode(m)} className="accent-[var(--color-spruce,#6fb59a)]" data-testid={`mode-${m}`} />
+              <span className={cx("text-[14px] font-semibold", mode === m ? "text-spruce-ink" : "text-ink")}>{label}</span></span>
+            <ul className="list-disc pl-6 text-[13px] text-ink-2">{points.map((x) => <li key={x}>{x}</li>)}</ul>
+          </label>
+        ))}
+      </fieldset>
 
       {tab === "upload" ? (
         <div onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); pick(e.dataTransfer.files?.[0]); }}

@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/public/index.ts"
+    ".": "./src/public/index.ts",
+    "./guide": "./src/guide.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

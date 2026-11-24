@@ -56,6 +56,8 @@ test("upload goes to signed storage, creates a breakdown job, and the progress p
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("New blueprint");
   await expect(page.getByTestId("upload-box")).toContainText("Drop the video you admire. Leave with the plan behind it.");
+  await expect(page.getByTestId("mode-card-blueprint")).toContainText("Step-by-step guide to make it");
+  await expect(page.getByTestId("mode-card-breakdown")).toContainText("A frame from each shot");
   // Without credits the box starts on the free breakdown; choosing a full blueprint shows the cap message and disables start.
   await page.getByTestId("mode-blueprint").check({ force: true });
   await expect(page.getByTestId("cap-reached")).toContainText("Grab credits — they never expire.");
@@ -122,8 +124,21 @@ test("admin Blueprint operations are hidden from non-admins", async ({ page }) =
   expect(r?.status()).toBe(404);
 });
 
-test("sample blueprint: at-a-glance summary, timeline into shot cards, tool switch, How to use last", async ({ page }) => {
+test("sample blueprint: Guide me first, then the full view with timeline, shot cards, tool switch, How to use last", async ({ page }) => {
   await page.goto("/sample");
+  // First visit opens Guide me: the plan, then step 1 (characters, or first frames when there are none), one item at a time.
+  await expect(page.getByTestId("view-guide")).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("plan-line")).toContainText("You'll make 24 shots");
+  const step = page.getByTestId("guide-step");
+  await expect(step).toContainText("Step 1");
+  await expect(page.getByTestId("guide-counter")).toHaveText("frame 1 of 24");
+  await page.getByTestId("guide-done").click();
+  await expect(page.getByTestId("guide-counter")).toHaveText("frame 2 of 24");
+  await page.reload();
+  await expect(page.getByTestId("guide-counter")).toHaveText("frame 2 of 24");
+  expect(await page.locator("body").innerText()).not.toMatch(/[→←]/);
+  // The full blueprint is one switch away.
+  await page.getByTestId("view-full").click();
   const glance = page.getByTestId("at-a-glance");
   await expect(glance).toContainText("24 scenes");
   await expect(page.getByTestId("risk-summary")).toContainText("may need a retry");

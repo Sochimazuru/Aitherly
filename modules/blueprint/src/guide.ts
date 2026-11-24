@@ -66,6 +66,17 @@ export function sanitizeProgress(v: unknown, steps: GuideStep[]): GuideProgress 
   return { step, item, done, review: o.review === true };
 }
 
+/** The next item not yet ticked after (step, item), wrapping round to the start; null when every item is done. */
+export function nextOpen(steps: GuideStep[], done: string[], step: number, item: number): { step: number; item: number } | null {
+  const flat = steps.flatMap((st, si) => st.items.map((it, ii) => ({ step: si, item: ii, key: it.key })));
+  const at = flat.findIndex((x) => x.step === step && x.item === item);
+  for (let k = 1; k <= flat.length; k++) {
+    const x = flat[(at + k + flat.length) % flat.length];
+    if (!done.includes(x.key)) return { step: x.step, item: x.item };
+  }
+  return null;
+}
+
 export function planLine(b: P): string {
   const chars = (b?.characters ?? []).length, scenes = (b?.scenes ?? []) as P[];
   const what = chars ? `${chars} character${chars === 1 ? "" : "s"} and ${scenes.length} shot${scenes.length === 1 ? "" : "s"}` : `${scenes.length} shot${scenes.length === 1 ? "" : "s"}`;

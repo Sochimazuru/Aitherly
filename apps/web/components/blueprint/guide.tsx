@@ -4,7 +4,7 @@
  * Progress lives in this browser only. Copy is plain words; no arrow glyphs anywhere.
  */
 import { useEffect, useMemo, useState } from "react";
-import { buildGuide, planLine, planSentence, sanitizeProgress, LOCKED_STEPS, type GuideStep, type GuideProgress } from "@aitherly/module-blueprint/guide";
+import { buildGuide, planLine, planSentence, sanitizeProgress, nextOpen, LOCKED_STEPS, type GuideStep, type GuideProgress } from "@aitherly/module-blueprint/guide";
 import { cx } from "@/components/ui";
 import { Copy, RISK, TOOLS, type Tool, clipPlan, toolPrompt, Thumb, Timeline, mmss } from "./parts";
 
@@ -40,13 +40,8 @@ export function GuideMode({ payload: b, tool, links, storageKey }: { payload: P;
   const markDone = () => {
     if (!step || !item) return;
     const done = pg.done.includes(item.key) ? pg.done : [...pg.done, item.key];
-    if (idx + 1 < step.items.length) save({ ...pg, item: idx + 1, done });
-    else if (pg.step + 1 < steps.length) save({ ...pg, step: pg.step + 1, item: 0, done });
-    else {
-      // Last item: finish, or jump to the first item still not ticked.
-      const firstOpen = steps.flatMap((st, si) => st.items.map((it, ii) => ({ si, ii, k: it.key }))).find((x) => !done.includes(x.k));
-      save(firstOpen ? { ...pg, step: firstOpen.si, item: firstOpen.ii, done } : { ...pg, done, review: false });
-    }
+    const next = nextOpen(steps, done, pg.step, idx);
+    save(next ? { ...pg, ...next, done } : { ...pg, done, review: false });
   };
   const back = () => {
     if (idx > 0) save({ ...pg, item: idx - 1 });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildGuide, planLine, planSentence, sanitizeProgress, LOCKED_STEPS } from "../src/guide";
+import { buildGuide, planLine, planSentence, sanitizeProgress, nextOpen, LOCKED_STEPS } from "../src/guide";
 import { reuseBlocked } from "../src/reuse";
 
 const scene = (id: string, extra = {}) => ({ id, start: "00:00", duration: 3, on_screen: `scene ${id}`, cast: ["The girl"], ...extra });
@@ -73,5 +73,15 @@ describe("C1: reusing a video for a full blueprint", () => {
     expect(reuseBlocked({ source_kind: "upload", upload_path: null })).toMatch(/upload the video again/i);
     expect(reuseBlocked({ source_kind: "upload", upload_path: "ws/v/upload.mp4" })).toBeNull();
     expect(reuseBlocked({ source_kind: "link", upload_path: null })).toBeNull();
+  });
+});
+
+describe("nextOpen", () => {
+  it("moves to the next unticked item, wrapping round, and returns null when everything is done", () => {
+    const g = buildGuide(base); // characters(2), frames(2), animate(2), edit(1)
+    const all = g.flatMap((s) => s.items.map((i) => i.key));
+    expect(nextOpen(g, ["c0"], 0, 0)).toEqual({ step: 0, item: 1 });
+    expect(nextOpen(g, all.filter((k) => k !== "c1"), 3, 0)).toEqual({ step: 0, item: 1 });
+    expect(nextOpen(g, all, 3, 0)).toBeNull();
   });
 });

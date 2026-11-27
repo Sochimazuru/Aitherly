@@ -62,3 +62,4 @@ Product_lunch_vids/
 
 # Owner-run migration evidence (no secrets, but kept out of Git like the bootstrap result)
 deploy/*/migrate-*-result.json
+.superpowers/

@@ -77,3 +77,22 @@ def test_gives_up_after_three_bad_answers(tmp_path):
     with pytest.raises(ValueError, match="brand spec"):
         propose_brand(cfg(), Ledger(tmp_path / "run", 10, {}), vault, chat=FakeChat(["not json at all"]))
     assert not (vault / "brand/spec.json").exists()
+
+
+def test_revision_keeps_owner_notes_and_archives_images(tmp_path):
+    vault = tmp_path / "v"
+    init_vault(vault)
+    propose_brand(cfg(), Ledger(tmp_path / "run", 10, {}), vault, chat=FakeChat([json.dumps(GOOD_SPEC)]))
+    note = vault / "brand/Brand.md"
+    note.write_text(note.read_text() + "\nOwner: I love the orange.\n")
+    (vault / "brand/assets/style").mkdir(parents=True, exist_ok=True)
+    (vault / "brand/assets/style/ref-1.webp").write_bytes(b"x")
+    (vault / "brand/assets/cast/pip").mkdir(parents=True)
+    (vault / "brand/assets/cast/pip/front.png").write_bytes(b"x")
+    revised = copy.deepcopy(GOOD_SPEC)
+    revised["palette"][1]["hex"] = "#FF5500"
+    propose_brand(cfg(), Ledger(tmp_path / "run", 10, {}), vault, feedback="warmer", chat=FakeChat([json.dumps(revised)]))
+    text = note.read_text()
+    assert "Owner: I love the orange." in text and "#FF5500" in text and "#FF7A1F" not in text
+    assert not (vault / "brand/assets/style/ref-1.webp").exists() and not (vault / "brand/assets/cast/pip/front.png").exists()
+    assert list((vault / "brand/assets/archive").rglob("ref-1.webp")) and list((vault / "brand/assets/archive").rglob("front.png"))

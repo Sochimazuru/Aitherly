@@ -7,7 +7,7 @@ root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 1
 prev=${VERCEL_GIT_PREVIOUS_SHA:-}
 [ -n "$prev" ] || exit 1
 git -C "$root" cat-file -e "${prev}^{commit}" 2>/dev/null || exit 1
-changed=$(git -C "$root" diff --name-only "$prev" HEAD) || exit 1
+changed=$(git -C "$root" diff --no-renames --name-only "$prev" HEAD) || exit 1
 [ -n "$changed" ] || exit 1
 while IFS= read -r f; do
   case "$f" in

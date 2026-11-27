@@ -6,12 +6,14 @@ every attempt and a ledger row after every billed attempt. `image()` asks image 
 from __future__ import annotations
 
 import base64
+import io
 import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import requests
+from PIL import Image
 
 from .config import Config
 from .ledger import Ledger
@@ -100,8 +102,10 @@ def _call(cfg: Config, ledger: Ledger, *, role: str, stage: str, body: dict, est
             m = DATA_URL.match(url)
             if m:
                 try:
-                    imgs.append(base64.b64decode(m.group(2)))
-                except ValueError:
+                    raw = base64.b64decode(m.group(2), validate=True)
+                    Image.open(io.BytesIO(raw)).verify()  # a truncated or junk image counts as no image
+                    imgs.append(raw)
+                except (ValueError, OSError):
                     pass
         if want_image and not imgs:
             last_err = f"{used}: no image returned ({text[:120]!r})"

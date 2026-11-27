@@ -7,6 +7,8 @@ import sys
 
 from .cli import COMMANDS
 from .config import ConfigError, load_config
+from .ledger import BudgetExceeded
+from .llm import ModelError
 
 MODULES = ["aitherly_studio.vault", "aitherly_studio.brand.spec", "aitherly_studio.brand.kit",
            "aitherly_studio.brand.guide", "aitherly_studio.voice.candidates"]
@@ -38,6 +40,12 @@ def main(argv: list[str] | None = None) -> int:
     except ConfigError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
+    except BudgetExceeded as e:
+        print(f"stopped on budget: {e}. Everything finished so far is kept; re-run to continue after raising the cap.", file=sys.stderr)
+        return 1
+    except (PermissionError, ModelError, FileExistsError, ValueError) as e:
+        print(f"stopped: {e}", file=sys.stderr)
+        return 1
     return 0
 
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -21,6 +22,9 @@ IMAGE = "runpod/pytorch:2.4.0-py3.11-cuda12.4.1-devel-ubuntu22.04"
 PODS = {"cpu": ["cpu3c-16-32"],
         "gpu": ["NVIDIA RTX A5000", "NVIDIA GeForce RTX 4090", "NVIDIA RTX A6000", "NVIDIA RTX PRO 6000 Blackwell Server Edition"]}
 SSH_WAIT_S = 6 * 60
+PREFIX = "studio-"
+# Budget estimate checked before renting: a typical hourly rate x a typical job length.
+ESTIMATE_USD = {"cpu": 0.30 * 1.0, "gpu": 0.80 * 1.0}
 
 
 class NoCapacity(RuntimeError):
@@ -66,13 +70,34 @@ def _deploy(gql, kind: str, name: str, pub: str) -> str:
     raise NoCapacity(f"no {kind} machine available: {last}")
 
 
-def _address(gql, pod_id: str) -> tuple[str, int, float] | None:
+def _address(gql, pod_id: str) -> tuple[str | None, int, float]:
     res = gql(f'query {{ pod(input: {{podId: "{pod_id}"}}) {{ costPerHr runtime {{ ports {{ ip isIpPublic privatePort publicPort }} }} }} }}')
     pod = ((res or {}).get("data") or {}).get("pod") or {}
+    cost = float(pod.get("costPerHr") or 0.0)
     for p in ((pod.get("runtime") or {}).get("ports") or []):
         if p.get("privatePort") == 22 and p.get("isIpPublic"):
-            return p["ip"], int(p["publicPort"]), float(pod.get("costPerHr") or 0.0)
-    return None
+            return p["ip"], int(p["publicPort"]), cost
+    return None, 0, cost
+
+
+def _terminate(gql, pod_id: str, clock, tries: int = 5) -> bool:
+    for i in range(tries):
+        try:
+            res = gql(f'mutation {{ podTerminate(input: {{podId: "{pod_id}"}}) }}')
+            if not (res or {}).get("errors"):
+                return True
+        except Exception:  # network blips, non-JSON error pages: retry
+            pass
+        clock.sleep(2 * (i + 1))
+    return False
+
+
+def sweep(gql, clock=time) -> list[str]:
+    """Delete studio machines left over from a run that crashed (WSL crash, closed terminal)."""
+    res = gql("query { myself { pods { id name } } }")
+    pods = (((res or {}).get("data") or {}).get("myself") or {}).get("pods") or []
+    gone = [p["id"] for p in pods if str(p.get("name", "")).startswith(PREFIX) and _terminate(gql, p["id"], clock)]
+    return gone
 
 
 def _ssh_args(pod: Pod) -> list[str]:
@@ -89,19 +114,21 @@ def _probe(pod: Pod) -> bool:
 def machine(cfg: Config, ledger: Ledger, *, kind: Literal["cpu", "gpu"], stage: str, name: str, gql=None, clock=time,
             probe: Callable[[Pod], bool] = _probe) -> Iterator[Pod]:
     cfg.require("runpod_key")
+    ledger.check(stage, ESTIMATE_USD[kind])
     gql = gql or _gql_for(cfg)
+    sweep(gql, clock)
     pub_path = Path(str(cfg.ssh_key) + ".pub")
     pub = pub_path.read_text().strip() if pub_path.exists() else ""
-    pod_id = _deploy(gql, kind, name, pub)
+    pod_id = _deploy(gql, kind, name if name.startswith(PREFIX) else PREFIX + name, pub)
     start = clock.time()
     cost_hr = 0.0
     try:
         pod = None
         while clock.time() - start < SSH_WAIT_S:
-            addr = _address(gql, pod_id)
-            if addr:
-                pod = Pod(pod_id, addr[0], addr[1], addr[2], cfg.ssh_key)
-                cost_hr = addr[2]
+            host, port, cost = _address(gql, pod_id)
+            cost_hr = cost or cost_hr
+            if host:
+                pod = Pod(pod_id, host, port, cost_hr, cfg.ssh_key)
                 if probe(pod):
                     break
             clock.sleep(10)
@@ -109,9 +136,13 @@ def machine(cfg: Config, ledger: Ledger, *, kind: Literal["cpu", "gpu"], stage: 
             raise TimeoutError(f"machine {pod_id} had no SSH after {SSH_WAIT_S // 60} minutes")
         yield pod
     finally:
-        gql(f'mutation {{ podTerminate(input: {{podId: "{pod_id}"}}) }}')
-        minutes = max(0.0, (clock.time() - start) / 60)
-        ledger.record(stage, "pod_minutes", minutes * cost_hr / 60, pod=pod_id, machine=kind, minutes=round(minutes, 2))
+        try:
+            if not _terminate(gql, pod_id, clock):
+                print(f"WARNING: DELETE POD {pod_id} MANUALLY at https://www.runpod.io/console/pods (it may still be billing)",
+                      file=sys.stderr)
+        finally:
+            minutes = max(0.0, (clock.time() - start) / 60)
+            ledger.record(stage, "pod_minutes", minutes * cost_hr / 60, pod=pod_id, machine=kind, minutes=round(minutes, 2))
 
 
 def ssh(pod: Pod, cmd: str, *, timeout: int = 3600) -> str:

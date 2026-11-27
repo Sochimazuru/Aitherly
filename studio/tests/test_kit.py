@@ -131,3 +131,52 @@ def test_review_embeds_everything(tmp_path):
     go(tmp_path, v, FakeImage(), FakeChat([PASS]))
     text = write_review(v).read_text()
     assert "![[ref-1.webp]]" in text and "![[pip/front.webp]]" in text and "#14162B" in text and "Baloo 2" in text
+
+
+def test_budget_mid_item_keeps_paid_image(tmp_path):
+    v = kit_vault(tmp_path)
+    led = Ledger(tmp_path / "run", 10, {"brand_cast": 0.05})  # one image only
+    with pytest.raises(BudgetExceeded):
+        go(tmp_path, v, FakeImage(cost=0.05), FakeChat([FAIL]), ledger=led)
+    assert (v / "brand/assets/cast/pip/front.png").exists()
+    assert not list((v / "brand/assets/cast/pip").glob(".candidate-*"))
+    write_review(v)
+    assert "pip/front" in section(v / "brand/review.md", "Needs a look")
+
+
+def test_checker_odd_answers_do_not_crash(tmp_path):
+    v = kit_vault(tmp_path)
+    odd = json.dumps({"same_character": True, "style_match": "4/5", "defects": []})
+    go(tmp_path, v, FakeImage(), FakeChat([odd]))
+    assert (v / "brand/assets/cast/ada/expr-proud.png").exists()
+
+
+def test_checker_error_does_not_crash(tmp_path):
+    from aitherly_studio.llm import ModelError
+
+    def broken_chat(*a, **k):
+        raise ModelError("checker down")
+    v = kit_vault(tmp_path)
+    go(tmp_path, v, FakeImage(), broken_chat)
+    write_review(v)
+    assert "pip/front" in section(v / "brand/review.md", "Needs a look")
+
+
+def test_broken_image_counts_as_failed_try(tmp_path):
+    v = kit_vault(tmp_path)
+
+    class Junk(FakeImage):
+        def __call__(self, *a, **k):
+            r = super().__call__(*a, **k)
+            return Result(text="", model="fake", cost_usd=r.cost_usd, images=[b"junk"]) if self.calls <= 3 else r
+    go(tmp_path, v, Junk(), FakeChat([PASS]))
+    write_review(v)
+    assert "pip/front" in section(v / "brand/review.md", "Failed")
+
+
+def test_character_skipped_when_front_failed(tmp_path):
+    v = kit_vault(tmp_path)
+    fake = FakeImage(no_image_when=lambda p: "Pip" in p and "front view, neutral" in p)
+    go(tmp_path, v, fake, FakeChat([PASS]))
+    assert not list((v / "brand/assets/cast/pip").glob("*.png"))
+    assert fake.calls == 3 + 3 * ITEMS

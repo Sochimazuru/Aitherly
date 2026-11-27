@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 from pathlib import Path
 
 from PIL import Image
@@ -86,13 +87,17 @@ def make_style_refs(cfg: Config, ledger: Ledger, vault: Path, *, image=llm.image
 def check_image(cfg: Config, ledger: Ledger, img: Path, refs: list[Path], expect: str, *, chat=llm.chat) -> dict:
     front = any(p.name == "front.png" for p in refs)
     prompt = (PROMPTS / "check.md").read_text().format(expect=expect, front_note=" and the character's front view (last)" if front else "")
-    r = chat(cfg, ledger, role="vision", stage="brand_check", messages=[{"role": "user", "content": prompt}],
-             images=[img, *refs], json_mode=True, estimate_usd=0.01)
+    try:
+        r = chat(cfg, ledger, role="vision", stage="brand_check", messages=[{"role": "user", "content": prompt}],
+                 images=[img, *refs], json_mode=True, estimate_usd=0.01)
+    except llm.ModelError as e:
+        return {"same_character": False, "style_match": 1, "defects": [f"checker unavailable: {e}"[:160]]}
     try:
         c = llm.parse_json(r.text)
     except ValueError:
         return {"same_character": False, "style_match": 1, "defects": ["checker gave no readable answer"]}
-    return {"same_character": bool(c.get("same_character")), "style_match": int(c.get("style_match") or 1),
+    m = re.match(r"\s*(\d)", str(c.get("style_match", "")))
+    return {"same_character": c.get("same_character") is True, "style_match": max(1, min(5, int(m.group(1)))) if m else 1,
             "defects": [str(d) for d in (c.get("defects") or [])]}
 
 
@@ -147,26 +152,30 @@ def make_cast(cfg: Config, ledger: Ledger, vault: Path, *, image=llm.image, chat
                                  **_style_vars(spec))
             expect = f"{ch['name']} ({ch['look']}), {shot}"
             best, best_check = None, None
-            for _ in range(TRIES):
-                try:
-                    r = image(cfg, ledger, stage="brand_cast", prompt=prompt, refs=refs, estimate_usd=0.05)
-                except llm.NoImage:
-                    continue
-                cand = cdir / f".candidate-{stem}.png"
-                _save(r.images[0], cand)
-                c = check_image(cfg, ledger, cand, refs, expect, chat=chat)
-                if best_check is None or _score(c) > _score(best_check):
-                    best, best_check = r.images[0], c
+            cand = cdir / f".candidate-{stem}.png"
+            try:
+                for _ in range(TRIES):
+                    try:
+                        r = image(cfg, ledger, stage="brand_cast", prompt=prompt, refs=refs, estimate_usd=0.05)
+                        _save(r.images[0], cand)
+                    except (llm.NoImage, OSError):  # refused, or an image that won't open: a failed try
+                        continue
+                    c = check_image(cfg, ledger, cand, refs, expect, chat=chat)
+                    if best_check is None or _score(c) > _score(best_check):
+                        best, best_check = r.images[0], c
+                    if passes(c):
+                        break
+            finally:  # a budget stop mid-item still keeps the image already paid for
                 cand.unlink(missing_ok=True)
                 cand.with_suffix(".webp").unlink(missing_ok=True)
-                if passes(c):
-                    break
-            if best is None:
-                status[key] = {"status": "failed", "check": None}
-            else:
-                _save(best, target, cutout)
-                status[key] = {"status": "ok" if passes(best_check) else "needs_look", "check": best_check}
-            _save_status(vault, status)
+                if best is None:
+                    status[key] = {"status": "failed", "check": None}
+                else:
+                    _save(best, target, cutout)
+                    status[key] = {"status": "ok" if passes(best_check) else "needs_look", "check": best_check}
+                _save_status(vault, status)
+            if stem == "front" and not front.exists():
+                break  # without a front view the rest can't be matched to the character; retried next run
     return out
 
 
@@ -200,9 +209,11 @@ def _cli_refs(args, cfg) -> None:
 def _cli_cast(args, cfg) -> None:
     cfg.require("openrouter_key", "vault_path")
     led = run_ledger(cfg)
-    out = make_cast(cfg, led, cfg.vault_path)
-    write_review(cfg.vault_path)
-    print(f"cast: {sum(len(v) for v in out.values())} images; spent so far ${led.spent():.2f}. Review brand/review.md")
+    try:
+        out = make_cast(cfg, led, cfg.vault_path)
+        print(f"cast: {sum(len(v) for v in out.values())} images; spent so far ${led.spent():.2f}. Review brand/review.md")
+    finally:
+        write_review(cfg.vault_path)
 
 
 @command("brand", "review")

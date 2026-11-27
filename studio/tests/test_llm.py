@@ -72,3 +72,9 @@ def test_image_refusal_raises_no_image(tmp_path):
 def test_parse_json_fenced():
     assert parse_json('```json\n{"a": 1}\n```') == {"a": 1}
     assert parse_json('Here you go: {"a": {"b": 2}} thanks') == {"a": {"b": 2}}
+
+
+def test_broken_image_falls_through(tmp_path):
+    http = FakeHTTP([resp(200, ok_image(b"not really a png")), resp(200, ok_image(PNG_1PX, model="m2"))])
+    r = image(cfg(models={"image": ["m1", "m2"]}), Ledger(tmp_path, 10, {}), stage="s", prompt="p", http=http)
+    assert r.model == "m2"

@@ -27,6 +27,7 @@ class FakeGQL:
     def __init__(self, supply_errors=0, ports=(("1.2.3.4", 22022),), cost=0.30):
         self.supply_errors, self.ports, self.cost = supply_errors, list(ports), cost
         self.pod_id, self.terminated, self.gpus_tried, self.cpus_tried = "pod123", [], [], []
+        self.terminate_failures, self.existing = 0, []
 
     def __call__(self, query):
         if "podFindAndDeployOnDemand" in query or "deployCpuPod" in query:
@@ -38,8 +39,16 @@ class FakeGQL:
             key = "podFindAndDeployOnDemand" if m else "deployCpuPod"
             return {"data": {key: {"id": self.pod_id}}}
         if "podTerminate" in query:
-            self.terminated.append(re.search(r'podId: "([^"]+)"', query).group(1))
+            pid = re.search(r'podId: "([^"]+)"', query).group(1)
+            if self.terminate_failures:
+                self.terminate_failures -= 1
+                if self.terminate_failures % 2:
+                    raise ConnectionError("502")
+                return {"errors": [{"message": "try again"}]}
+            self.terminated.append(pid)
             return {"data": {"podTerminate": None}}
+        if "myself" in query:
+            return {"data": {"myself": {"pods": [{"id": p, "name": n} for p, n in self.existing]}}}
         if "pod(input" in query:
             ports = [{"ip": ip, "isIpPublic": True, "privatePort": 22, "publicPort": p} for ip, p in self.ports]
             return {"data": {"pod": {"costPerHr": self.cost, "runtime": {"ports": ports}}}}
@@ -110,3 +119,40 @@ def test_requires_runpod_key(tmp_path):
     with pytest.raises(ConfigError, match="STUDIO_RUNPOD_API_KEY"):
         with machine(cfg(), Ledger(tmp_path, 10, {}), kind="cpu", stage="voice", name="t", probe=ready):
             pass
+
+
+def test_terminate_retried_until_confirmed(tmp_path):
+    gql = FakeGQL()
+    gql.terminate_failures = 2  # one raised error, one API error, then success
+    led = Ledger(tmp_path, 10, {})
+    with run(tmp_path, gql, ledger=led):
+        pass
+    assert gql.terminated == ["pod123"]
+    assert '"pod_minutes"' in (tmp_path / "ledger.jsonl").read_text()
+
+
+def test_terminate_failure_is_loud_and_logged(tmp_path, capsys):
+    gql = FakeGQL()
+    gql.terminate_failures = 99
+    with pytest.raises(RuntimeError, match="boom"):
+        with run(tmp_path, gql):
+            raise RuntimeError("boom")
+    assert "DELETE POD pod123 MANUALLY" in capsys.readouterr().err
+    assert '"pod_minutes"' in (tmp_path / "ledger.jsonl").read_text()
+
+
+def test_leftover_studio_pods_swept_first(tmp_path):
+    gql = FakeGQL()
+    gql.existing = [("old1", "studio-voice"), ("other", "aitherly-ad-gpu")]
+    with run(tmp_path, gql):
+        pass
+    assert gql.terminated[0] == "old1" and "other" not in gql.terminated
+
+
+def test_budget_checked_before_renting(tmp_path):
+    from aitherly_studio.ledger import BudgetExceeded
+    gql = FakeGQL()
+    with pytest.raises(BudgetExceeded):
+        with run(tmp_path, gql, ledger=Ledger(tmp_path, 10, {"voice": 0.10})):
+            pass
+    assert gql.gpus_tried == []

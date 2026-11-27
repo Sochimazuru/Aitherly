@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
+from datetime import datetime, timezone
 from pathlib import Path
 
 from .. import llm
@@ -61,12 +63,38 @@ def validate_spec(spec: dict) -> list[str]:
 
 
 def summary(spec: dict) -> str:
-    lines = ["# Brand", "", "Links: [[Channel]] · [[style-guide]] · [[review]]", "", f"**Tone:** {spec['tone']}", "", "## Palette"]
+    lines = ["Links: [[Channel]] · [[style-guide]] · [[review]]", "", f"**Tone:** {spec['tone']}", "", "## Palette"]
     lines += [f"- **{c['name']}** `{c['hex']}`: {c['role']}" for c in spec["palette"]]
     lines += ["", f"## Fonts", f"- Headings: {spec['fonts']['heading']}", f"- Body: {spec['fonts']['body']}",
               "", f"Line weight {spec['line_weight_px']} px, {spec['corner_style']} corners.", "", "## Cast"]
     lines += [f"- **{c['name']}**{' (mascot)' if c.get('mascot') else ''}: {c['role']}. {c['personality']}. Looks: {c['look']}" for c in spec["cast"]]
     return "\n".join(lines) + "\n"
+
+
+START, END = "<!-- studio:brand:start -->", "<!-- studio:brand:end -->"
+
+
+def _write_brand_note(note: Path, spec: dict) -> None:
+    """Rewrite only the generated block; whatever the owner wrote around it stays."""
+    block = f"{START}\n{summary(spec)}{END}"
+    text = note.read_text() if note.exists() else "# Brand\n"
+    if START in text and END in text:
+        text = text.split(START, 1)[0] + block + text.split(END, 1)[1]
+    else:
+        text = text.rstrip("\n") + "\n\n" + block + "\n"
+    note.write_text(text)
+
+
+def _archive_assets(vault: Path) -> None:
+    """A revised brand makes old style refs and character images stale: move them aside, never delete them."""
+    assets = vault / "brand/assets"
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    for name in ("style", "cast"):
+        src = assets / name
+        if src.exists() and any(src.iterdir()):
+            dest = assets / "archive" / stamp / name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(src), str(dest))
 
 
 def propose_brand(cfg: Config, ledger: Ledger, vault: Path, *, feedback: str = "", chat=llm.chat) -> dict:
@@ -91,10 +119,12 @@ def propose_brand(cfg: Config, ledger: Ledger, vault: Path, *, feedback: str = "
         except ValueError as ex:
             spec, errors = None, [f"not valid JSON: {ex}"]
         if not errors:
+            if feedback:
+                _archive_assets(vault)
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n")
             note = vault / "brand/Brand.md"
-            note.write_text(summary(spec))
+            _write_brand_note(note, spec)
             write_frontmatter(note, {"status": "proposed", "refs": ""})
             return spec
         messages = messages + [{"role": "assistant", "content": r.text},

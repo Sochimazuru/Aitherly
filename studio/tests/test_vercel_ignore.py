@@ -51,3 +51,15 @@ def test_unknown_previous_sha_builds(tmp_path):
     repo, _ = repo_with_change(tmp_path, ["studio/x.py"])
     assert run(repo, None) == 1
     assert run(repo, "0" * 40) == 1
+
+
+def test_move_out_of_web_builds(tmp_path):
+    repo = tmp_path / "repo"
+    (repo / "apps/web").mkdir(parents=True)
+    (repo / "apps/web/lib.ts").write_text("export const a = 1\n" * 20)
+    git(repo.parent, "init", "-q", str(repo))
+    git(repo, "add", "-A"); git(repo, "commit", "-qm", "base")
+    base = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    (repo / "studio").mkdir()
+    git(repo, "mv", "apps/web/lib.ts", "studio/lib.ts"); git(repo, "commit", "-qm", "move")
+    assert run(repo, base) == 1

@@ -3,7 +3,7 @@ import pytest
 
 from aitherly_studio.config import ConfigError, load_config
 
-V = {"STUDIO_VAULT_PATH": "/tmp/v"}
+V = {"STUDIO_VAULT_PATH": "/tmp/v", "STUDIO_ENV_FILE": "/nonexistent"}  # never read the real key file in tests
 
 
 def test_reads_only_studio_vars():

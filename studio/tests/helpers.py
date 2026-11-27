@@ -64,3 +64,42 @@ class FakeHTTP:
         if isinstance(r, Exception):
             raise r
         return r
+
+
+GOOD_SPEC = {
+    "tone": "Playful and warm for curious teens and adults; simple words, smart ideas, never childish.",
+    "palette": [
+        {"name": "Night", "hex": "#14162B", "role": "background"},
+        {"name": "Spark", "hex": "#FF7A1F", "role": "primary"},
+        {"name": "Sky", "hex": "#3FB8F0", "role": "accent"},
+        {"name": "Paper", "hex": "#F5F1E8", "role": "text"},
+        {"name": "Leaf", "hex": "#6CCB5F", "role": "support"},
+        {"name": "Berry", "hex": "#C2477A", "role": "support"},
+    ],
+    "fonts": {"heading": "Baloo 2", "body": "Nunito"},
+    "line_weight_px": 4,
+    "corner_style": "rounded",
+    "cast": [
+        {"id": "pip", "name": "Pip", "role": "mascot and guide", "personality": "curious, brave", "look": "small round robot", "mascot": True},
+        {"id": "nova", "name": "Nova", "role": "space explorer", "personality": "dreamy", "look": "astronaut", "mascot": False},
+        {"id": "byte", "name": "Byte", "role": "tech helper", "personality": "precise", "look": "cube", "mascot": False},
+        {"id": "ada", "name": "Ada", "role": "everyday person", "personality": "practical", "look": "young woman", "mascot": False},
+    ],
+}
+
+
+class FakeChat:
+    """llm.chat stand-in: returns queued texts, records the prompts it was given."""
+
+    def __init__(self, texts):
+        self.texts = list(texts)
+        self.prompts = []
+        self.images = []
+
+    def __call__(self, cfg, ledger, *, role, stage, messages, images=(), json_mode=False, estimate_usd=0.02, http=None):
+        from aitherly_studio.llm import Result
+        self.prompts.append("\n".join(m["content"] if isinstance(m["content"], str) else str(m["content"]) for m in messages))
+        self.images.append(list(images))
+        ledger.record(stage, "llm", 0.001, model="fake", role=role)
+        text = self.texts.pop(0) if len(self.texts) > 1 else self.texts[0]
+        return Result(text=text, model="fake", cost_usd=0.001)

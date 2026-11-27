@@ -21,14 +21,14 @@ def test_ignores_aitherly_key():
 def test_env_file_loaded(tmp_path):
     f = tmp_path / "studio.env"
     f.write_text("# comment\n\nSTUDIO_OPENROUTER_API_KEY=sk-file\nOPENROUTER_API_KEY=sk-PROD\n")
-    cfg = load_config({"STUDIO_ENV_FILE": str(f), **V})
+    cfg = load_config({**V, "STUDIO_ENV_FILE": str(f)})
     assert cfg.openrouter_key == "sk-file"
 
 
 def test_process_env_wins_over_file(tmp_path):
     f = tmp_path / "studio.env"
     f.write_text("STUDIO_OPENROUTER_API_KEY=sk-file\n")
-    assert load_config({"STUDIO_ENV_FILE": str(f), "STUDIO_OPENROUTER_API_KEY": "sk-env", **V}).openrouter_key == "sk-env"
+    assert load_config({**V, "STUDIO_ENV_FILE": str(f), "STUDIO_OPENROUTER_API_KEY": "sk-env"}).openrouter_key == "sk-env"
 
 
 def test_model_override():

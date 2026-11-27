@@ -97,8 +97,9 @@ def check_image(cfg: Config, ledger: Ledger, img: Path, refs: list[Path], expect
     except ValueError:
         return {"same_character": False, "style_match": 1, "defects": ["checker gave no readable answer"]}
     m = re.match(r"\s*(\d)", str(c.get("style_match", "")))
+    major = c.get("major") if "major" in c else c.get("defects")  # older answers used one "defects" list
     return {"same_character": c.get("same_character") is True, "style_match": max(1, min(5, int(m.group(1)))) if m else 1,
-            "defects": [str(d) for d in (c.get("defects") or [])]}
+            "defects": [str(d) for d in (major or [])], "minor": [str(d) for d in (c.get("minor") or [])]}
 
 
 def passes(c: dict) -> bool:

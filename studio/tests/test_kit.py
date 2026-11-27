@@ -196,3 +196,22 @@ def test_background_removal_uses_commercial_safe_model(monkeypatch):
     kit._SESSION.clear()
     kit._rembg(object())
     assert asked["model"] == "u2net" and asked["session"] == "u2net"
+
+
+def test_minor_details_do_not_force_a_retry(tmp_path):
+    """Only major problems (wrong character, extra limbs, text, wrong shot) cost a retry; small details are just noted."""
+    v = kit_vault(tmp_path)
+    minor_only = json.dumps({"same_character": True, "style_match": 4, "major": [], "minor": ["star patch on the other arm"]})
+    fake = FakeImage()
+    go(tmp_path, v, fake, FakeChat([minor_only]))
+    assert fake.calls == 4 * ITEMS
+    status = json.loads((v / "brand/assets/cast/status.json").read_text())
+    assert status["pip/front"]["status"] == "ok" and status["pip/front"]["check"]["minor"] == ["star patch on the other arm"]
+
+
+def test_major_problem_still_retries(tmp_path):
+    v = kit_vault(tmp_path)
+    major = json.dumps({"same_character": True, "style_match": 5, "major": ["extra limbs"], "minor": []})
+    fake = FakeImage()
+    go(tmp_path, v, fake, FakeChat([major, major, major, PASS]))
+    assert fake.calls == 4 * ITEMS + 2

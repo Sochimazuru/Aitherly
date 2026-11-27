@@ -96,3 +96,10 @@ def test_revision_keeps_owner_notes_and_archives_images(tmp_path):
     assert "Owner: I love the orange." in text and "#FF5500" in text and "#FF7A1F" not in text
     assert not (vault / "brand/assets/style/ref-1.webp").exists() and not (vault / "brand/assets/cast/pip/front.png").exists()
     assert list((vault / "brand/assets/archive").rglob("ref-1.webp")) and list((vault / "brand/assets/archive").rglob("front.png"))
+
+
+def test_summary_has_no_double_full_stops():
+    from aitherly_studio.brand.spec import summary
+    s = copy.deepcopy(GOOD_SPEC)
+    s["cast"][0].update(role="Guide.", personality="Curious.")
+    assert ".." not in summary(s)

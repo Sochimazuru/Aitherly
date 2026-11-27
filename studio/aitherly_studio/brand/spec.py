@@ -67,7 +67,7 @@ def summary(spec: dict) -> str:
     lines += [f"- **{c['name']}** `{c['hex']}`: {c['role']}" for c in spec["palette"]]
     lines += ["", f"## Fonts", f"- Headings: {spec['fonts']['heading']}", f"- Body: {spec['fonts']['body']}",
               "", f"Line weight {spec['line_weight_px']} px, {spec['corner_style']} corners.", "", "## Cast"]
-    lines += [f"- **{c['name']}**{' (mascot)' if c.get('mascot') else ''}: {c['role']}. {c['personality']}. Looks: {c['look']}" for c in spec["cast"]]
+    lines += [f"- **{c['name']}**{' (mascot)' if c.get('mascot') else ''}: {c['role'].rstrip('. ')}. {c['personality'].rstrip('. ')}. Looks: {c['look']}" for c in spec["cast"]]
     return "\n".join(lines) + "\n"
 
 

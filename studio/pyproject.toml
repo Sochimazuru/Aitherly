@@ -1,0 +1,25 @@
+[project]
+name = "aitherly-studio"
+version = "0.1.0"
+description = "Aitherly Studio: an automated studio for long-form explainer videos (first channel: Like You're 5)"
+requires-python = ">=3.12"
+dependencies = [
+    "requests>=2.32",
+    "pyyaml>=6.0",
+    "jsonschema>=4.23",
+    "pillow>=11.0",
+    "rembg[cpu]>=2.0.60",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.3"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["aitherly_studio"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

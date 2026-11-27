@@ -180,3 +180,19 @@ def test_character_skipped_when_front_failed(tmp_path):
     go(tmp_path, v, fake, FakeChat([PASS]))
     assert not list((v / "brand/assets/cast/pip").glob("*.png"))
     assert fake.calls == 3 + 3 * ITEMS
+
+
+def test_background_removal_uses_commercial_safe_model(monkeypatch):
+    """rembg's default model (BRIA RMBG-2.0) is non-commercial and 1 GB: the studio must pin u2net (Apache-2.0)."""
+    import sys
+    import types
+
+    from aitherly_studio.brand import kit
+    asked = {}
+    fake = types.ModuleType("rembg")
+    fake.new_session = lambda name: asked.setdefault("model", name) or name
+    fake.remove = lambda img, session=None: asked.setdefault("session", session) or img
+    monkeypatch.setitem(sys.modules, "rembg", fake)
+    kit._SESSION.clear()
+    kit._rembg(object())
+    assert asked["model"] == "u2net" and asked["session"] == "u2net"

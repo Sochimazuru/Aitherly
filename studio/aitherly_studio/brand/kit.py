@@ -124,9 +124,15 @@ def _save_status(vault: Path, status: dict) -> None:
     p.write_text(json.dumps(status, indent=1, sort_keys=True) + "\n")
 
 
+REMBG_MODEL = "u2net"  # Apache-2.0, 176 MB. rembg's default (BRIA RMBG-2.0) is non-commercial and 1 GB: never use it.
+_SESSION: dict = {}
+
+
 def _rembg(img: Image.Image) -> Image.Image:
-    from rembg import remove  # imported lazily: it loads a model on first use
-    return remove(img)
+    from rembg import new_session, remove  # imported lazily: it loads a model on first use
+    if "s" not in _SESSION:
+        _SESSION["s"] = new_session(REMBG_MODEL)
+    return remove(img, session=_SESSION["s"])
 
 
 def make_cast(cfg: Config, ledger: Ledger, vault: Path, *, image=llm.image, chat=llm.chat, cutout=_rembg) -> dict[str, list[Path]]:
